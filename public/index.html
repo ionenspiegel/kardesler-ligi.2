@@ -7078,35 +7078,7 @@ events.onmessage = async () => {
       }
     }
 
-    // 2. Puan tablosu satirlarina Son 5 Mac Formu (G-B-M) & Seri Rozeti ekle
-    var rows = document.querySelectorAll('table tbody tr');
-    rows.forEach(function(tr) {
-      if (tr.dataset.krdFormDone === '1') return;
-      var txt = tr.textContent || '';
-      var matchedTeam = Object.values(formMap).find(function(t) {
-        return t.name && txt.indexOf(t.name) !== -1;
-      });
-      if (!matchedTeam || !matchedTeam.last5 || !matchedTeam.last5.length) return;
-
-      var cells = tr.querySelectorAll('td');
-      var nameCell = cells[1] || cells[0];
-      if (!nameCell) return;
-
-      var dotsHtml = '<span class="krd-form-dots" title="Son 5 Maç Formu">' +
-        matchedTeam.last5.map(function(res) {
-          var lbl = res === 'W' ? 'G' : (res === 'D' ? 'B' : 'M');
-          return '<span class="krd-fdot ' + res + '">' + lbl + '</span>';
-        }).join('') +
-      '</span>';
-
-      var streakHtml = matchedTeam.winStreak >= 3
-        ? '<span class="krd-streak-badge" title="' + matchedTeam.winStreak + ' maç üst üste galibiyet">🔥 ' + matchedTeam.winStreak + ' Seri</span>'
-        : '';
-
-      nameCell.insertAdjacentHTML('beforeend', dotsHtml + streakHtml);
-      tr.dataset.krdFormDone = '1';
-    });
-  }
+    }
 
   enhanceHomeDerbyAndForms();
   setInterval(enhanceHomeDerbyAndForms, 1500);
