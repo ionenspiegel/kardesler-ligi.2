@@ -4024,8 +4024,8 @@ const addT=e=>{const x=f(e);act(()=>api('POST','/api/admin/teams',{name:x.n.valu
 const editT=(e,id)=>{const x=f(e);act(()=>api('PUT','/api/admin/teams/'+id,{name:x.n.value,short:x.s.value,color:x.c.value}),'Kaydedildi');return false};
 const delT=(id,n)=>confirm(n+' ve tüm maçları silinsin mi?')&&act(()=>api('DELETE','/api/admin/teams/'+id),'Takım silindi');
 const fx=d=>act(async()=>{const r=await api('POST','/api/admin/fixture',{double:d});wk=1;tab='m';toast(r.weeks+' haftalık fikstür oluşturuldu')});
-const ns=e=>{const x=f(e);confirm('Mevcut sezon Şampiyonlar Müzesi\'ne arşivlenecek ve maçlar sıfırlanacak. Emin misin?')&&act(()=>api('POST','/api/admin/season',{name:x.n.value}),'Sezon arşivlendi ve yeni sezon başladı');return false};
-const nsSkip=frm=>{const v=(frm&&frm.n&&frm.n.value||'').trim();if(!v){alert('Yeni sezon adını yazın!');return;}confirm('Bu sezon Şampiyonlar Müzesi\'ne KAYDEDİLMEYECEK (hiç sayılmayacak) ve tüm maçlar sıfırlanıp "' + v + '" başlayacak. Emin misin?')&&act(()=>api('POST','/api/admin/season',{name:v,skipArchive:true}),'Eski sezon sayılmadan sıfırlandı ve yeni sezon başladı!');};
+const ns=e=>{if(e)e.preventDefault();const x=e.target;const v=(x&&x.n&&x.n.value||'').trim();if(!v){toast('Yeni sezon adını yazın',1);return false;}toast('⏳ Sezon arşivleniyor ve sıfırlanıyor...');act(()=>api('POST','/api/admin/season',{name:v}),'🏆 Sezon arşivlendi ve yeni sezon başladı!');return false;};
+const nsSkip=frm=>{const v=(frm&&frm.n&&frm.n.value||'').trim();if(!v){toast('Yeni sezon adını yazın',1);return;}toast('⏳ Eski sezon sayılmadan sıfırlanıyor...');act(()=>api('POST','/api/admin/season',{name:v,skipArchive:true}),'✅ Eski sezon sayılmadan sıfırlandı ve yeni sezon başladı!');};
 const sv=e=>{const x=f(e),b={};new FormData(x).forEach((v,k)=>b[k]=v);act(()=>api('PUT','/api/admin/settings',b),'Ayarlar kaydedildi');return false};
 const pw=e=>{const x=f(e);act(()=>api('POST','/api/admin/password',{current:x.c.value,next:x.n.value}),'Şifre değişti');x.reset();return false};
 const boot = () => load().then(render).catch(e => {

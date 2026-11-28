@@ -564,7 +564,9 @@ async function api(req, res, u) {
       }
       await t.run(`DELETE FROM ${GOALS}`);
       await t.run(`DELETE FROM ${MATCHES}`);
-      await t.run(`UPDATE ${TEAMS} SET penalty=0`);
+      await t.run(`DELETE FROM ${SETTINGS} WHERE k='penalties'`);
+      await t.run(`SAVEPOINT sp_pen`);
+      try { await t.run(`UPDATE ${TEAMS} SET penalty=0`); } catch { await t.run(`ROLLBACK TO SAVEPOINT sp_pen`); }
       await t.run(`DELETE FROM ${SETTINGS} WHERE k='krd_predictions'`);
       await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k='season'`, n);
       await t.run(`UPDATE ${SETTINGS} SET v='1' WHERE k='week'`);
