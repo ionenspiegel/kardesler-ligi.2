@@ -486,7 +486,7 @@
         { id: 'table', label: '📊 Puan & İstatistik' },
         { id: 'champions', label: '🌟 KRD Şampiyonlar Ligi' },
         { id: 'fixtures', label: '📅 Fikstür & H2H' },
-        { id: 'predict', label: '🎯 Tahmin & Kupa' },
+        { id: 'predict', label: '🏆 Kupa & Müze' },
         { id: 'rules', label: '📜 Kurallar & Bildir' }
       ];
       bar.innerHTML = tabs.map(t =>
@@ -681,52 +681,32 @@
         </div>`;
       window.krdUpdateH2H();
     } else if (tab === 'predict') {
-      const up = matches.filter(m => !m.played).slice(0, 8);
-      const playedMap = Object.fromEntries(matches.filter(m => m.played).map(m => [String(m.id), m]));
-      const nick = localStorage.getItem('krd_pred_nick') || '';
-      const preds = (window._krdData && window._krdData.predictions) || {};
-      const myP = preds[nick] || {};
-
-      const board = Object.entries(preds).map(([nk, uP]) => {
-        let pts = 0, exact = 0;
-        for (const [mid, p] of Object.entries(uP || {})) {
-          const m = playedMap[mid]; if (!m) continue;
-          if (p.hs === +m.hs && p.aws === +m.aws) { pts += 3; exact++; }
-          else if (Math.sign(p.hs - p.aws) === Math.sign(+m.hs - +m.aws)) pts += 1;
-        }
-        return { nk, pts, exact };
-      }).sort((a, b) => (b.pts - a.pts) || (b.exact - a.exact));
-
-      const { table } = calcStats();
-      const cD = (window._krdData && window._krdData.cup) || {};
-      let cupHtml = '<div class="mut" style="font-size:12px;">Süper Kupa eşleşmeleri için en az 4 kulüp gereklidir.</div>';
-      if (table.length >= 4) {
-        const [c1, c2, c3, c4] = table;
-        const sf1Ok = cD.sf1_h !== '' && cD.sf1_h !== undefined && cD.sf1_a !== '' && cD.sf1_a !== undefined;
-        const sf2Ok = cD.sf2_h !== '' && cD.sf2_h !== undefined && cD.sf2_a !== '' && cD.sf2_a !== undefined;
-        const f1 = sf1Ok ? (Number(cD.sf1_h) >= Number(cD.sf1_a) ? c1 : c4) : { name: '1. Yarı Final Galibi' };
-        const f2 = sf2Ok ? (Number(cD.sf2_h) >= Number(cD.sf2_a) ? c2 : c3) : { name: '2. Yarı Final Galibi' };
-        cupHtml = `
-          <div class="krd-cup-grid">
-            <div class="krd-cup-box"><b style="color:#facc15;">YARI FİNAL 1 (1. vs 4.)</b><div>${esc(c1.name)} <b>${sf1Ok ? cD.sf1_h : '-'}</b></div><div>${esc(c4.name)} <b>${sf1Ok ? cD.sf1_a : '-'}</b></div></div>
-            <div class="krd-cup-box"><b style="color:#facc15;">YARI FİNAL 2 (2. vs 3.)</b><div>${esc(c2.name)} <b>${sf2Ok ? cD.sf2_h : '-'}</b></div><div>${esc(c3.name)} <b>${sf2Ok ? cD.sf2_a : '-'}</b></div></div>
-          </div>
-          <div class="krd-cup-box" style="margin-top:6px;border-color:rgba(250,204,21,.45);"><b style="color:#4ade80;">👑 SÜPER KUPA FİNALİ</b><div>${esc(f1.name)} <b>${cD.f_h !== undefined && cD.f_h !== '' ? cD.f_h : '-'}</b> vs <b>${cD.f_a !== undefined && cD.f_a !== '' ? cD.f_a : '-'}</b> ${esc(f2.name)}</div></div>`;
-      }
-
+      const cup = (window._krdData && window._krdData.cup) || {};
+      const archives = (window.S && Array.isArray(window.S.archives)) ? window.S.archives : [];
       host.innerHTML = `
-        <div class="krd-clean-card">
-          <b style="color:#c084fc;font-size:14px;">🎯 Haftalık Skor Tahmini</b>
-          <input type="text" id="krdPredNick" value="${esc(nick)}" placeholder="Adınız / Lakabınız" style="padding:8px 10px;border-radius:9px;border:1px solid rgba(192,132,252,.45);background:#020617;color:#fff;font-size:12.5px;">
-          ${up.length ? up.map(m => {
-            const o = myP[String(m.id)];
-            return `<div class="krd-pred-line"><span style="text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(tMap[m.home_id] || 'Ev')}</span><input type="number" id="phs_${m.id}" value="${o ? o.hs : ''}" placeholder="0"><span>-</span><input type="number" id="paws_${m.id}" value="${o ? o.aws : ''}" placeholder="0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(tMap[m.away_id] || 'Dep')}</span><button type="button" onclick="window.krdSendPredict(${m.id})" style="padding:5px 9px;font-size:11.5px;">${o ? '✓' : 'Kaydet'}</button></div>`;
-          }).join('') : '<div class="mut" style="font-size:12px;">Şu an tahmin yapılacak oynanmamış maç bulunmuyor.</div>'}
-          ${board.length ? `<div style="border-top:1px solid rgba(148,163,184,.2);padding-top:8px;font-size:12px;"><b style="color:#facc15;">🏅 Tahmin Ligi Puan Durumu (Tam Skor +3P, Sonuç +1P):</b><div style="margin-top:5px;display:grid;gap:4px;">${board.map((b, i) => `<div>${i + 1}. <b>${esc(b.nk)}</b> — <span style="color:#4ade80;font-weight:800;">${b.pts} Puan</span> (${b.exact} Tam Skor)</div>`).join('')}</div></div>` : ''}
-        </div>
-        <div class="krd-clean-card">
-          <b style="color:#38bdf8;font-size:14px;">🏆 İlk 4 KRD Süper Kupa Eleme Ağacı</b>
-          ${cupHtml}
+        <div style="display:grid;gap:12px;">
+          <div class="card" style="border:1.5px solid rgba(250,204,21,.45);background:linear-gradient(135deg,rgba(30,27,75,.55),rgba(15,23,42,.92));">
+            <h3 style="margin:0 0 6px;color:#fde047;">🏆 Süper Kupa & Özel Kupalar</h3>
+            <div style="font-size:13px;color:#e2e8f0;">
+              ${cup.title ? ('<b>' + esc(cup.title) + ':</b> ' + esc(cup.home || '') + ' ' + esc(cup.hs ?? '-') + ' - ' + esc(cup.aws ?? '-') + ' ' + esc(cup.away || '')) : 'Aktif kupa finali bekleniyor.'}
+            </div>
+          </div>
+          <div class="card" style="border:1px solid rgba(56,189,248,.35);">
+            <h3 style="margin:0 0 10px;color:#38bdf8;">🏛️ Şampiyonlar Müzesi (${archives.length})</h3>
+            ${archives.length ? `<div style="display:grid;gap:8px;">
+              ${archives.slice().reverse().map(a => {
+                const isCl = String(a.season || '').includes('Şampiyonlar Ligi') || String(a.champion || '').startsWith('🌟');
+                return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:11px;background:${isCl ? 'linear-gradient(90deg,rgba(49,46,129,.55),rgba(180,83,9,.32))' : 'rgba(15,23,42,.75)'};border:1px solid ${isCl ? '#facc15' : 'rgba(148,163,184,.25)'};">
+                  <div>
+                    <div style="font-size:12px;font-weight:800;color:${isCl ? '#fde047' : '#93c5fd'};">${esc(a.season)}</div>
+                    <div style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">👑 ${esc(a.champion)}</div>
+                    ${a.runner_up ? `<div style="font-size:11.5px;color:#cbd5e1;">Finalist / 2.: ${esc(a.runner_up)}</div>` : ''}
+                  </div>
+                  ${isCl ? '<span style="padding:4px 9px;border-radius:999px;background:rgba(250,204,21,.22);border:1px solid #facc15;color:#fef08a;font-size:10.5px;font-weight:900;">🌟 KRD ŞL Şampiyonu</span>' : '<span style="padding:4px 9px;border-radius:999px;background:rgba(56,189,248,.16);color:#7dd3fc;font-size:10.5px;font-weight:800;">🏆 Lig Şampiyonu</span>'}
+                </div>`;
+              }).join('')}
+            </div>` : '<div style="font-size:12.5px;opacity:.75;">Henüz müzeye arşivlenmiş şampiyonluk bulunmuyor.</div>'}
+          </div>
         </div>`;
     } else if (tab === 'rules') {
       const txt = (ex.rules && ex.rules.trim()) ? ex.rules : DEFAULT_RULES;

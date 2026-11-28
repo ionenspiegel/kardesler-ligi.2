@@ -7579,6 +7579,86 @@ window.adminClTab = function() {
   </div>`;
 };
 </script>
+<script id="krd-top-chat-btn-js">
+(function() {
+  function openTopChat() {
+    const cb = document.getElementById('krdChatBox');
+    if (cb) {
+      cb.style.display = '';
+      cb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const inp = cb.querySelector('input, textarea');
+      if (inp) setTimeout(() => inp.focus(), 350);
+    }
+  }
+
+  function openTopNotify() {
+    // Mevcut yuzen bildirim butonunu veya bildirim modalini tetikle
+    const existingBell = document.querySelector('#krdPushFab, #pushFab, [id*="pushBtn"], [id*="notifBtn"], [onclick*="push"], [onclick*="Notif"]');
+    if (existingBell && existingBell.id !== 'krdTopNotifyPill') {
+      existingBell.click();
+      return;
+    }
+    if (typeof window.openPushModal === 'function') { window.openPushModal(); return; }
+    if (typeof window.togglePush === 'function') { window.togglePush(); return; }
+    if ('Notification' in window) {
+      Notification.requestPermission().then(p => {
+        if (typeof toast === 'function') {
+          toast(p === 'granted' ? '🔔 Bildirimler aktif edildi!' : '🔕 Bildirim izni tarayıcı ayarlarından kapalı.');
+        }
+      });
+    }
+  }
+
+  function mountTopLeftBar() {
+    // Eski yuzen alt bildirim butonunu gizle (artik en ustte KRD LIGI solunda)
+    document.querySelectorAll('#krdPushFab, #pushFab, .krd-push-fab').forEach(el => {
+      el.style.display = 'none';
+    });
+
+    if (document.getElementById('krdTopLeftDock')) return;
+
+    const candidates = Array.from(document.querySelectorAll('div, span, header')).filter(el => {
+      const t = (el.textContent || '').trim();
+      return (t === 'KRD LİGİ' || t === 'KRD LIGI') && el.children.length === 0;
+    });
+    const labelEl = candidates[0];
+    if (!labelEl || !labelEl.parentElement) return;
+
+    const bar = labelEl.parentElement;
+    bar.style.display = 'flex';
+    bar.style.alignItems = 'center';
+    bar.style.justifyContent = 'space-between';
+    bar.style.gap = '6px';
+
+    const dock = document.createElement('div');
+    dock.id = 'krdTopLeftDock';
+    dock.style.cssText = 'display:inline-flex;align-items:center;gap:5px;flex-shrink:0;';
+
+    const chatBtn = document.createElement('button');
+    chatBtn.id = 'krdTopChatPill';
+    chatBtn.type = 'button';
+    chatBtn.innerHTML = '💬 <span style="font-weight:900;">Sohbet</span>';
+    chatBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border:1.5px solid rgba(110,231,183,0.65);font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.32);';
+    chatBtn.onclick = openTopChat;
+
+    const notifBtn = document.createElement('button');
+    notifBtn.id = 'krdTopNotifyPill';
+    notifBtn.type = 'button';
+    notifBtn.title = 'Anlık Maç & Lig Bildirimleri';
+    notifBtn.innerHTML = '🔔';
+    notifBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;border-radius:999px;background:linear-gradient(135deg,#b45309,#d97706);color:#fef08a;border:1.5px solid rgba(250,204,21,0.7);font-size:13px;cursor:pointer;box-shadow:0 0 12px rgba(245,158,11,0.35);';
+    notifBtn.onclick = openTopNotify;
+
+    dock.appendChild(chatBtn);
+    dock.appendChild(notifBtn);
+    bar.insertBefore(dock, bar.firstChild);
+  }
+
+  setInterval(mountTopLeftBar, 700);
+  if (document.readyState !== 'loading') mountTopLeftBar();
+  else document.addEventListener('DOMContentLoaded', mountTopLeftBar);
+})();
+</script>
 </body></html>
 
 
