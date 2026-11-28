@@ -7716,6 +7716,65 @@ window.adminClTab = function() {
   else document.addEventListener('DOMContentLoaded', mountTopLeftBar);
 })();
 </script>
+<script id="krd-official-rules-js">
+(function() {
+  const RULES = [
+    { icon: '⚽', title: 'Maç Sonuçları Bildirimi', desc: 'Maç sonuçlarını her iki takım da admine veya aktif yöneticiye resimsiz (yazılı) olarak bildirecektir.' },
+    { icon: '⏱️', title: 'Maç Süresi (12 Dakika)', desc: 'Tüm resmi karşılaşmalar 12 dakika üzerinden oynanacaktır.' },
+    { icon: '🏳️', title: 'Maçtan Çekilme', desc: 'Maç esnasında oyundan çıkan veya maçı terk eden takım 3-0 hükmen mağlup sayılır ve puan cezası alır.' },
+    { icon: '📅', title: 'Maç Oynamama', desc: 'Geçerli mazereti olmadan maçına çıkmayan takım 3-0 hükmen mağlup ilan edilir.' },
+    { icon: '🚫', title: 'Hakaret, İftira & Dalga Geçme', desc: 'Hakaret, iftira, küçümseme ve dalga geçme yasaktır; ihlalde puan cezası, susturma veya ihraç uygulanır.' },
+    { icon: '🤝', title: 'Fair-Play & Sportmenlik', desc: 'Tüm oyuncular saygı çerçevesinde oynamalı, kasıtlı vakit geçirme ve oyun bozma yapmamalıdır.' },
+    { icon: '⚖️', title: 'Hile & Sahte Bildirim', desc: 'Hile veya yanlış skor bildirimi tespit edilen takım doğrudan diskalifiye edilir.' },
+    { icon: '🛡️', title: 'Yönetici Kararı', desc: 'Tüm itiraz ve anlaşmazlıklarda son karar admine ve aktif yöneticilere aittir.' }
+  ];
+
+  function renderOfficialRules() {
+    const h = location.hash || '';
+    if (h.startsWith('#/krd-kontrol') || h.startsWith('#/yonetici')) {
+      const admBox = document.getElementById('krdOfficialRulesCard');
+      if (admBox) admBox.remove();
+      return;
+    }
+
+    // Eger mevcut bir kurallar kutusu varsa icerigini guncelle, yoksa ana sayfa altina ekle
+    let box = document.getElementById('krdOfficialRulesCard');
+    const app = document.getElementById('app');
+    if (!app) return;
+
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'krdOfficialRulesCard';
+      box.style.cssText = 'max-width:960px;margin:14px auto;padding:14px 16px;border-radius:16px;background:linear-gradient(145deg,rgba(15,23,42,0.92),rgba(30,27,75,0.65));border:1.5px solid rgba(56,189,248,0.35);box-shadow:0 10px 28px rgba(2,6,23,0.45);';
+      app.parentNode.insertBefore(box, app.nextSibling);
+    }
+
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:8px;">
+        <div style="font-size:15px;font-weight:900;color:#fde047;display:flex;align-items:center;gap:7px;">
+          <span>📜</span><span>KRD LİGİ RESMİ KURALLARI</span>
+        </div>
+        <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">⏱️ Süre: 12 Dk</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">
+        ${RULES.map((r, i) => `
+          <div style="padding:9px 11px;border-radius:11px;background:rgba(2,6,23,0.65);border:1px solid rgba(148,163,184,0.2);display:flex;gap:8px;align-items:flex-start;">
+            <span style="font-size:16px;line-height:1.2;">${r.icon}</span>
+            <div style="font-size:12.5px;line-height:1.45;">
+              <div style="font-weight:900;color:#f8fafc;">${i + 1}. ${r.title}</div>
+              <div style="color:#cbd5e1;margin-top:2px;">${r.desc}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  setInterval(renderOfficialRules, 800);
+  if (document.readyState !== 'loading') renderOfficialRules();
+  else document.addEventListener('DOMContentLoaded', renderOfficialRules);
+})();
+</script>
 </body></html>
 
 
