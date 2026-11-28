@@ -404,6 +404,32 @@ async function api(req, res, u) {
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1 });
   }
+  if (M === 'POST' && P === '/api/admin/season') {
+    const b = await body(req);
+    const nextSeason = clean(String(b.name || '')).slice(0, 60);
+    if (!nextSeason) return send(res, 400, { error: 'Yeni sezon adı gerekli.' });
+    const snap = await state();
+    const curSeason = (snap.settings && snap.settings.season) || 'Sezon';
+    const rows = Array.isArray(snap.table) ? snap.table : [];
+    const champName = rows.length ? String(rows[0].name || 'Şampiyon') : 'Şampiyon Yok';
+    await tx(async t => {
+      await t.run(
+        `INSERT INTO ${ARCHIVES}(season, champion, data) VALUES($1, $2, $3)`,
+        curSeason,
+        champName,
+        JSON.stringify(rows)
+      );
+      await t.run(`DELETE FROM ${GOALS}`);
+      await t.run(`DELETE FROM ${MATCHES}`);
+      try { await t.run(`DELETE FROM ${PENALTIES}`); } catch {}
+      await t.run(`DELETE FROM ${SETTINGS} WHERE k IN ('season', 'week', 'krd_predictions')`);
+      await t.run(`INSERT INTO ${SETTINGS}(k, v) VALUES('season', $1)`, nextSeason);
+      await t.run(`INSERT INTO ${SETTINGS}(k, v) VALUES('week', '1')`);
+    });
+    if (typeof pushAudit === 'function') pushAudit('Yeni Sezon Başlatıldı', curSeason + ' arşivlendi -> ' + nextSeason);
+    if (typeof notifyClients === 'function') notifyClients();
+    return send(res, 200, { ok: 1, season: nextSeason, champion: champName });
+  }
   if (M === 'GET' && P === '/api/admin/krd-audit') return send(res, 200, { ok: 1, logs: krdAuditTrail });
   if (M === 'POST' && P === '/api/admin/krd-archive-season') {
     const b = await body(req);
