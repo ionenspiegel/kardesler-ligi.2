@@ -2704,6 +2704,59 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
     }
   }
   </script>
+<style id="krd-top-dock-css">
+#krdTopLeftDock {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+  position: relative !important;
+  z-index: 20 !important;
+}
+#krdTopLeftDock > * {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  float: none !important;
+}
+#krdTopChatPill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 6px 10px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg,#059669,#0284c7) !important;
+  color: #fff !important;
+  border: 1.5px solid rgba(110,231,183,0.7) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-shadow: 0 0 12px rgba(16,185,129,0.32) !important;
+}
+#krdTopNotifyPill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 31px !important;
+  height: 31px !important;
+  min-width: 31px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg,#b45309,#d97706) !important;
+  color: #fef08a !important;
+  border: 1.5px solid rgba(250,204,21,0.75) !important;
+  font-size: 13.5px !important;
+  cursor: pointer !important;
+  box-shadow: 0 0 12px rgba(245,158,11,0.35) !important;
+}
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
@@ -7592,10 +7645,14 @@ window.adminClTab = function() {
   }
 
   function openTopNotify() {
-    // Mevcut yuzen bildirim butonunu veya bildirim modalini tetikle
-    const existingBell = document.querySelector('#krdPushFab, #pushFab, [id*="pushBtn"], [id*="notifBtn"], [onclick*="push"], [onclick*="Notif"]');
-    if (existingBell && existingBell.id !== 'krdTopNotifyPill') {
-      existingBell.click();
+    // Mevcut gizli bildirim butonunu tetikle
+    const oldBell = Array.from(document.querySelectorAll('button, div')).find(el =>
+      el.id !== 'krdTopNotifyPill' &&
+      !el.closest('#krdTopLeftDock') &&
+      ((el.id && /push|notif|bell/i.test(el.id)) || (el.className && typeof el.className === 'string' && /push-fab|notif-fab/i.test(el.className)))
+    );
+    if (oldBell) {
+      oldBell.click();
       return;
     }
     if (typeof window.openPushModal === 'function') { window.openPushModal(); return; }
@@ -7610,9 +7667,9 @@ window.adminClTab = function() {
   }
 
   function mountTopLeftBar() {
-    // Eski yuzen alt bildirim butonunu gizle (artik en ustte KRD LIGI solunda)
-    document.querySelectorAll('#krdPushFab, #pushFab, .krd-push-fab').forEach(el => {
-      el.style.display = 'none';
+    // Sayfadaki tum eski yuzen bildirim canlarini gizle (ust uste binmesin)
+    document.querySelectorAll('#krdPushFab, #pushFab, .krd-push-fab, [id*="pushFab"], [id*="notifFab"]').forEach(el => {
+      if (!el.closest('#krdTopLeftDock')) el.style.setProperty('display', 'none', 'important');
     });
 
     if (document.getElementById('krdTopLeftDock')) return;
@@ -7624,6 +7681,9 @@ window.adminClTab = function() {
     const labelEl = candidates[0];
     if (!labelEl || !labelEl.parentElement) return;
 
+    labelEl.style.whiteSpace = 'nowrap';
+    labelEl.style.fontSize = '12.5px';
+
     const bar = labelEl.parentElement;
     bar.style.display = 'flex';
     bar.style.alignItems = 'center';
@@ -7632,13 +7692,11 @@ window.adminClTab = function() {
 
     const dock = document.createElement('div');
     dock.id = 'krdTopLeftDock';
-    dock.style.cssText = 'display:inline-flex;align-items:center;gap:5px;flex-shrink:0;';
 
     const chatBtn = document.createElement('button');
     chatBtn.id = 'krdTopChatPill';
     chatBtn.type = 'button';
-    chatBtn.innerHTML = '💬 <span style="font-weight:900;">Sohbet</span>';
-    chatBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border:1.5px solid rgba(110,231,183,0.65);font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.32);';
+    chatBtn.innerHTML = '💬 <span>Sohbet</span>';
     chatBtn.onclick = openTopChat;
 
     const notifBtn = document.createElement('button');
@@ -7646,7 +7704,6 @@ window.adminClTab = function() {
     notifBtn.type = 'button';
     notifBtn.title = 'Anlık Maç & Lig Bildirimleri';
     notifBtn.innerHTML = '🔔';
-    notifBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;border-radius:999px;background:linear-gradient(135deg,#b45309,#d97706);color:#fef08a;border:1.5px solid rgba(250,204,21,0.7);font-size:13px;cursor:pointer;box-shadow:0 0 12px rgba(245,158,11,0.35);';
     notifBtn.onclick = openTopNotify;
 
     dock.appendChild(chatBtn);
@@ -7654,7 +7711,7 @@ window.adminClTab = function() {
     bar.insertBefore(dock, bar.firstChild);
   }
 
-  setInterval(mountTopLeftBar, 700);
+  setInterval(mountTopLeftBar, 500);
   if (document.readyState !== 'loading') mountTopLeftBar();
   else document.addEventListener('DOMContentLoaded', mountTopLeftBar);
 })();

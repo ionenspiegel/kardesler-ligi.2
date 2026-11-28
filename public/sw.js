@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026cl-1795897297662';
+﻿const CACHE = 'krd-lig-v2026cl-1795897551042';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -46,7 +46,7 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'krd-lig-v2026cl-1795897297662',
+      tag: 'krd-lig-v2026cl-1795897551042',
       vibrate: [180, 90, 180],
       data: { url: data.url || '/' }
     })
