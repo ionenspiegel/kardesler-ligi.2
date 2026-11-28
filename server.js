@@ -434,6 +434,29 @@ async function api(req, res, u) {
 
   
 
+  if (M === 'POST' && P === '/api/admin/krd-cl-archive') {
+    const b = await body(req);
+    const seasonTitle = String(b.seasonTitle || 'KRD Şampiyonlar Ligi').trim();
+    const championName = String(b.championName || '').trim();
+    const runnerUpName = String(b.runnerUpName || '').trim();
+    if (!championName) return send(res, 400, { error: 'Şampiyon kulüp adı gerekli.' });
+    const label = '🌟 ' + seasonTitle + ' (KRD Şampiyonlar Ligi Şampiyonu)';
+    const note = runnerUpName ? ('Finalist: ' + runnerUpName + ' • UEFA Devler Ligi Formatı') : 'KRD Şampiyonlar Ligi Şampiyonu';
+    await tx(async t => {
+      await t.run(
+        `INSERT INTO ${ARCHIVES}(season, champion, runner_up, table_json, created_at) VALUES($1,$2,$3,$4,$5)`,
+        label,
+        '🌟 ' + championName,
+        runnerUpName,
+        JSON.stringify([{ name: championName, badge: 'KRD Şampiyonlar Ligi Şampiyonu', note }]),
+        new Date().toISOString()
+      );
+    });
+    if (typeof pushAudit === 'function') pushAudit('ŞL Şampiyonu Arşivlendi', championName + ' (' + seasonTitle + ') müzeye eklendi.');
+    if (typeof notifyClients === 'function') notifyClients();
+    return send(res, 200, { ok: 1 });
+  }
+
   if (M === 'POST' && P === '/api/admin/krd-cl') {
     const b = await body(req);
     const cl = b.cl || {};
