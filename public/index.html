@@ -2939,6 +2939,43 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
   margin: -4px auto 10px auto !important;
 }
 </style>
+<style id="krd-chat-clean-fix-css">
+/* Sohbet Kutusunu Sayfa Altinda Sabit, Hizali ve Temiz Tut */
+#krdChatBox {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 1000px !important;
+  margin: 14px auto 22px auto !important;
+  border-radius: 18px !important;
+  background: linear-gradient(160deg, rgba(11, 18, 36, 0.96), rgba(15, 23, 42, 0.98)) !important;
+  border: 1.5px solid rgba(52, 211, 153, 0.35) !important;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55) !important;
+  overflow: hidden !important;
+}
+#krdChatBox .krd-chat-head {
+  background: linear-gradient(90deg, #0f172a, #1e293b) !important;
+  padding: 11px 14px !important;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.22) !important;
+}
+#krdChatMsgs {
+  max-height: 290px !important;
+  min-height: 150px !important;
+  overflow-y: auto !important;
+  padding: 10px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  scroll-behavior: smooth !important;
+}
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
@@ -8158,6 +8195,51 @@ setInterval(function() {
   setInterval(upgradeStudioTopBar, 700);
   if (document.readyState !== 'loading') upgradeStudioTopBar();
   else document.addEventListener('DOMContentLoaded', upgradeStudioTopBar);
+})();
+</script>
+<script id="krd-chat-clean-fix-js">
+(function() {
+  window.krdGoToBottomChat = function() {
+    const cb = document.getElementById('krdChatBox');
+    if (!cb) return;
+    cb.style.setProperty('display', 'flex', 'important');
+    cb.style.setProperty('position', 'relative', 'important');
+    cb.style.setProperty('transform', 'none', 'important');
+    cb.style.setProperty('left', 'auto', 'important');
+    cb.style.setProperty('top', 'auto', 'important');
+
+    const msgs = document.getElementById('krdChatMsgs');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+
+    const rect = cb.getBoundingClientRect();
+    const targetY = Math.max(0, window.pageYOffset + rect.top - 16);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+
+    setTimeout(function() {
+      const r2 = cb.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, window.pageYOffset + r2.top - 16), behavior: 'smooth' });
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }, 320);
+  };
+
+  setInterval(function() {
+    const btn = document.getElementById('krdStudioChatBtn');
+    if (btn && !btn.dataset.krdSmoothBound) {
+      btn.dataset.krdSmoothBound = '1';
+      btn.onclick = function(e) {
+        if (e) e.preventDefault();
+        window.krdGoToBottomChat();
+      };
+    }
+    const fab = document.getElementById('krdChatFab');
+    if (fab && !fab.dataset.krdSmoothBound) {
+      fab.dataset.krdSmoothBound = '1';
+      fab.onclick = function(e) {
+        if (e) e.preventDefault();
+        window.krdGoToBottomChat();
+      };
+    }
+  }, 600);
 })();
 </script>
 </body></html>
