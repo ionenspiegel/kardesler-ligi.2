@@ -552,7 +552,12 @@ async function api(req, res, u) {
     await run(`DELETE FROM ${ARCHIVES} WHERE id=$1`, id);
     return send(res, 200, { ok: 1 });
   }
-  if (kind === 'fixture' && M === 'POST') return send(res, 200, { weeks: await fixture(!!b.double) });
+  if (kind === 'fixture' && M === 'POST') {
+    const wCnt = await fixture(!!b.double);
+    if (typeof notifyClients === 'function') notifyClients();
+    sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!' });
+    return send(res, 200, { weeks: wCnt });
+  }
   if (kind === 'season' && M === 'POST') {
     const n = clean(b.name); if (!n) throw E(400, 'Sezon adı gerekli');
     const curS = (await settings()).season || '2026';
@@ -571,6 +576,8 @@ async function api(req, res, u) {
       await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k='season'`, n);
       await t.run(`UPDATE ${SETTINGS} SET v='1' WHERE k='week'`);
     });
+    if (typeof notifyClients === 'function') notifyClients();
+    sendPushAll({ title: '🏆 Yeni Sezon Başladı! — KRD Ligi', body: n + ' heyecanı resmen başladı! Tüm takımlara başarılar.' });
     return send(res, 200, { ok: 1 });
   }
   if (kind === 'settings' && M === 'PUT') {
@@ -582,10 +589,15 @@ async function api(req, res, u) {
         await t.run(`DELETE FROM ${SETTINGS} WHERE k='penalties'`);
         await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('penalties',$1)`, JSON.stringify(arr));
       });
+      if (typeof notifyClients === 'function') notifyClients();
+      if (arr.length) {
+        const lastP = arr[arr.length - 1];
+        if (lastP && lastP.team) sendPushAll({ title: '⚖️ Disiplin Kurulu Kararı — KRD Ligi', body: String(lastP.team) + ': ' + (Number(lastP.pts) > 0 ? '+' : '') + lastP.pts + ' Puan (' + (lastP.reason || 'Kural İhlali') + ')' });
+      }
       return send(res, 200, { ok: 1 });
     }
     const v = { name: clean(b.name).slice(0, 40), season: clean(b.season).slice(0, 20), win: int(b.win, 0, 10, 'Puan'), draw: int(b.draw, 0, 10, 'Puan'), loss: int(b.loss, 0, 10, 'Puan'), week: int(b.week, 1, 200, 'Hafta') };
-    if (!v.name || !v.season) throw E(400, 'Lig ve sezon adı gerekli'); await tx(async t => { for (const [k, x] of Object.entries(v)) await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k=$2`, String(x), k); }); return send(res, 200, { ok: 1 });
+    if (!v.name || !v.season) throw E(400, 'Lig ve sezon adı gerekli'); await tx(async t => { for (const [k, x] of Object.entries(v)) await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k=$2`, String(x), k); }); if (typeof notifyClients === 'function') notifyClients(); return send(res, 200, { ok: 1 });
   }
   throw E(404, 'Bulunamadı');
 }
