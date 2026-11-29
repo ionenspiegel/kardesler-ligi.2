@@ -2763,7 +2763,7 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
   <div class="krd-ticker-label"><span class="krd-pulse-dot"></span>CANLI AKIŞ</div>
   <div class="krd-ticker-viewport">
     <div class="krd-ticker-track">
-      <span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ SEZON 2027 CANLI YAYIN AKIŞI YÜKLENİYOR...</span>
+      <span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ • KRD 2026 • 2. SEZON CANLI YAYIN AKIŞI YÜKLENİYOR...</span>
     </div>
   </div>
 </div><div class="wrap" id="app"></div><div id="toast"></div>
@@ -2801,6 +2801,12 @@ function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(er
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
 async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
+function champStars(name){
+  const n=String(name||'').trim().toLowerCase();
+  if(!n)return '';
+  const cnt=(S.archives||[]).filter(a=>String(a.champion||'').replace(/^🌟\s*/,'').trim().toLowerCase()===n).length;
+  return cnt>0?' <span title="'+cnt+' Kez Lig Şampiyonu" style="color:#facc15;letter-spacing:1px;font-size:12px;">'+'⭐'.repeat(Math.min(cnt,5))+'</span>':'';
+}
 const badge=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};${sz?`min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin-right:6px`:''}">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
 const badgePure=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin:0">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
 
@@ -2836,6 +2842,46 @@ function formOf(id){
  return S.matches.filter(m=>m.played&&(m.home_id===id||m.away_id===id))
   .sort((a,b)=>(a.updated||'').localeCompare(b.updated||'')||a.week-b.week||a.id-b.id)
   .slice(-5).map(m=>{const h=m.home_id===id,g1=h?m.hs:m.aws,g2=h?m.aws:m.hs;return g1>g2?'G':g1<g2?'M':'B'});
+}
+
+function seasonAwardsSection(){
+  const st=liveStandings().rows.filter(r=>r.p>0);
+  if(!st.length)return '';
+  const bestKeeper=[...st].sort((a,b)=>(a.ga/a.p)-(b.ga/b.p)||a.ga-b.ga)[0];
+  const bestAttack=[...st].sort((a,b)=>(b.gf/b.p)-(a.gf/a.p)||b.gf-a.gf)[0];
+  const played=S.matches.filter(m=>m.played);
+  const maxW=played.length?Math.max(...played.map(m=>m.week)):0;
+  let potw=null;
+  if(maxW>0){
+    const wMatches=played.filter(m=>m.week===maxW);
+    const wMap={};
+    wMatches.forEach(m=>{
+      const h=T(m.home_id),a=T(m.away_id);
+      if(!wMap[m.home_id])wMap[m.home_id]={team:h,pts:0,gd:0,gf:0};
+      if(!wMap[m.away_id])wMap[m.away_id]={team:a,pts:0,gd:0,gf:0};
+      wMap[m.home_id].gf+=m.hs;wMap[m.home_id].gd+=(m.hs-m.aws);
+      wMap[m.away_id].gf+=m.aws;wMap[m.away_id].gd+=(m.aws-m.hs);
+      if(m.hs>m.aws)wMap[m.home_id].pts+=3;
+      else if(m.aws>m.hs)wMap[m.away_id].pts+=3;
+      else{wMap[m.home_id].pts+=1;wMap[m.away_id].pts+=1;}
+    });
+    potw=Object.values(wMap).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)[0];
+  }
+  return `<div class="sh"><h2>🏅 Sezon Ödülleri & Haftanın Yıldızları</h2></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+    <div class="card" style="border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(14,116,144,.25),rgba(15,23,42,.9));display:flex;align-items:center;gap:10px;">
+      <div style="font-size:26px;">🧤</div>
+      <div><div class="mut" style="font-size:11px;font-weight:800;">ALTIN ELDİVEN (SAVUNMA LİDERİ)</div><div style="font-weight:900;font-size:14px;color:#7dd3fc;">${esc(bestKeeper.name)}</div><div class="mut" style="font-size:11.5px;">Maç başı <b>${(bestKeeper.ga/bestKeeper.p).toFixed(2)}</b> gol yedi (${bestKeeper.ga} YG)</div></div>
+    </div>
+    <div class="card" style="border:1px solid rgba(250,204,21,.4);background:linear-gradient(135deg,rgba(161,98,7,.28),rgba(15,23,42,.9));display:flex;align-items:center;gap:10px;">
+      <div style="font-size:26px;">🔥</div>
+      <div><div class="mut" style="font-size:11px;font-weight:800;">HAFTANIN TAKIMI ${maxW?'(H'+maxW+')':''}</div><div style="font-weight:900;font-size:14px;color:#fde047;">${potw?esc(potw.team.name):'—'}</div><div class="mut" style="font-size:11.5px;">${potw?'<b>'+potw.pts+' Puan</b> • Av: '+(potw.gd>0?'+':'')+potw.gd:'Maç bekleniyor'}</div></div>
+    </div>
+    <div class="card" style="border:1px solid rgba(34,197,94,.35);background:linear-gradient(135deg,rgba(21,128,61,.25),rgba(15,23,42,.9));display:flex;align-items:center;gap:10px;">
+      <div style="font-size:26px;">⚡</div>
+      <div><div class="mut" style="font-size:11px;font-weight:800;">GOL MAKİNESİ (HÜCUM LİDERİ)</div><div style="font-weight:900;font-size:14px;color:#6ee7b7;">${esc(bestAttack.name)}</div><div class="mut" style="font-size:11.5px;">Maç başı <b>${(bestAttack.gf/bestAttack.p).toFixed(2)}</b> gol ort. (${bestAttack.gf} AG)</div></div>
+    </div>
+  </div>`;
 }
 
 function statsBar(){
@@ -3377,7 +3423,7 @@ function downloadStoryPng(){
  const g2=ctx.createRadialGradient(900,1720,20,900,1720,880);g2.addColorStop(0,'rgba(37,87,214,.48)');g2.addColorStop(1,'rgba(37,87,214,0)');ctx.fillStyle=g2;ctx.fillRect(0,0,W,H);
  rrect(ctx,38,38,W-76,H-76,56);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=4;ctx.stroke();
  const playedAll=S.matches.filter(m=>m.played).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||b.week-a.week||b.id-a.id);
- const leagueName=String(S.settings.name||'KRD LİGİ').toUpperCase(),seasonName=String(S.settings.season||'SEZON 2027').toUpperCase();
+ const leagueName=String(S.settings.name||'KRD LİGİ').toUpperCase(),seasonName=String(S.settings.season||'KRD 2026 • 2. SEZON').toUpperCase();
  let topSub=`${seasonName} · ${playedAll.length} MAÇ OYNANDI`,subTitle='',fname='kardesler-ligi.png';
  if(story.type==='table'){const st=liveStandings();subTitle=`${st.hasLive?'CANLI PUAN DURUMU':'PUAN DURUMU'} (${st.rows.length} TAKIM)`;fname='puan-durumu.png'}
  else if(story.type==='matches'){const sw=story.week||'recent';subTitle=sw==='recent'?'SON OYNANAN MAÇLAR':`HAFTA ${sw} SONUÇLARI`;fname=sw==='recent'?'son-maclar.png':`hafta-${sw}.png`}
@@ -3505,10 +3551,10 @@ function home(){const s=S.settings,pl=S.matches.filter(m=>m.played).sort((a,b)=>
   mSec=list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Bu seçimde maç yok.</div>';
  }
  return `<div class="hero"><h1>🏆 ${esc(s.name)}</h1><p>${esc(s.season)}</p><div class="chips"><span class="chip">Hafta ${esc(s.week)}</span><span class="chip">${S.teams.length} takım</span><span class="chip">${S.matches.filter(m=>m.played).length} maç oynandı</span></div></div>
- ${statsBar()}${headlinesSection()}
+ ${statsBar()}${seasonAwardsSection()}${headlinesSection()}
  <div class="sh"><h2>Puan Durumu</h2>${S.table.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="story={type:\'table\'};render()">📱 Hikâye Kartı</button><button class="sm" onclick="copyTable()">📋 Kopyala</button></div>':''}</div>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
- <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:'<div class="empty">Henüz takım yok.</div>'}</div>
+ <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:'<div class="empty">Henüz takım yok.</div>'}</div>
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
  ${h2hSection()}${predictionLeaderboard()}${playoffSection()}
  
@@ -7747,6 +7793,89 @@ window.adminClTab = function() {
   if (document.readyState !== 'loading') renderOfficialRules();
   else document.addEventListener('DOMContentLoaded', renderOfficialRules);
 })();
+</script>
+<script id="krd-h2h-pro-js">
+window.krdDownloadH2HPoster = function(idA, idB) {
+  const tA = (window.S && window.S.teams || []).find(t => Number(t.id) === Number(idA));
+  const tB = (window.S && window.S.teams || []).find(t => Number(t.id) === Number(idB));
+  if (!tA || !tB) return;
+  const matches = (window.S && window.S.matches || []).filter(m => m.played && ((m.home_id === tA.id && m.away_id === tB.id) || (m.home_id === tB.id && m.away_id === tA.id)));
+  let wA = 0, wB = 0, dr = 0, gA = 0, gB = 0;
+  matches.forEach(m => {
+    const aH = m.home_id === tA.id;
+    const sA = aH ? Number(m.hs) : Number(m.aws);
+    const sB = aH ? Number(m.aws) : Number(m.hs);
+    gA += sA; gB += sB;
+    if (sA > sB) wA++; else if (sB > sA) wB++; else dr++;
+  });
+  const seasonTxt = ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase();
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
+  const ctx = cv.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1080);
+  bg.addColorStop(0, '#090f1e'); bg.addColorStop(0.5, '#172554'); bg.addColorStop(1, '#090f1e');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1080);
+  ctx.fillStyle = '#facc15'; ctx.fillRect(0, 0, 1080, 12);
+  ctx.textAlign = 'center'; ctx.font = '900 26px sans-serif';
+  ctx.fillText('⚔️ DEV DERBİ KIYASLAMASI • ' + seasonTxt, 540, 86);
+  ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('KRD PES LİGİ RESMİ REKABET RAPORU', 540, 124);
+
+  function drawCircle(tm, cx, cy) {
+    ctx.beginPath(); ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+    ctx.fillStyle = tm.color || '#2563eb'; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '900 44px sans-serif';
+    ctx.fillText(String(tm.short || tm.name.slice(0, 3)).toUpperCase(), cx, cy + 16);
+    ctx.font = '900 32px sans-serif';
+    ctx.fillText(tm.name, cx, cy + 146);
+  }
+  drawCircle(tA, 250, 320);
+  drawCircle(tB, 830, 320);
+
+  ctx.fillStyle = '#facc15'; ctx.font = '900 68px sans-serif';
+  ctx.fillText('VS', 540, 340);
+
+  const stats = [
+    ['GALİBİYET', wA, wB],
+    ['BERABERLİK', dr, dr],
+    ['ATILAN GOL', gA, gB],
+    ['MAÇ BAŞI GOL', matches.length ? (gA / matches.length).toFixed(1) : '0.0', matches.length ? (gB / matches.length).toFixed(1) : '0.0']
+  ];
+  stats.forEach((st, idx) => {
+    const y = 560 + idx * 92;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(110, y - 44, 860, 68);
+    ctx.fillStyle = '#4ade80'; ctx.font = '900 32px sans-serif';
+    ctx.fillText(String(st[1]), 220, y);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '800 22px sans-serif';
+    ctx.fillText(st[0], 540, y - 2);
+    ctx.fillStyle = '#38bdf8'; ctx.font = '900 32px sans-serif';
+    ctx.fillText(String(st[2]), 860, y);
+  });
+
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('✦ İONELSPIEGEL SUNAR • KRD PES LİGİ', 540, 1020);
+  const a = document.createElement('a');
+  a.download = 'krd-h2h-' + tA.name + '-vs-' + tB.name + '.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+
+setInterval(function() {
+  const selA = document.getElementById('krdHubH2HA');
+  const selB = document.getElementById('krdHubH2HB');
+  if (!selA || !selB || document.getElementById('krdH2HPosterBtn')) return;
+  const wrap = selB.parentNode;
+  if (!wrap) return;
+  const btn = document.createElement('button');
+  btn.id = 'krdH2HPosterBtn';
+  btn.type = 'button';
+  btn.className = 'sm pri';
+  btn.style.cssText = 'margin-left:6px;white-space:nowrap;';
+  btn.textContent = '🃏 Derbi Afişi İndir';
+  btn.onclick = function() { window.krdDownloadH2HPoster(selA.value, selB.value); };
+  wrap.appendChild(btn);
+}, 900);
 </script>
 </body></html>
 

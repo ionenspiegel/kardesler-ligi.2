@@ -1490,11 +1490,11 @@
     if (_ct) {
       items.unshift('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> 📢 ' + _ct.replace(/[<>&]/g, '') + '</span>');
     }
-    items.push('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ SEZON 2027 CANLI YAYIN AKIŞI AKTİF</span>');
+    items.push('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ • ' + ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase() + ' CANLI YAYIN AKIŞI AKTİF</span>');
     }
 
     const hero = Array.from(document.querySelectorAll('section, div')).find(el =>
-      (el.textContent || '').includes('KRD PES LİGİ') && (el.textContent || '').includes('Sezon 2027')
+      (el.textContent || '').includes('KRD PES LİGİ') && ((el.textContent || '').includes('Sezon 2027') || (el.textContent || '').includes('2. SEZON'))
     );
     const host = hero ? hero.parentElement : (document.getElementById('main-content') || document.body);
     if (!host) return;
@@ -2050,7 +2050,7 @@
     modal.innerHTML =
       '<div style="width:100%;max-width:420px;background:#0f172a;border:1px solid rgba(56,189,248,0.4);border-radius:18px;padding:18px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.6)">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-          '<div><div style="font-size:11px;color:#38bdf8;font-weight:700">OYUNCU KARNESİ • SEZON 2027</div><h3 style="margin:2px 0 0;font-size:20px">' + playerName + '</h3></div>' +
+          '<div><div style="font-size:11px;color:#38bdf8;font-weight:700">OYUNCU KARNESİ • ' + ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase() + '</div><h3 style="margin:2px 0 0;font-size:20px">' + playerName + '</h3></div>' +
           '<button id="krdClosePlayerModal" style="background:#1e293b;color:#fff;border:none;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;text-align:center">' +
@@ -2111,7 +2111,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 52px sans-serif';
-    ctx.fillText('KRD PES LİGİ — SEZON 2027', 70, 155);
+    ctx.fillText('KRD PES LİGİ — ' + ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase(), 70, 155);
 
     // Puan tablosundan ilk 5 sirayi oku
     ctx.fillStyle = '#111827';
@@ -2159,7 +2159,7 @@
     ctx.font = 'bold 28px sans-serif';
     ctx.fillText('📰 HAFTANIN MANŞETİ & CANLI AKIŞ', 70, 825);
 
-    var tickerTxt = (window.__krdLiveTickerVal || 'KRD PES Ligi Sezon 2027 heyecanı tüm hızıyla devam ediyor!').trim();
+    var tickerTxt = (window.__krdLiveTickerVal || 'KRD PES Ligi ' + ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON') + ' heyecanı tüm hızıyla devam ediyor!').trim();
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 30px sans-serif';
     var words = tickerTxt.split(' ');
@@ -2239,7 +2239,7 @@
     ctx.fillStyle = '#facc15';
     ctx.font = '900 26px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('KRD PES LİGİ • SEZON 2027 • MAÇ SONUCU', 540, 110);
+    ctx.fillText('KRD PES LİGİ • ' + ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase() + ' • MAÇ SONUCU', 540, 110);
 
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 22px sans-serif';
