@@ -581,6 +581,17 @@ async function api(req, res, u) {
     return send(res, 200, { ok: 1 });
   }
   if (kind === 'settings' && M === 'PUT') {
+    if (b.postponed !== undefined) {
+      let arr = [];
+      try { arr = JSON.parse(String(b.postponed)); } catch { throw E(400, 'Erteleme verisi geçersiz'); }
+      if (!Array.isArray(arr)) throw E(400, 'Erteleme verisi geçersiz');
+      await tx(async t => {
+        await t.run(`DELETE FROM ${SETTINGS} WHERE k='postponed'`);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('postponed',$1)`, JSON.stringify(arr));
+      });
+      if (typeof notifyClients === 'function') notifyClients();
+      return send(res, 200, { ok: 1 });
+    }
     if (b.penalties !== undefined) {
       let arr = [];
       try { arr = JSON.parse(String(b.penalties)); } catch { throw E(400, 'Ceza verisi geçersiz'); }
