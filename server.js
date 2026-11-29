@@ -581,6 +581,15 @@ async function api(req, res, u) {
     return send(res, 200, { ok: 1 });
   }
   if (kind === 'settings' && M === 'PUT') {
+    if (b.live_draw_state !== undefined) {
+      const val = typeof b.live_draw_state === 'string' ? b.live_draw_state : JSON.stringify(b.live_draw_state);
+      await tx(async t => {
+        await t.run(`DELETE FROM ${SETTINGS} WHERE k='live_draw_state'`);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('live_draw_state',$1)`, val);
+      });
+      if (typeof notifyClients === 'function') notifyClients();
+      return send(res, 200, { ok: 1 });
+    }
     if (b.postponed !== undefined) {
       let arr = [];
       try { arr = JSON.parse(String(b.postponed)); } catch { throw E(400, 'Erteleme verisi geçersiz'); }

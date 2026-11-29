@@ -3236,6 +3236,39 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   animation: krdDrawSpin 0.28s infinite;
 }
 </style>
+<style id="krd-live-draw-sync-css">
+@keyframes krdBroadcastPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45), 0 14px 36px rgba(2, 6, 23, 0.7); }
+  50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0), 0 14px 36px rgba(2, 6, 23, 0.7); }
+}
+@keyframes krdPairSlideIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#krdMainLiveDrawCard {
+  max-width: 1000px;
+  margin: 12px auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #0b132b 0%, #1e1b4b 52%, #0f172a 100%);
+  border: 2px solid rgba(250, 204, 21, 0.65);
+  animation: krdBroadcastPulse 2.2s infinite;
+  color: #f8fafc;
+}
+.krd-live-draw-pair-item {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(14, 165, 233, 0.16));
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  font-weight: 900;
+  font-size: 14px;
+  color: #a7f3d0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  animation: krdPairSlideIn 0.35s ease-out;
+}
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
@@ -8962,6 +8995,244 @@ setInterval(function() {
     injectAchievementsToDom();
     mountAdminStudioTools();
   }, 800);
+})();
+</script>
+<script id="krd-live-draw-sync-js">
+(function() {
+  function getSt() {
+    try { return (typeof S !== 'undefined' && S) ? S : (window.S || null); } catch { return window.S || null; }
+  }
+  async function sendApi(m, u, b) {
+    if (typeof window.api === 'function') return await window.api(m, u, b);
+    const r = await fetch(u, {
+      method: m,
+      headers: { 'Content-Type': 'application/json', 'X-KL': '1' },
+      body: b ? JSON.stringify(b) : undefined
+    });
+    return await r.json().catch(() => ({}));
+  }
+  function showToast(msg, err) {
+    if (typeof toast === 'function') toast(msg, err ? 1 : 0);
+    else alert(msg);
+  }
+
+  // Ana menude canli kura yayini aciksa ziyaretcilere animasyonlu karti goster
+  function renderMainMenuLiveDraw() {
+    const st = getSt();
+    const app = document.getElementById('app');
+    if (!st || !app) return;
+
+    let drawData = null;
+    try {
+      if (st.settings && st.settings.live_draw_state) {
+        drawData = JSON.parse(st.settings.live_draw_state);
+      }
+    } catch { drawData = null; }
+
+    let card = document.getElementById('krdMainLiveDrawCard');
+    if (!drawData || !drawData.active) {
+      if (card) card.remove();
+      return;
+    }
+
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'krdMainLiveDrawCard';
+      app.parentElement.insertBefore(card, app);
+    }
+
+    const pairs = Array.isArray(drawData.pairs) ? drawData.pairs : [];
+    const pairsHtml = pairs.length
+      ? pairs.map((p, i) => '<div class="krd-live-draw-pair-item"><span>🏆 ' + (i + 1) + '. Eşleşme</span><span>' + p + '</span></div>').join('')
+      : '<div style="text-align:center;font-size:12.5px;color:#cbd5e1;padding:6px;">Torba karıştırılıyor, ilk eşleşme çekilmek üzere...</div>';
+
+    card.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<span style="background:#ef4444;color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900;">🔴 CANLI KURA YAYINI</span>' +
+          '<b style="font-size:15px;color:#fde047;">' + (drawData.title || 'KRD LİGİ KURA ÇEKİMİ') + '</b>' +
+        '</div>' +
+        '<span style="font-size:11.5px;color:#93c5fd;">' + (drawData.spinning ? '🎰 Kura Çekiliyor...' : '✅ Eşleşmeler Tamamlandı') + '</span>' +
+      '</div>' +
+      '<div class="krd-draw-drum ' + (drawData.spinning ? 'spinning' : '') + '">' + (drawData.currentDrum || '🏆 KURA TORBASI') + '</div>' +
+      '<div style="display:grid;gap:7px;margin-top:10px;">' + pairsHtml + '</div>';
+  }
+
+  // Yonetici panelindeki Canli Kura penceresini Test + Canli Yayin + Geri Al destekli hale getir
+  window.krdOpenLiveDrawModal = function() {
+    const st = getSt();
+    if (!st || !Array.isArray(st.teams)) return;
+    const curW = Number(st.settings.week) || 1;
+    const savedUndoIds = JSON.parse(localStorage.getItem('krd_last_draw_ids') || '[]');
+
+    const teamChecks = st.teams.map(t =>
+      '<label style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;background:rgba(30,41,59,0.85);font-size:12px;cursor:pointer;">' +
+        '<input type="checkbox" class="krd-draw-tm" value="' + t.id + '" checked> ' + t.name +
+      '</label>'
+    ).join('');
+
+    const old = document.getElementById('krdProFeatureModal');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'krdProFeatureModal';
+    wrap.className = 'krd-pro-modal-backdrop';
+    wrap.innerHTML =
+      '<div class="krd-pro-modal-box">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.2);">' +
+          '<b style="font-size:15px;color:#fde047;">🎰 Canlı Kura Stüdyosu (Ana Menü Bağlantılı)</b>' +
+          '<button type="button" id="krdCloseProModal" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<p style="font-size:12px;color:#94a3b8;margin:0 0 8px 0;"><b>Test Kurası</b> sadece sende çalışır. <b>Canlı Yayın Kurası</b> ise ana menüde herkese canlı animasyonla gösterilir!</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + teamChecks + '</div>' +
+        '<div id="krdDrawDrum" class="krd-draw-drum">🏆 KURA TORBASI HAZIR</div>' +
+        '<div id="krdDrawResults" style="display:grid;gap:6px;margin-bottom:10px;"></div>' +
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">' +
+          '<button type="button" class="sm" id="krdTestDrawBtn" style="background:#334155;color:#fde047;border:1px solid #fde047;">🧪 Test Kurası Çek</button>' +
+          '<button type="button" class="pri" id="krdLiveBroadcastDrawBtn">🔴 Canlı Yayın Kurası Başlat</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">' +
+          '<select id="krdDrawTargetWeek" style="padding:6px 8px;border-radius:8px;background:#020617;color:#fff;border:1px solid #38bdf8;font-size:12px;">' +
+            Array.from({length: 20}, (_, i) => '<option value="' + (i+1) + '" ' + ((i+1)===curW?'selected':'') + '>Hafta ' + (i+1) + '</option>').join('') +
+          '</select>' +
+          '<button type="button" class="sm" id="krdSaveDrawToFixtureBtn" style="display:none;background:#0ea5e9;color:#fff;">📥 Fikstüre Uygula</button>' +
+          '<button type="button" class="sm dng" id="krdUndoDrawFixtureBtn" style="display:' + (savedUndoIds.length ? 'inline-flex' : 'none') + ';">↩️ Geri Al (' + savedUndoIds.length + ' Maç)</button>' +
+          '<button type="button" class="sm" id="krdStopMainDrawBtn" style="background:#7f1d1d;color:#fecaca;">✖️ Ana Menü Yayınını Kapat</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    document.getElementById('krdCloseProModal').onclick = () => wrap.remove();
+
+    let drawnMatches = [];
+    let drawTimer = null;
+
+    async function runDraw(isLiveBroadcast) {
+      if (drawTimer) clearInterval(drawTimer);
+      const selIds = Array.from(document.querySelectorAll('.krd-draw-tm:checked')).map(c => Number(c.value));
+      if (selIds.length < 2) {
+        showToast('En az 2 takım seçmelisin!', 1);
+        return;
+      }
+      const pool = selIds.map(id => st.teams.find(t => Number(t.id) === id)).filter(Boolean);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      const drum = document.getElementById('krdDrawDrum');
+      const resBox = document.getElementById('krdDrawResults');
+      resBox.innerHTML = '';
+      drawnMatches = [];
+      drum.classList.add('spinning');
+
+      const totalPairs = Math.ceil(pool.length / 2);
+      if (isLiveBroadcast) {
+        await sendApi('PUT', '/api/admin/settings', {
+          live_draw_state: JSON.stringify({
+            active: true,
+            title: 'Hafta ' + (document.getElementById('krdDrawTargetWeek').value || curW) + ' Canlı Kura Çekimi',
+            spinning: true,
+            currentDrum: '🎲 Kura Torbası Karıştırılıyor...',
+            pairs: []
+          })
+        });
+        showToast('🔴 Canlı kura ana menüde yayınlanmaya başladı!');
+      }
+
+      let step = 0;
+      drawTimer = setInterval(async () => {
+        const rA = pool[Math.floor(Math.random() * pool.length)];
+        const rB = pool[Math.floor(Math.random() * pool.length)];
+        drum.textContent = '🎲 ' + rA.name + '  🆚  ' + rB.name;
+        step++;
+
+        if (step % 8 === 0) {
+          const idx = drawnMatches.length;
+          if (idx < totalPairs) {
+            const t1 = pool[idx * 2];
+            const t2 = pool[idx * 2 + 1];
+            const pairTxt = t2 ? (t1.name + '  🆚  ' + t2.name) : (t1.name + ' (BAY Geçti)');
+            drawnMatches.push({ t1, t2, pairTxt });
+
+            const row = document.createElement('div');
+            row.className = 'krd-live-draw-pair-item';
+            row.innerHTML = '<span>' + (idx + 1) + '. Eşleşme</span><span>' + pairTxt + '</span>';
+            resBox.appendChild(row);
+
+            if (isLiveBroadcast) {
+              const finished = drawnMatches.length >= totalPairs;
+              await sendApi('PUT', '/api/admin/settings', {
+                live_draw_state: JSON.stringify({
+                  active: true,
+                  title: 'Hafta ' + (document.getElementById('krdDrawTargetWeek').value || curW) + ' Canlı Kura Çekimi',
+                  spinning: !finished,
+                  currentDrum: finished ? '✅ CANLI KURA ÇEKİMİ TAMAMLANDI!' : ('🔥 Son Çekilen: ' + pairTxt),
+                  pairs: drawnMatches.map(x => x.pairTxt)
+                })
+              });
+            }
+          }
+
+          if (drawnMatches.length >= totalPairs) {
+            clearInterval(drawTimer);
+            drawTimer = null;
+            drum.classList.remove('spinning');
+            drum.textContent = isLiveBroadcast ? '✅ CANLI KURA TAMAMLANDI (Ana Menüde Yayında)' : '🧪 TEST KURASI TAMAMLANDI (Sadece Önizleme)';
+            document.getElementById('krdSaveDrawToFixtureBtn').style.display = 'inline-flex';
+          }
+        }
+      }, 120);
+    }
+
+    document.getElementById('krdTestDrawBtn').onclick = () => runDraw(false);
+    document.getElementById('krdLiveBroadcastDrawBtn').onclick = () => runDraw(true);
+
+    document.getElementById('krdSaveDrawToFixtureBtn').onclick = async function() {
+      const validPairs = drawnMatches.filter(x => x.t1 && x.t2);
+      if (!validPairs.length) return;
+      const targetW = Number(document.getElementById('krdDrawTargetWeek').value) || curW;
+      const beforeIds = new Set(((getSt() && getSt().matches) || []).map(m => Number(m.id)));
+      this.disabled = true;
+      this.textContent = '⏳ Uygulanıyor...';
+      for (const p of validPairs) {
+        await sendApi('POST', '/api/admin/matches', { week: targetW, home_id: p.t1.id, away_id: p.t2.id });
+      }
+      if (typeof load === 'function') await load();
+      const createdIds = ((getSt() && getSt().matches) || []).filter(m => !beforeIds.has(Number(m.id))).map(m => Number(m.id));
+      localStorage.setItem('krd_last_draw_ids', JSON.stringify(createdIds));
+      this.disabled = false;
+      this.textContent = '✅ H' + targetW + ' Fikstürüne Uygulandı';
+      const undoBtn = document.getElementById('krdUndoDrawFixtureBtn');
+      if (undoBtn) {
+        undoBtn.style.display = 'inline-flex';
+        undoBtn.textContent = '↩️ Geri Al (' + createdIds.length + ' Maç)';
+      }
+      showToast('📥 ' + validPairs.length + ' eşleşme Hafta ' + targetW + ' fikstürüne eklendi! İstediğin an Geri Alabilirsin.');
+    };
+
+    document.getElementById('krdUndoDrawFixtureBtn').onclick = async function() {
+      const ids = JSON.parse(localStorage.getItem('krd_last_draw_ids') || '[]');
+      if (!ids.length) return;
+      this.disabled = true;
+      this.textContent = '⏳ Geri Alınıyor...';
+      for (const id of ids) {
+        await sendApi('DELETE', '/api/admin/matches/' + id);
+      }
+      localStorage.removeItem('krd_last_draw_ids');
+      await sendApi('PUT', '/api/admin/settings', { live_draw_state: JSON.stringify({ active: false }) });
+      if (typeof load === 'function') await load();
+      this.style.display = 'none';
+      this.disabled = false;
+      showToast('↩️ Kura maçları fikstürden silindi ve ana menü yayını kapatıldı!');
+    };
+
+    document.getElementById('krdStopMainDrawBtn').onclick = async function() {
+      await sendApi('PUT', '/api/admin/settings', { live_draw_state: JSON.stringify({ active: false }) });
+      if (typeof load === 'function') await load();
+      showToast('✖️ Ana menüdeki canlı kura ekranı kapatıldı.');
+    };
+  };
+
+  setInterval(renderMainMenuLiveDraw, 650);
 })();
 </script>
 </body></html>
