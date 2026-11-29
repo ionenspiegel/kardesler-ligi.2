@@ -2915,14 +2915,28 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
   100% { transform: translateX(-100%); }
 }
 
-/* 4. Alttaki MP3/Muzik Cubugu Tablonun Ustune Binmesin */
+/* 4. Ustte Ince Stadyum Radyosu (Canli Akis Altinda) */
 #krdMusicDock {
   position: static !important;
   inset: auto !important;
   max-width: 1000px !important;
-  margin: 14px auto 24px auto !important;
-  border-radius: 16px !important;
+  margin: 0 auto 10px auto !important;
+  padding: 6px 12px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.94), rgba(23, 37, 84, 0.88), rgba(15, 23, 42, 0.94)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
   z-index: 10 !important;
+}
+#krdPlaylistDrawer {
+  position: relative !important;
+  inset: auto !important;
+  max-width: 1000px !important;
+  margin: -4px auto 10px auto !important;
 }
 </style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
@@ -8097,6 +8111,12 @@ setInterval(function() {
         '</div>';
 
       const ticker = document.getElementById('krdLiveTickerBar');
+    const musDock = document.getElementById('krdMusicDock');
+    const musDrawer = document.getElementById('krdPlaylistDrawer');
+    if (musDock && ticker && ticker.parentElement && ticker.nextElementSibling !== musDock) {
+      ticker.insertAdjacentElement('afterend', musDock);
+      if (musDrawer) musDock.insertAdjacentElement('afterend', musDrawer);
+    }
       if (ticker && ticker.parentElement) {
         ticker.parentElement.insertBefore(header, ticker);
       } else {
