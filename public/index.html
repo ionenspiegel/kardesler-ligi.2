@@ -8315,7 +8315,7 @@ setInterval(function() {
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
-        const kr = await fetch('/api/push/vapid');
+        const kr = await fetch('/api/push/key');
         const kd = await kr.json();
         if (!kd || !kd.publicKey) return false;
         sub = await reg.pushManager.subscribe({
@@ -8326,7 +8326,7 @@ setInterval(function() {
       await fetch('/api/push/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
-        body: JSON.stringify(sub)
+        body: JSON.stringify({ subscription: sub })
       });
       return true;
     } catch (e) {

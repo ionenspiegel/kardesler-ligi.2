@@ -630,7 +630,7 @@ async function sendPushAll(payload) {
     const alive = [];
     await Promise.all(subs.map(async sub => {
       try {
-        await webpush.sendNotification(sub, msg, { TTL: 60, headers: { Urgency: 'high' } });
+        await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
         alive.push(sub);
       } catch (err) {
         if (err && (err.statusCode === 404 || err.statusCode === 410)) return;
@@ -1302,7 +1302,7 @@ const u = new URL(req.url, 'http://x');
       return send(res, 200, { ok: 1, count: subs.length });
     }
 
-    if (u.pathname === '/api/push/key' && req.method === 'GET') {
+    if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {
       return send(res, 200, { publicKey: VAPID_PUBLIC });
     }
     if (u.pathname === '/api/push/subscribe' && req.method === 'POST') {
@@ -1314,7 +1314,7 @@ const u = new URL(req.url, 'http://x');
       });
       let b = {};
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
-      const sub = b.subscription;
+      const sub = (b && b.subscription) ? b.subscription : b;
       if (!sub || !sub.endpoint || !sub.keys) throw E(400, 'Geçersiz abonelik');
       const s = await settings();
       let subs = [];
