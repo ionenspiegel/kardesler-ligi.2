@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026livedraw-1795986751287';
+﻿const CACHE = 'krd-lig-v2026drawok-1795987097457';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
