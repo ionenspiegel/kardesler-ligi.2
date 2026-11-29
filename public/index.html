@@ -3248,7 +3248,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </div><div class="wrap" id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={settings:{},teams:[],matches:[],table:[],goals:[],archives:[]},ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,h2hA=0,h2hB=0,bump=null;
+window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,h2hA=0,h2hB=0,bump=null;
 let sfxOn=localStorage.getItem('kl_sfx')!=='0';
 
 function playSfx(type){
@@ -3275,7 +3275,7 @@ function playSfx(type){
 }
 function toggleSfx(){sfxOn=!sfxOn;localStorage.setItem('kl_sfx',sfxOn?'1':'0');toast(sfxOn?'Ses efektleri açıldı':'Ses efektleri kapatıldı');render()}
 
-async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-KL':'1'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Hata');return d}
+window.api = async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-KL':'1'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Hata');return d}
 function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
 async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
@@ -8950,6 +8950,11 @@ setInterval(function() {
         '<button type="button" class="sm" onclick="window.krdOpenPostponeModal()">⚖️ Maç Erteleme</button>' +
         '<button type="button" class="sm" onclick="window.krdOpenLiveDrawModal()">🎰 Canlı Kura</button>';
       topBar.appendChild(row);
+      const btns = row.querySelectorAll('button');
+      if (btns[0]) btns[0].onclick = () => window.krdToggleBroadcastMode();
+      if (btns[1]) btns[1].onclick = () => window.krdOpenBulletinModal();
+      if (btns[2]) btns[2].onclick = () => window.krdOpenPostponeModal();
+      if (btns[3]) btns[3].onclick = () => window.krdOpenLiveDrawModal();
     }
   }
 
