@@ -2978,10 +2978,14 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
 </style>
 <style id="krd-bell-studio-css">
 /* En altta yuzen eski Bildirim/Sohbet butonlarini tamamen kaldir */
-#krdPushBtn, #krdChatFab, #krdTopQuickBar {
+#krdPushBtn, .krd-push-btn, #krdPushBellBtn, #krdNotifBellBtn, .krd-bell-fab, #krdChatFab, #krdTopQuickBar {
   display: none !important;
   visibility: hidden !important;
+  opacity: 0 !important;
   pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
 }
 
 /* Ustte Sohbet yanindaki dikkat cekici Bildirim Zili (Kapali vs Acik) */
