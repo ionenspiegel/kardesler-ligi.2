@@ -4431,8 +4431,6 @@ events.onmessage = async () => {
   .krd-form-M { background: #dc2626; color: #fff; }
 </style>
 
-<button id="krdPushBtn" class="krd-push-btn" title="Bildirimleri Aç" aria-label="Bildirimler" style="position:fixed;left:14px;top:14px;right:auto;bottom:auto;width:42px;height:42px;padding:0;border-radius:50%;justify-content:center;font-size:18px;z-index:9995;">🔔</button>
-
 <div id="krdTeamStatsModal" role="dialog" aria-modal="true">
   <div class="krd-stat-card" id="krdTeamStatsBody"></div>
 </div>
@@ -8372,7 +8370,10 @@ setInterval(function() {
 
   // Sayfa acildiginda izin zaten verilmişse aboneligi arka planda tazele
   setTimeout(function() { syncPushSubscription(true).then(refreshStudioBell); }, 1200);
-  setInterval(refreshStudioBell, 1200);
+  setInterval(function() {
+    refreshStudioBell();
+    document.querySelectorAll('#krdPushBtn, .krd-push-btn, #krdPushBellBtn, #krdNotifBellBtn, .krd-bell-fab, #krdChatFab, #krdTopQuickBar').forEach(el => el.remove());
+  }, 800);
 })();
 </script>
 </body></html>
