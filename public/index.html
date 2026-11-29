@@ -2976,6 +2976,48 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
   scroll-behavior: smooth !important;
 }
 </style>
+<style id="krd-bell-studio-css">
+/* En altta yuzen eski Bildirim/Sohbet butonlarini tamamen kaldir */
+#krdPushBtn, #krdChatFab, #krdTopQuickBar {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Ustte Sohbet yanindaki dikkat cekici Bildirim Zili (Kapali vs Acik) */
+#krdStudioBellBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 7px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+#krdStudioBellBtn.is-off {
+  background: linear-gradient(135deg, #ef4444, #f97316) !important;
+  border: 1.5px solid #fde047 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75) !important;
+  animation: krdBellAlertPulse 1.7s infinite !important;
+}
+#krdStudioBellBtn.is-on {
+  background: linear-gradient(135deg, #065f46, #047857) !important;
+  border: 1.5px solid #34d399 !important;
+  color: #a7f3d0 !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28) !important;
+  animation: none !important;
+}
+@keyframes krdBellAlertPulse {
+  0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.75); transform: scale(1); }
+  50% { box-shadow: 0 0 0 7px rgba(249, 115, 22, 0); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); transform: scale(1); }
+}
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
@@ -8240,6 +8282,93 @@ setInterval(function() {
       };
     }
   }, 600);
+})();
+</script>
+<script id="krd-bell-studio-js">
+(function() {
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  async function syncPushSubscription(silent) {
+    try {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        if (!silent && typeof toast === 'function') toast('Bu tarayıcı arka plan bildirimini desteklemiyor.', 1);
+        return false;
+      }
+      let perm = Notification.permission;
+      if (perm !== 'granted') {
+        if (silent) return false;
+        perm = await Notification.requestPermission();
+      }
+      if (perm !== 'granted') {
+        if (!silent && typeof toast === 'function') toast('Bildirim izni verilmedi. Tarayıcı ayarlarından izin verin.', 1);
+        return false;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const kr = await fetch('/api/push/vapid');
+        const kd = await kr.json();
+        if (!kd || !kd.publicKey) return false;
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(kd.publicKey)
+        });
+      }
+      await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
+        body: JSON.stringify(sub)
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function refreshStudioBell() {
+    const chatBtn = document.getElementById('krdStudioChatBtn');
+    if (!chatBtn || !chatBtn.parentElement) return;
+    let bell = document.getElementById('krdStudioBellBtn');
+    if (!bell) {
+      bell = document.createElement('button');
+      bell.id = 'krdStudioBellBtn';
+      bell.type = 'button';
+      chatBtn.insertAdjacentElement('afterend', bell);
+    }
+
+    const granted = ('Notification' in window) && Notification.permission === 'granted';
+    if (granted) {
+      bell.className = 'krd-studio-pill is-on';
+      bell.innerHTML = '🔔 <span>Bildirim Açık</span>';
+      bell.title = 'Arka plan bildirimleri aktif (yenilemek için tıkla)';
+    } else {
+      bell.className = 'krd-studio-pill is-off';
+      bell.innerHTML = '🔕 <span>Bildirim Aç</span>';
+      bell.title = 'Uygulama kapalıyken bile maç ve gol bildirimleri almak için tıkla!';
+    }
+
+    if (!bell.dataset.krdBellBound) {
+      bell.dataset.krdBellBound = '1';
+      bell.onclick = async function() {
+        const ok = await syncPushSubscription(false);
+        await refreshStudioBell();
+        if (ok && typeof toast === 'function') {
+          toast('🔔 Bildirimler aktif! Uygulama kapalıyken bile skor ve duyurular telefonuna gelecek.');
+        }
+      };
+    }
+  }
+
+  // Sayfa acildiginda izin zaten verilmişse aboneligi arka planda tazele
+  setTimeout(function() { syncPushSubscription(true).then(refreshStudioBell); }, 1200);
+  setInterval(refreshStudioBell, 1200);
 })();
 </script>
 </body></html>

@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026chatfix-1795963528866';
+﻿const CACHE = 'krd-lig-v2026push-1795965341222';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -46,7 +46,9 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'krd-lig-v2026chatfix-1795963528866',
+      tag: 'krd-push-' + Date.now(),
+      renotify: true,
+      requireInteraction: false,
       vibrate: [180, 90, 180],
       data: { url: data.url || '/' }
     })
