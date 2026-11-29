@@ -2757,6 +2757,171 @@ body.krd-cyber-admin .tabs button[onclick*="cl"].on,
   box-shadow: 0 0 12px rgba(245,158,11,0.35) !important;
 }
 </style>
+<style id="krd-top-studio-redesign-css">
+/* 1. En Ust Yapimci Seridi - Mobilde Tek Satir, Asla Kirilmaz */
+#krdPresenterRibbon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  gap: 6px !important;
+  padding: 6px 10px !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.04em !important;
+  background: linear-gradient(90deg, #070d1f 0%, #172554 50%, #070d1f 100%) !important;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.35) !important;
+}
+#krdPresenterRibbon span, #krdPresenterRibbon a {
+  white-space: nowrap !important;
+}
+#krdPresenterRibbon a {
+  color: #fde047 !important;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.45) !important;
+}
+
+/* 2. Ust KRD LIGI & Kontrol Barini Modern Yayin Studyosuna Cevir */
+#krdStudioHeader {
+  max-width: 1000px;
+  margin: 8px auto 10px auto;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(250, 204, 21, 0.22), transparent 52%),
+    radial-gradient(circle at 12% 80%, rgba(16, 185, 129, 0.20), transparent 50%),
+    linear-gradient(135deg, #0c162d 0%, #162447 55%, #0f172a 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.32);
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.krd-studio-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.krd-studio-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.krd-studio-emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #facc15 0%, #f59e0b 55%, #b45309 100%);
+  color: #090d16;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+  flex-shrink: 0;
+}
+.krd-studio-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.krd-studio-title {
+  font-family: 'Rajdhani', 'Inter', sans-serif !important;
+  font-size: 21px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.05 !important;
+  background: linear-gradient(90deg, #ffffff 0%, #fde68a 55%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.krd-studio-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #93c5fd;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.krd-studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.krd-studio-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 7px 11px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #f8fafc !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: transform 0.15s, filter 0.15s !important;
+}
+.krd-studio-pill:hover {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+.krd-studio-pill.chat {
+  background: linear-gradient(135deg, #059669, #0d9488) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+.krd-studio-pill.bell {
+  background: linear-gradient(135deg, #d97706, #b45309) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+.krd-studio-pill.theme {
+  background: linear-gradient(135deg, #1e293b, #334155) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+  color: #bae6fd !important;
+}
+
+/* 3. Canli Akis Seridi - Kusursuz Akis ve Hizalama */
+#krdLiveTickerBar {
+  max-width: 1000px !important;
+  margin: 0 auto 10px auto !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.92)) !important;
+}
+#krdLiveTickerBar .krd-ticker-track {
+  display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  animation: krdSmoothMarquee 18s linear infinite !important;
+  padding-left: 100% !important;
+}
+@keyframes krdSmoothMarquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-100%); }
+}
+
+/* 4. Alttaki MP3/Muzik Cubugu Tablonun Ustune Binmesin */
+#krdMusicDock {
+  position: static !important;
+  inset: auto !important;
+  max-width: 1000px !important;
+  margin: 14px auto 24px auto !important;
+  border-radius: 16px !important;
+  z-index: 10 !important;
+}
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
@@ -7876,6 +8041,101 @@ setInterval(function() {
   btn.onclick = function() { window.krdDownloadH2HPoster(selA.value, selB.value); };
   wrap.appendChild(btn);
 }, 900);
+</script>
+<script id="krd-top-studio-redesign-js">
+(function() {
+  function upgradeStudioTopBar() {
+    // 1. Eski bozuk ust bari ve cift katmanli Stadyum kutusunu temizle
+    const oldLeftDock = document.getElementById('krdTopLeftDock');
+    if (oldLeftDock && oldLeftDock.parentElement) {
+      const oldBar = oldLeftDock.parentElement;
+      if (oldBar.id !== 'krdStudioHeader' && !oldBar.closest('#krdStudioHeader')) {
+        oldBar.style.display = 'none';
+      }
+    }
+    // Eski Stadyum tema secici kutusunu gizle (artik yeni modern hap butona bagli)
+    Array.from(document.querySelectorAll('div, button')).forEach(el => {
+      if (el.id === 'krdStudioThemeBtn' || el.closest('#krdStudioHeader')) return;
+      const txt = (el.textContent || '').trim();
+      if ((txt === '🌿 Stadyum' || txt === '🎨 Gece Mavisi' || txt === '📰 Spor Basını') && el.tagName === 'BUTTON') {
+        const box = el.closest('div[style*="border"]') || el.parentElement;
+        if (box && box !== document.body && !box.closest('#app')) {
+          box.style.display = 'none';
+        }
+      }
+    });
+
+    const app = document.getElementById('app');
+    if (!app || !app.parentElement) return;
+
+    const leagueName = ((window.S && window.S.settings && window.S.settings.name) || 'KRD LİGİ').toUpperCase();
+    const seasonName = ((window.S && window.S.settings && window.S.settings.season) || 'KRD 2026 • 2. SEZON').toUpperCase();
+    const curTheme = localStorage.getItem('krd_theme') || 'navy';
+    const themeNames = { navy: '🌌 Gece', pitch: '🌿 Stadyum', press: '📰 Basın' };
+
+    let header = document.getElementById('krdStudioHeader');
+    if (!header) {
+      header = document.createElement('div');
+      header.id = 'krdStudioHeader';
+      header.innerHTML =
+        '<div class="krd-studio-top-row">' +
+          '<div class="krd-studio-brand">' +
+            '<div class="krd-studio-emblem">🏆</div>' +
+            '<div class="krd-studio-titles">' +
+              '<div class="krd-studio-title" id="krdStudioMainTitle">' + leagueName + '</div>' +
+              '<div class="krd-studio-sub" id="krdStudioSubTitle">' + seasonName + ' • CANLI ARENA</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="krd-studio-actions">' +
+            '<button type="button" class="krd-studio-pill chat" id="krdStudioChatBtn">💬 Sohbet</button>' +
+            '<button type="button" class="krd-studio-pill bell" id="krdStudioBellBtn" title="Bildirimleri Aç">🔔</button>' +
+            '<button type="button" class="krd-studio-pill theme" id="krdStudioThemeBtn">' + (themeNames[curTheme] || '🌌 Gece') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      const ticker = document.getElementById('krdLiveTickerBar');
+      if (ticker && ticker.parentElement) {
+        ticker.parentElement.insertBefore(header, ticker);
+      } else {
+        app.parentElement.insertBefore(header, app);
+      }
+
+      document.getElementById('krdStudioChatBtn').onclick = function() {
+        const cb = document.getElementById('krdChatBox');
+        if (cb) {
+          cb.style.display = 'block';
+          cb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
+
+      document.getElementById('krdStudioBellBtn').onclick = function() {
+        const pushBtn = document.getElementById('krdPushBtn');
+        if (pushBtn) pushBtn.click();
+        else if (typeof toast === 'function') toast('🔔 Anlık maç bildirimleri aktif!');
+      };
+
+      document.getElementById('krdStudioThemeBtn').onclick = function() {
+        const order = ['navy', 'pitch', 'press'];
+        const now = localStorage.getItem('krd_theme') || 'navy';
+        const next = order[(order.indexOf(now) + 1) % order.length];
+        localStorage.setItem('krd_theme', next);
+        document.documentElement.setAttribute('data-theme', next);
+        document.body.setAttribute('data-theme', next);
+        this.textContent = themeNames[next] || '🌌 Gece';
+        if (typeof toast === 'function') toast('Tema değiştirildi: ' + (themeNames[next] || next));
+      };
+    } else {
+      const tEl = document.getElementById('krdStudioMainTitle');
+      const sEl = document.getElementById('krdStudioSubTitle');
+      if (tEl && tEl.textContent !== leagueName) tEl.textContent = leagueName;
+      if (sEl && sEl.textContent !== seasonName + ' • CANLI ARENA') sEl.textContent = seasonName + ' • CANLI ARENA';
+    }
+  }
+
+  setInterval(upgradeStudioTopBar, 700);
+  if (document.readyState !== 'loading') upgradeStudioTopBar();
+  else document.addEventListener('DOMContentLoaded', upgradeStudioTopBar);
+})();
 </script>
 </body></html>
 
