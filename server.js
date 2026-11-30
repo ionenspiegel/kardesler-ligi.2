@@ -1,3 +1,4 @@
+'use strict';
 // === KRD_MEGA_PACK_START ===
 const krdLoginGuard = new Map();
 const krdAuditTrail = [];
@@ -6,7 +7,6 @@ function pushAudit(action, detail) {
   if (krdAuditTrail.length > 40) krdAuditTrail.length = 40;
 }
 // === KRD_MEGA_PACK_END ===
-'use strict';
 // KRD Ligi — takım tabanlı lig. Veritabanı: PostgreSQL (Neon), bağlantı: DATABASE_URL.
 
 // === KRD_SEC_GUARD ===
