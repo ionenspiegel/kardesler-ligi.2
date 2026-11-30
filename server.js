@@ -1,4 +1,6 @@
 'use strict';
+const krdSecurity = require('./lib/security');
+const krdDrawStore = require('./lib/draw-store');
 // === KRD_MEGA_PACK_START ===
 const krdLoginGuard = new Map();
 const krdAuditTrail = [];
