@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --env-file=.env.local server.js",
-    "test": "node --env-file=.env.local test.js",
+    "test": "node test.js",
     "import": "node --env-file=.env.local scripts/import-backup.js"
   },
   "engines": {
