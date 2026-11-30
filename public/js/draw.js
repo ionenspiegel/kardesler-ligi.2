@@ -36,14 +36,25 @@
       mainEl.insertBefore(wrap, mainEl.firstChild);
     }
 
-    // 2. Bildirim butonunu sag ustte tut
+    // 2. Bildirim butonunu Sohbetin sagina yerlestir
     const pushBtn = document.getElementById('krdPushBtn');
-    if (pushBtn) {
-      pushBtn.style.setProperty('position', 'fixed', 'important');
-      pushBtn.style.setProperty('top', '12px', 'important');
-      pushBtn.style.setProperty('right', '14px', 'important');
-      pushBtn.style.setProperty('bottom', 'auto', 'important');
-      pushBtn.style.setProperty('left', 'auto', 'important');
+    const chatBtn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.id !== 'krdPushBtn' && (b.textContent || '').includes('Sohbet') && b.offsetParent !== null
+    );
+    if (pushBtn && chatBtn && chatBtn.parentElement) {
+      if (pushBtn.previousElementSibling !== chatBtn) {
+        chatBtn.insertAdjacentElement('afterend', pushBtn);
+      }
+      pushBtn.style.setProperty('position', 'static', 'important');
+      pushBtn.style.setProperty('display', 'inline-flex', 'important');
+      pushBtn.style.setProperty('align-items', 'center', 'important');
+      pushBtn.style.setProperty('justify-content', 'center', 'important');
+      pushBtn.style.setProperty('margin-left', '6px', 'important');
+      pushBtn.style.setProperty('width', 'auto', 'important');
+      pushBtn.style.setProperty('min-width', '40px', 'important');
+      pushBtn.style.setProperty('height', '38px', 'important');
+      pushBtn.style.setProperty('padding', '0 12px', 'important');
+      pushBtn.style.setProperty('border-radius', '999px', 'important');
     }
 
     // 3. Canli kura verisini yansit
