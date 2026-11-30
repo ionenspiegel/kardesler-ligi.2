@@ -62,3 +62,22 @@
   transform: none !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
 }
+
+button[data-krd-top-bell="1"] {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 0 0 6px !important;
+  height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+}

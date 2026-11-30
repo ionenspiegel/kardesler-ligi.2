@@ -36,25 +36,39 @@
       mainEl.insertBefore(wrap, mainEl.firstChild);
     }
 
-    // 2. Bildirim butonunu Sohbetin sagina yerlestir
-    const pushBtn = document.getElementById('krdPushBtn');
+        // 2. "Bildirim Acik / Kapali" butonunu sol alttan alip Sohbetin sagina yerlestir
     const chatBtn = Array.from(document.querySelectorAll('button')).find(b =>
-      b.id !== 'krdPushBtn' && (b.textContent || '').includes('Sohbet') && b.offsetParent !== null
+      (b.textContent || '').trim().includes('Sohbet') && b.offsetParent !== null
     );
-    if (pushBtn && chatBtn && chatBtn.parentElement) {
-      if (pushBtn.previousElementSibling !== chatBtn) {
-        chatBtn.insertAdjacentElement('afterend', pushBtn);
+    const bellBtn = document.getElementById('krdPushBtn') || Array.from(document.querySelectorAll('button')).find(b => {
+      if (b === chatBtn || b.id === 'krdOpenKuralarBtn') return false;
+      const t = (b.textContent || '').trim();
+      return (t.includes('Bildirim Açık') || t.includes('Bildirim Kapalı') || t === 'Bildirim') && b.offsetParent !== null;
+    });
+
+    if (bellBtn && chatBtn && chatBtn.parentElement) {
+      bellBtn.setAttribute('data-krd-top-bell', '1');
+      if (bellBtn.previousElementSibling !== chatBtn) {
+        chatBtn.insertAdjacentElement('afterend', bellBtn);
       }
-      pushBtn.style.setProperty('position', 'static', 'important');
-      pushBtn.style.setProperty('display', 'inline-flex', 'important');
-      pushBtn.style.setProperty('align-items', 'center', 'important');
-      pushBtn.style.setProperty('justify-content', 'center', 'important');
-      pushBtn.style.setProperty('margin-left', '6px', 'important');
-      pushBtn.style.setProperty('width', 'auto', 'important');
-      pushBtn.style.setProperty('min-width', '40px', 'important');
-      pushBtn.style.setProperty('height', '38px', 'important');
-      pushBtn.style.setProperty('padding', '0 12px', 'important');
-      pushBtn.style.setProperty('border-radius', '999px', 'important');
+      bellBtn.style.setProperty('position', 'static', 'important');
+      bellBtn.style.setProperty('inset', 'auto', 'important');
+      bellBtn.style.setProperty('top', 'auto', 'important');
+      bellBtn.style.setProperty('right', 'auto', 'important');
+      bellBtn.style.setProperty('bottom', 'auto', 'important');
+      bellBtn.style.setProperty('left', 'auto', 'important');
+      bellBtn.style.setProperty('transform', 'none', 'important');
+      bellBtn.style.setProperty('display', 'inline-flex', 'important');
+      bellBtn.style.setProperty('align-items', 'center', 'important');
+      bellBtn.style.setProperty('justify-content', 'center', 'important');
+      bellBtn.style.setProperty('gap', '5px', 'important');
+      bellBtn.style.setProperty('margin', '0 0 0 6px', 'important');
+      bellBtn.style.setProperty('height', '36px', 'important');
+      bellBtn.style.setProperty('padding', '0 11px', 'important');
+      bellBtn.style.setProperty('border-radius', '999px', 'important');
+      bellBtn.style.setProperty('font-size', '12.5px', 'important');
+      bellBtn.style.setProperty('font-weight', '800', 'important');
+      bellBtn.style.setProperty('z-index', '10', 'important');
     }
 
     // 3. Canli kura verisini yansit

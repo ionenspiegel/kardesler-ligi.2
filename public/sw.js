@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026bellfix-1796044013489';
+﻿const CACHE = 'krd-lig-v2026topbell-1796044162793';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
