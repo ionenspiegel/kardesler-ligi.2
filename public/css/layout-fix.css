@@ -81,3 +81,23 @@ button[data-krd-top-bell="1"] {
   font-size: 12.5px !important;
   font-weight: 800 !important;
 }
+
+/* Kompakt Ust Bildirim Onay Kutusu */
+[data-krd-top-toast="1"] {
+  position: fixed !important;
+  top: 14px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 99999 !important;
+  width: auto !important;
+  max-width: min(92vw, 350px) !important;
+  min-width: 0 !important;
+  padding: 7px 14px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+}

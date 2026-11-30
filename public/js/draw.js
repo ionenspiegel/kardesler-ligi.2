@@ -71,6 +71,23 @@
       bellBtn.style.setProperty('z-index', '10', 'important');
     }
 
+    // 2b. "Bildirimler aktif!" onay kutusunu en uste al ve kucult
+    document.querySelectorAll('div').forEach(el => {
+      if (el.id === 'krdStaticKuralarWrapper' || el.closest('#krdStaticKuralarWrapper')) return;
+      const txt = (el.textContent || '').trim();
+      if (
+        (txt.includes('Bildirimler aktif!') || txt.includes('Bildirimler kapatıldı')) &&
+        txt.length < 180 &&
+        el.children.length <= 2
+      ) {
+        el.setAttribute('data-krd-top-toast', '1');
+        if (txt.includes('Bildirimler aktif!') && !el.dataset.krdShortened) {
+          el.dataset.krdShortened = '1';
+          el.innerHTML = '🔔 <b>Bildirimler aktif!</b> Skor ve duyurular anında gelecek.';
+        }
+      }
+    });
+
     // 3. Canli kura verisini yansit
     const d = getDraw();
     const btn = document.getElementById('krdOpenKuralarBtn');
