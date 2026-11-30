@@ -1,0 +1,80 @@
+/* Bildirim zili her zaman sag ustte sabit */
+#krdPushBtn {
+  position: fixed !important;
+  top: 12px !important;
+  right: 14px !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 9999 !important;
+  width: auto !important;
+  min-width: 44px !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Ana menu en ustunde sabit Kuralar cubugu */
+#krdStaticKuralarWrapper {
+  max-width: 1000px;
+  margin: 10px auto 8px auto;
+  padding: 0 10px;
+  display: block !important;
+}
+body.krd-is-admin #krdStaticKuralarWrapper {
+  display: none !important;
+}
+.krd-kuralar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+}
+#krdOpenKuralarBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #090d16 !important;
+  border: none;
+  font-weight: 900;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+#krdOpenKuralarBtn.is-live {
+  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.75);
+}
+#krdKuralarSalonBox {
+  display: none;
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #0b132b 0%, #1e1b4b 55%, #0f172a 100%);
+  border: 2px solid rgba(250, 204, 21, 0.7);
+  color: #f8fafc;
+}
+.krd-kura-pair-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+  font-weight: 900;
+  font-size: 14px;
+}
