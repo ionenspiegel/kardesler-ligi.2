@@ -19,7 +19,7 @@
       'command-center#',
       'ACCESS: GRANTED',
       'NODE: TR-IST',
-      'SEC: TLS-256'
+      'SEC: TLS-256', '256-BİT KORUMA', 'TLS GÜVENLİ', 'SYS:'
     ];
 
     document.querySelectorAll('div, section, header, span, p, code, pre').forEach(el => {
