@@ -141,5 +141,7 @@
   } else {
     enhanceAdminPanel();
   }
-  setInterval(enhanceAdminPanel, 400);
+  const obs = new MutationObserver(() => enhanceAdminPanel());
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  setInterval(enhanceAdminPanel, 300);
 })();

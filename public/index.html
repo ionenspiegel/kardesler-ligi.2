@@ -3209,7 +3209,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </style>
 <link rel="stylesheet" href="/css/draw.css">
 <link rel="stylesheet" href="/css/layout-fix.css">
-  <link rel="stylesheet" href="/css/admin-login.css?v=20261201b">
+  <link rel="stylesheet" href="/css/admin-login.css?v=20261201c">
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -7289,11 +7289,11 @@ events.onmessage = async () => {
       hud.innerHTML =
         '<div class="hud-left">' +
           '<span class="hud-dot"></span>' +
-          '<span>' + (isAuth ? ('root@' + ((ME && ME.username) || 'krd-league') + ':~/command-center#') : 'AUTH://GATEWAY-LOCKED') + '</span>' +
+          '<span>' + (isAuth ? ('root@' + ((ME && ME.username) || 'krd-league') + ':~/command-center#') : 'KRD LİGİ • YÖNETİM PORTALI') + '</span>' +
         '</div>' +
         '<div class="hud-tags">' +
-          '<span class="hud-tag">' + (isAuth ? 'ACCESS: GRANTED' : 'SEC: TLS-256') + '</span>' +
-          '<span class="hud-tag">NODE: TR-IST</span>' +
+          '<span class="hud-tag">' + (isAuth ? 'OTURUM AKTİF' : '256-BİT KORUMA') + '</span>' +
+          '<span class="hud-tag">TLS GÜVENLİ</span>' +
           '<span class="hud-tag">SYS: ' + nowStr + '</span>' +
         '</div>';
     }
@@ -9230,7 +9230,7 @@ setInterval(function() {
 })();
 </script>
 <script src="/js/draw.js" defer></script>
-  <script src="/js/admin-login.js?v=20261201b" defer></script>
+  <script src="/js/admin-login.js?v=20261201c" defer></script>
 </body></html>
 
 

@@ -241,3 +241,22 @@ body.krd-admin-page [style*="#00ff"] {
 .krd-pro-login-footer a:hover {
   color: #fbbf24;
 }
+
+/* krd-no-residual-matrix: Eski tema kalintilarini tamamen kaldir */
+canvas,
+[id*="matrix" i],
+[class*="matrix" i],
+[id*="terminal" i],
+[class*="terminal" i] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* Giris ekraninda ustteki KRD LIGI KONTROL MERKEZI panelini ID/yapi fark etmeksizin gizle */
+body.krd-admin-locked #adminHeader,
+body.krd-admin-locked .admin-header,
+body.krd-admin-locked .admin-top-bar,
+body.krd-admin-locked .krd-admin-only-hidden {
+  display: none !important;
+}
