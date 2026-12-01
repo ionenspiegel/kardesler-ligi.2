@@ -1,7 +1,15 @@
-/* KRD Ligi Kurumsal Yonetici Giris Ekrani */
+/* KRD Ligi Kurumsal Yonetici Giris & Kontrol Paneli Temasi */
+body.krd-admin-page,
 body.krd-admin-locked {
-  background: radial-gradient(circle at 50% 15%, #13213c 0%, #070d19 65%, #040811 100%) !important;
+  background: radial-gradient(circle at 50% 10%, #13213c 0%, #070d19 60%, #040811 100%) !important;
   min-height: 100vh !important;
+}
+
+/* Matrix kod yagmurunu yonetici sayfalarinda tamamen sondur */
+body.krd-admin-page canvas,
+body.krd-admin-locked canvas {
+  opacity: 0.03 !important;
+  pointer-events: none !important;
 }
 
 /* Giris yapilmadan once Kontrol Merkezi ust paneli ve icerikleri kesinlikle gizle */
@@ -9,15 +17,74 @@ body.krd-admin-locked .krd-admin-only-hidden {
   display: none !important;
 }
 
-/* Eski matrix/hacker ust rozet kutusunu gizle */
-body.krd-admin-locked .krd-legacy-matrix-bar {
+/* Eski hacker/terminal barlarini gizle (hem AUTH://GATEWAY-LOCKED hem root@yusuf) */
+.krd-legacy-matrix-bar {
   display: none !important;
 }
 
-/* Matrix canvas / arka plan katmanlarini sadeleştir */
-body.krd-admin-locked canvas {
-  opacity: 0.06 !important;
-  pointer-events: none !important;
+/* Kurumsal Yonetim Ust Durum Seridi (Giris Sonrasi) */
+.krd-corp-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 25, 45, 0.92) 0%, rgba(9, 15, 28, 0.96) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.krd-corp-status-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.krd-corp-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+}
+
+.krd-corp-status-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.krd-corp-pill {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.krd-corp-pill-ok {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+/* Ic paneldeki eski yesil neon cerceveleri kurumsal lacivert-altin cam yapiya cevir */
+body.krd-admin-page [style*="border-color: rgb(16, 185, 129)"],
+body.krd-admin-page [style*="border-color:#10b981"],
+body.krd-admin-page [style*="border: 1px solid rgb(16, 185, 129)"],
+body.krd-admin-page [style*="border: 1px solid #10b981"],
+body.krd-admin-page [style*="0, 255"],
+body.krd-admin-page [style*="#00ff"] {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Profesyonel Yonetici Giris Karti */
