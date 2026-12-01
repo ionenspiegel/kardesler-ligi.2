@@ -413,7 +413,7 @@ async function api(req, res, u) {
     if (!championName) return send(res, 400, { error: 'Şampiyon adı gerekli.' });
     let archive = [];
     await tx(async t => {
-      const hRow = await t.get(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_hof_archive');
+      const hRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_hof_archive');
       try { if (hRow && hRow.v) archive = JSON.parse(hRow.v); } catch {}
       archive.unshift({ id: Date.now(), season: seasonTitle, champion: championName, note: summaryNote });
       await t.run(`DELETE FROM ${SETTINGS} WHERE k=$1`, 'krd_hof_archive');
@@ -776,7 +776,7 @@ async function sendAdminAuditEmail(user, action, ip, forceTest = false) {
       const host = process.env.SMTP_HOST || 'smtp.gmail.com';
       const port = Number(process.env.SMTP_PORT || 465);
       await new Promise((resolve, reject) => {
-        const sock = tls.connect(port, host, { rejectUnauthorized: false }, () => {});
+        const sock = tls.connect(port, host, { }, () => {});
         let step = 0;
         const b64 = s => Buffer.from(s, 'utf8').toString('base64');
         const rawMsg = [

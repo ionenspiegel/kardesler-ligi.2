@@ -1,0 +1,50 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const krdSecurity = require('./lib/security');
+const krdDrawStore = require('./lib/draw-store');
+
+console.log('1/4 [Backend Modulleri] lib/security.js ve lib/draw-store.js test ediliyor...');
+const ip = krdSecurity.getClientIp({ headers: { 'x-forwarded-for': '1.1.1.1, 88.230.12.45' } });
+assert.strictEqual(ip, '88.230.12.45', 'Son guvenilir proxy IP dogru okunmali');
+
+const r1 = krdSecurity.checkRateLimit('test-ip', 2, 10000);
+const r2 = krdSecurity.checkRateLimit('test-ip', 2, 10000);
+const r3 = krdSecurity.checkRateLimit('test-ip', 2, 10000);
+assert.strictEqual(r1.allowed, true);
+assert.strictEqual(r2.allowed, true);
+assert.strictEqual(r3.allowed, false, 'Hiz sinirlayici 3. istekte engelleme yapmali');
+
+const cleanDraw = JSON.parse(krdDrawStore.sanitizeLiveDrawState({
+  active: true,
+  title: 'Hafta 1 Kura',
+  spinning: true,
+  pairs: ['Takim A vs Takim B']
+}));
+assert.strictEqual(cleanDraw.active, true);
+assert.strictEqual(cleanDraw.pairs.length, 1);
+
+console.log('2/4 [Frontend Dosyalari] public/index.html, css ve js modulleri kontrol ediliyor...');
+const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+assert.ok(html.includes('id="krdStaticKuralarWrapper"'), 'Kuralar & Canli Cekilis kutusu index.html icinde olmali');
+assert.ok(html.includes('/css/draw.css'), 'draw.css baglantisi olmali');
+assert.ok(html.includes('/css/layout-fix.css'), 'layout-fix.css baglantisi olmali');
+assert.ok(html.includes('/js/draw.js'), 'draw.js modulu olmali');
+
+console.log('3/4 [Inline Script Dogrulama] Tum HTML ici JS bloklari derleniyor...');
+const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+let m, count = 0;
+while ((m = scriptRegex.exec(html)) !== null) {
+  count++;
+  new Function(m[1]);
+}
+assert.ok(count > 0, 'En az bir inline script dogrulanmali');
+
+console.log('4/4 [Harici JS Modulu] public/js/draw.js sozdizimi kontrol ediliyor...');
+const drawJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'draw.js'), 'utf8');
+new Function(drawJs);
+
+console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');

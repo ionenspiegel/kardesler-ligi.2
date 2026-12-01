@@ -47,4 +47,10 @@ console.log('4/4 [Harici JS Modulu] public/js/draw.js sozdizimi kontrol ediliyor
 const drawJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'draw.js'), 'utf8');
 new Function(drawJs);
 
+console.log('5/5 [Guvenlik & Sema Kontrolleri] server.js kurallari denetleniyor...');
+const srvCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+assert.ok(!/\bt\.get\s*\(/.test(srvCode), 'server.js icinde hatali t.get(...) kalmamali');
+assert.ok(!/rejectUnauthorized\s*:\s*false/.test(srvCode), 'server.js icinde rejectUnauthorized: false kalmamali');
+assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
+
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
