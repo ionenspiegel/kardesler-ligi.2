@@ -1,67 +1,71 @@
 'use strict';
 (function () {
-  function getPassInput() {
-    return document.querySelector('input[data-krd-pass="1"], input[type="password"]');
+  function findLoginCard() {
+    // Sadece "Kullanici adi" ve "Yonetici Girisi" iceren gercek giris kutusunu bul (Sifre Degistir formuna ASLA dokunma)
+    const inputs = Array.from(document.querySelectorAll('input[data-krd-login-pass="1"], input[type="password"]'));
+    for (const inp of inputs) {
+      const box = inp.closest('form') || inp.parentElement?.parentElement || inp.parentElement;
+      if (!box) continue;
+      const txt = (box.textContent || '');
+      if (txt.includes('Mevcut şifre') || txt.includes('Yeni şifre') || txt.includes('Şifre Değiştir')) {
+        continue; // Sifre Degistir kutusunu atla!
+      }
+      if (txt.includes('Kullanıcı adı') || txt.includes('Yönetici Girişi') || inp.dataset.krdLoginPass === '1') {
+        return { box, passInput: inp };
+      }
+    }
+    return null;
   }
 
-  function isLoginVisible() {
-    const passInput = getPassInput();
-    if (!passInput) return false;
-    const style = window.getComputedStyle(passInput);
-    return style.display !== 'none' && style.visibility !== 'hidden' && passInput.offsetParent !== null;
-  }
-
-  function purgeLegacyTexts() {
-    if (!document.body) return;
-    const legacyPatterns = [
-      'AUTH://GATEWAY-LOCKED',
-      'root@yusuf',
-      'command-center#',
-      'ACCESS: GRANTED',
-      'NODE: TR-IST',
-      'SEC: TLS-256', '256-BİT KORUMA', 'TLS GÜVENLİ', 'SYS:'
-    ];
-
-    document.querySelectorAll('div, section, header, span, p, code, pre').forEach(el => {
-      if (el.closest('.krd-corp-status-bar') || el.closest('.krd-pro-login-card')) return;
+  function removeTopEmptyGreenBox(loginBox) {
+    // En ustteki bos yesil noktalı kutuyu bulup hem gizle hem DOM'dan kaldir
+    document.querySelectorAll('div, section, header').forEach(el => {
+      if (el.closest('.krd-pro-login-card') || el.querySelector('input, button, table')) return;
       const txt = (el.textContent || '').trim();
-      if (!txt || txt.length > 260) return;
+      const styleAttr = (el.getAttribute('style') || '');
+      const cs = window.getComputedStyle(el);
+      const borderColor = cs.borderColor || '';
+      const isGreenBorder =
+        borderColor.includes('16, 185, 129') ||
+        borderColor.includes('0, 255') ||
+        borderColor.includes('34, 197, 94') ||
+        styleAttr.includes('#10b981') ||
+        styleAttr.includes('0, 255');
 
-      if (legacyPatterns.some(p => txt.includes(p))) {
-        let box = el;
-        while (box.parentElement && box.parentElement !== document.body && (box.parentElement.textContent || '').trim().length < 260) {
-          box = box.parentElement;
-        }
-        box.classList.add('krd-legacy-matrix-bar');
-        box.style.setProperty('display', 'none', 'important'); try { box.remove(); } catch(e) {}
-
-        const loginOpen = isLoginVisible();
-        if (!loginOpen && box.parentElement && !box.parentElement.querySelector('.krd-corp-status-bar')) {
-          const bar = document.createElement('div');
-          bar.className = 'krd-corp-status-bar';
-          bar.innerHTML =
-            '<div class="krd-corp-status-left"><span class="krd-corp-dot"></span><span>KRD LİGİ • YÖNETİM MERKEZİ</span></div>' +
-            '<div class="krd-corp-status-right">' +
-              '<span class="krd-corp-pill krd-corp-pill-ok">● Oturum Aktif</span>' +
-              '<span class="krd-corp-pill">TLS Güvenli Bağlantı</span>' +
-            '</div>';
-          box.parentElement.insertBefore(bar, box);
+      // Icerigi bos veya sadece 1-2 karakter (yesil nokta) olan ust kutu
+      if (txt.length <= 5 && el.offsetHeight >= 35 && el.offsetHeight <= 160 && (isGreenBorder || el.querySelector('span'))) {
+        // Giris kartinin ustundeyse veya sayfanin en ustundeyse kaldir
+        const rect = el.getBoundingClientRect();
+        if (rect.top < 260) {
+          el.classList.add('krd-empty-top-box');
+          el.style.setProperty('display', 'none', 'important');
+          try { el.remove(); } catch (e) {}
         }
       }
     });
+
+    // Giris kartinin hemen bir ust kardes ogesi bos bir div ise onu da kaldir
+    if (loginBox && loginBox.previousElementSibling) {
+      const prev = loginBox.previousElementSibling;
+      if (!prev.querySelector('input, button') && (prev.textContent || '').trim().length <= 10) {
+        prev.classList.add('krd-empty-top-box');
+        prev.style.setProperty('display', 'none', 'important');
+        try { prev.remove(); } catch (e) {}
+      }
+    }
   }
 
   function enhanceAdminPanel() {
-    purgeLegacyTexts();
-
-    const loginOpen = isLoginVisible();
+    const found = findLoginCard();
     const isAdminRoute = window.location.pathname !== '/' && window.location.pathname !== '/index.html';
 
-    if (isAdminRoute || loginOpen || (document.body && document.body.textContent.includes('KRD LİGİ KONTROL MERKEZİ'))) {
+    if (isAdminRoute || found || (document.body && document.body.textContent.includes('KRD LİGİ KONTROL MERKEZİ'))) {
       document.body.classList.add('krd-admin-page');
     }
 
-    if (!loginOpen) {
+    removeTopEmptyGreenBox(found ? found.box : null);
+
+    if (!found) {
       document.body.classList.remove('krd-admin-locked');
       document.querySelectorAll('.krd-admin-only-hidden').forEach(el => {
         el.classList.remove('krd-admin-only-hidden');
@@ -69,8 +73,16 @@
       return;
     }
 
+    const style = window.getComputedStyle(found.passInput);
+    const visible = style.display !== 'none' && style.visibility !== 'hidden' && found.passInput.offsetParent !== null;
+    if (!visible) {
+      document.body.classList.remove('krd-admin-locked');
+      return;
+    }
+
     document.body.classList.add('krd-admin-locked');
 
+    // Giris oncesi Kontrol Merkezi ust panelini gizle
     document.querySelectorAll('div, section, header').forEach(el => {
       const txt = (el.textContent || '').trim();
       if (
@@ -82,16 +94,10 @@
       }
     });
 
-    const passInput = getPassInput();
-    if (!passInput) return;
-    passInput.setAttribute('data-krd-pass', '1');
+    const { box: container, passInput } = found;
+    passInput.setAttribute('data-krd-login-pass', '1');
 
-    const card = passInput.closest('form') || passInput.parentElement;
-    const container = (card && card.parentElement && card.parentElement.querySelector('input[type="text"]:not([data-krd-pass="1"])'))
-      ? card.parentElement
-      : card;
-
-    if (!container || container.dataset.krdProLogin === '1') return;
+    if (container.dataset.krdProLogin === '1') return;
     container.dataset.krdProLogin = '1';
     container.classList.add('krd-pro-login-card');
 
@@ -151,9 +157,9 @@
     enhanceAdminPanel();
     if (document.body) {
       const obs = new MutationObserver(() => enhanceAdminPanel());
-      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+      obs.observe(document.body, { childList: true, subtree: true });
     }
-    setInterval(enhanceAdminPanel, 250);
+    setInterval(enhanceAdminPanel, 300);
   }
 
   if (document.readyState === 'loading') {

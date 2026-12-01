@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026final-1796128688249';
+﻿const CACHE = 'krd-lig-v2026mobilefix-1796128838437';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {

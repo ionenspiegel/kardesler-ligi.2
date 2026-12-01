@@ -8,8 +8,8 @@ body.krd-admin-locked {
 /* Matrix kod yagmurunu yonetici sayfalarinda tamamen sondur */
 body.krd-admin-page canvas,
 body.krd-admin-locked canvas {
-  opacity: 0.03 !important;
-  pointer-events: none !important;
+  display: none !important;
+  opacity: 0 !important;
 }
 
 /* Giris yapilmadan once Kontrol Merkezi ust paneli ve icerikleri kesinlikle gizle */
@@ -17,84 +17,26 @@ body.krd-admin-locked .krd-admin-only-hidden {
   display: none !important;
 }
 
-/* Eski hacker/terminal barlarini gizle (hem KRD LİGİ • YÖNETİM PORTALI hem root@yusuf) */
-.krd-legacy-matrix-bar {
+/* En ustteki bos yesil noktalı terminal/gateway kutusunu PC ve Mobilde tamamen kaldir */
+.krd-legacy-matrix-bar,
+.krd-empty-top-box {
   display: none !important;
-}
-
-/* Kurumsal Yonetim Ust Durum Seridi (Giris Sonrasi) */
-.krd-corp-status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 18px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(15, 25, 45, 0.92) 0%, rgba(9, 15, 28, 0.96) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.krd-corp-status-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.krd-corp-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 10px #10b981;
-}
-
-.krd-corp-status-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #cbd5e1;
-}
-
-.krd-corp-pill {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-.krd-corp-pill-ok {
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.35);
-  background: rgba(16, 185, 129, 0.1);
-}
-
-/* Ic paneldeki eski yesil neon cerceveleri kurumsal lacivert-altin cam yapiya cevir */
-body.krd-admin-page [style*="border-color: rgb(16, 185, 129)"],
-body.krd-admin-page [style*="border-color:#10b981"],
-body.krd-admin-page [style*="border: 1px solid rgb(16, 185, 129)"],
-body.krd-admin-page [style*="border: 1px solid #10b981"],
-body.krd-admin-page [style*="0, 255"],
-body.krd-admin-page [style*="#00ff"] {
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
 }
 
 /* Profesyonel Yonetici Giris Karti */
 .krd-pro-login-card {
   max-width: 420px !important;
   width: 92% !important;
-  margin: 56px auto 40px auto !important;
-  padding: 32px 28px 26px 28px !important;
+  margin: 28px auto 40px auto !important;
+  padding: 28px 24px 24px 24px !important;
   background: linear-gradient(165deg, rgba(17, 27, 48, 0.96) 0%, rgba(10, 16, 30, 0.98) 100%) !important;
   border: 1px solid rgba(245, 158, 11, 0.28) !important;
+  border-top: 2px solid rgba(245, 158, 11, 0.45) !important;
   border-radius: 20px !important;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   backdrop-filter: blur(14px) !important;
@@ -102,10 +44,17 @@ body.krd-admin-page [style*="#00ff"] {
   z-index: 50 !important;
 }
 
+/* Kartin sol ustundeki eski yesil kose cizgisini kaldir */
+.krd-pro-login-card::before,
+.krd-pro-login-card::after {
+  display: none !important;
+  content: none !important;
+}
+
 .krd-pro-login-header {
   text-align: center;
-  margin-bottom: 24px;
-  padding-bottom: 18px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -126,7 +75,9 @@ body.krd-admin-page [style*="#00ff"] {
 }
 
 .krd-pro-login-title {
-  margin: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
   font-size: 21px !important;
   font-weight: 800 !important;
   color: #f8fafc !important;
@@ -214,12 +165,6 @@ body.krd-admin-page [style*="#00ff"] {
   transition: transform 0.15s ease, filter 0.15s ease !important;
 }
 
-.krd-pro-login-card button[type="submit"]:hover,
-.krd-pro-login-btn:hover {
-  filter: brightness(1.06) !important;
-  transform: translateY(-1px) !important;
-}
-
 .krd-pro-login-footer {
   margin-top: 18px;
   padding-top: 14px;
@@ -235,43 +180,4 @@ body.krd-admin-page [style*="#00ff"] {
   color: #94a3b8;
   text-decoration: none;
   font-weight: 600;
-  transition: color 0.15s ease;
-}
-
-.krd-pro-login-footer a:hover {
-  color: #fbbf24;
-}
-
-/* krd-no-residual-matrix: Eski tema kalintilarini tamamen kaldir */
-canvas,
-[id*="matrix" i],
-[class*="matrix" i],
-[id*="terminal" i],
-[class*="terminal" i] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-}
-
-/* Giris ekraninda ustteki KRD LIGI KONTROL MERKEZI panelini ID/yapi fark etmeksizin gizle */
-body.krd-admin-locked #adminHeader,
-body.krd-admin-locked .admin-header,
-body.krd-admin-locked .admin-top-bar,
-body.krd-admin-locked .krd-admin-only-hidden {
-  display: none !important;
-}
-
-/* KESIN KILIT: Giris ekrani ve yonetim paneli ustundeki bos/eski terminal kutusunu kaldir */
-.krd-legacy-matrix-bar,
-.krd-corp-status-bar,
-#gatewayBar,
-.gateway-bar,
-.terminal-bar,
-.sys-status-bar {
-  display: none !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  border: none !important;
 }
