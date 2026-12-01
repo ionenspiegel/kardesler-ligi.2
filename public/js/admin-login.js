@@ -33,7 +33,7 @@
           box = box.parentElement;
         }
         box.classList.add('krd-legacy-matrix-bar');
-        box.style.setProperty('display', 'none', 'important');
+        box.style.setProperty('display', 'none', 'important'); try { box.remove(); } catch(e) {}
 
         const loginOpen = isLoginVisible();
         if (!loginOpen && box.parentElement && !box.parentElement.querySelector('.krd-corp-status-bar')) {
