@@ -11,31 +11,32 @@
     return style.display !== 'none' && style.visibility !== 'hidden' && passInput.offsetParent !== null;
   }
 
-  function enhanceAdminPanel() {
-    const loginOpen = isLoginVisible();
-    const isAdminRoute = window.location.pathname !== '/' && window.location.pathname !== '/index.html';
+  function purgeLegacyTexts() {
+    if (!document.body) return;
+    const legacyPatterns = [
+      'AUTH://GATEWAY-LOCKED',
+      'root@yusuf',
+      'command-center#',
+      'ACCESS: GRANTED',
+      'NODE: TR-IST',
+      'SEC: TLS-256'
+    ];
 
-    if (isAdminRoute || loginOpen || document.body.textContent.includes('KRD LİGİ KONTROL MERKEZİ')) {
-      document.body.classList.add('krd-admin-page');
-    }
-
-    // Eski terminal / matrix ust kutularini her durumda gizle ve yerine kurumsal durum seridi koy
-    document.querySelectorAll('div, section, header').forEach(el => {
+    document.querySelectorAll('div, section, header, span, p, code, pre').forEach(el => {
+      if (el.closest('.krd-corp-status-bar') || el.closest('.krd-pro-login-card')) return;
       const txt = (el.textContent || '').trim();
-      if (
-        (
-          txt.includes('AUTH://GATEWAY-LOCKED') ||
-          txt.includes('root@yusuf') ||
-          txt.includes('command-center#') ||
-          txt.includes('ACCESS: GRANTED') ||
-          txt.includes('NODE: TR-IST')
-        ) &&
-        txt.length < 280 &&
-        !el.querySelector('input')
-      ) {
-        el.classList.add('krd-legacy-matrix-bar');
+      if (!txt || txt.length > 260) return;
 
-        if (!loginOpen && el.parentElement && !el.parentElement.querySelector('.krd-corp-status-bar')) {
+      if (legacyPatterns.some(p => txt.includes(p))) {
+        let box = el;
+        while (box.parentElement && box.parentElement !== document.body && (box.parentElement.textContent || '').trim().length < 260) {
+          box = box.parentElement;
+        }
+        box.classList.add('krd-legacy-matrix-bar');
+        box.style.setProperty('display', 'none', 'important');
+
+        const loginOpen = isLoginVisible();
+        if (!loginOpen && box.parentElement && !box.parentElement.querySelector('.krd-corp-status-bar')) {
           const bar = document.createElement('div');
           bar.className = 'krd-corp-status-bar';
           bar.innerHTML =
@@ -44,10 +45,21 @@
               '<span class="krd-corp-pill krd-corp-pill-ok">● Oturum Aktif</span>' +
               '<span class="krd-corp-pill">TLS Güvenli Bağlantı</span>' +
             '</div>';
-          el.parentElement.insertBefore(bar, el);
+          box.parentElement.insertBefore(bar, box);
         }
       }
     });
+  }
+
+  function enhanceAdminPanel() {
+    purgeLegacyTexts();
+
+    const loginOpen = isLoginVisible();
+    const isAdminRoute = window.location.pathname !== '/' && window.location.pathname !== '/index.html';
+
+    if (isAdminRoute || loginOpen || (document.body && document.body.textContent.includes('KRD LİGİ KONTROL MERKEZİ'))) {
+      document.body.classList.add('krd-admin-page');
+    }
 
     if (!loginOpen) {
       document.body.classList.remove('krd-admin-locked');
@@ -59,7 +71,6 @@
 
     document.body.classList.add('krd-admin-locked');
 
-    // Giris yapilmadan once gorunen "KRD LIGI KONTROL MERKEZI" kutusunu gizle
     document.querySelectorAll('div, section, header').forEach(el => {
       const txt = (el.textContent || '').trim();
       if (
@@ -136,12 +147,18 @@
     container.appendChild(footer);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', enhanceAdminPanel);
-  } else {
+  function start() {
     enhanceAdminPanel();
+    if (document.body) {
+      const obs = new MutationObserver(() => enhanceAdminPanel());
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    setInterval(enhanceAdminPanel, 250);
   }
-  const obs = new MutationObserver(() => enhanceAdminPanel());
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  setInterval(enhanceAdminPanel, 300);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
 })();

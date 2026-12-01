@@ -17,7 +17,7 @@ body.krd-admin-locked .krd-admin-only-hidden {
   display: none !important;
 }
 
-/* Eski hacker/terminal barlarini gizle (hem AUTH://GATEWAY-LOCKED hem root@yusuf) */
+/* Eski hacker/terminal barlarini gizle (hem KRD LİGİ • YÖNETİM PORTALI hem root@yusuf) */
 .krd-legacy-matrix-bar {
   display: none !important;
 }
