@@ -188,3 +188,16 @@ html, body {
   overflow-y: auto !important;
   touch-action: pan-y !important;
 }
+
+/* Haftanin Derbisi kartini fikstur icinden cikarip ust vitrine duzgun yerlestir */
+.krd-derby-showcase {
+  margin: 14px auto 18px auto !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Ana sayfadaki bos kalan Ozet / H1..H26 + Son Maclar / Siradaki Maclar kalabaligini gizle */
+.krd-hide-broken-summary {
+  display: none !important;
+}
