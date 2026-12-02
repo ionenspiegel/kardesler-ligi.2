@@ -212,3 +212,26 @@ html, body {
   animation: none !important;
   transition: none !important;
 }
+
+/* krd-stop-komuta-blink: Lig Komuta Bildirimi yanip sonme / pulse animasyonlarini durdur */
+#ligKomutaBildirimi,
+.lig-komuta-bildirimi,
+[id*="komuta" i],
+[class*="komuta" i],
+[id*="bildirim" i],
+[class*="bildirim" i],
+[id*="notice" i],
+[class*="notice" i],
+[id*="announcement" i],
+[class*="announcement" i] {
+  animation: none !important;
+  transition: none !important;
+}
+
+#ligKomutaBildirimi *,
+.lig-komuta-bildirimi *,
+[id*="komuta" i] *,
+[class*="komuta" i] * {
+  animation: none !important;
+  transition: none !important;
+}

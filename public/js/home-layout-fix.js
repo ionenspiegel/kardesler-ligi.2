@@ -65,10 +65,29 @@
     }
   }
 
+  function stopKomutaBlink() {
+    document.querySelectorAll('div, section, span, p').forEach(el => {
+      const txt = (el.textContent || '');
+      if (txt.includes('LİG KOMUTA BİLDİRİMİ') || txt.includes('Lig Komuta Bildirimi')) {
+        let box = el;
+        while (box.parentElement && box.parentElement !== document.body && (box.parentElement.textContent || '').length < 600) {
+          box = box.parentElement;
+        }
+        box.style.setProperty('animation', 'none', 'important');
+        box.style.setProperty('transition', 'none', 'important');
+        box.querySelectorAll('*').forEach(child => {
+          child.style.setProperty('animation', 'none', 'important');
+          child.style.setProperty('transition', 'none', 'important');
+        });
+      }
+    });
+  }
+
   function init() {
+    stopKomutaBlink();
     stabilizeDerbyAndHome();
     if (document.body) {
-      const obs = new MutationObserver(() => stabilizeDerbyAndHome());
+      const obs = new MutationObserver(() => { stabilizeDerbyAndHome(); stopKomutaBlink(); });
       obs.observe(document.body, { childList: true, subtree: true });
     }
   }
