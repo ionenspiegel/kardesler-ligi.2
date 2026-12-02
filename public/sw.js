@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026derby-1796213886571';
+﻿const CACHE = 'krd-lig-v2026devmac-1796214393653';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
