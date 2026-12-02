@@ -1,100 +1,135 @@
 'use strict';
 (function () {
-  let derbyPlaced = false;
+  function removeKomutaRadar() {
+    document.querySelectorAll('div, section, article').forEach(el => {
+      const t = (el.textContent || '').toUpperCase();
+      if ((t.includes('KOMUTA RADARI') || t.includes('LİG KOMUTA')) && t.length < 900) {
+        el.classList.add('krd-removed-radar');
+        el.style.setProperty('display', 'none', 'important');
+        try { el.remove(); } catch (e) {}
+      }
+    });
+  }
 
-  function stabilizeDerbyAndHome() {
+  function updateMenuLabels() {
+    document.querySelectorAll('button, a, [role="tab"]').forEach(el => {
+      if (el.dataset.krdMenuRenamed === '1') return;
+      const t = (el.textContent || '').trim();
+      if (t === 'Puan & İstatistik' || t === 'Puan Durumu') {
+        el.textContent = '🏆 Puan & Fikstür';
+        el.dataset.krdMenuRenamed = '1';
+      } else if (t === 'Fikstür & H2H' || t === 'Fikstür') {
+        el.textContent = '📊 H2H & İstatistik';
+        el.dataset.krdMenuRenamed = '1';
+      }
+    });
+  }
+
+  function buildWeekButtons(weekSelect) {
+    if (!weekSelect || weekSelect.dataset.krdPillsBuilt === '1') return;
+    weekSelect.dataset.krdPillsBuilt = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'krd-week-pills-wrap';
+
+    const opts = Array.from(weekSelect.options);
+    opts.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'krd-week-pill' + (opt.selected ? ' active' : '');
+      // "1. Hafta" veya "H1" seceneklerini temiz H1, H2, H3... etiketine cevir
+      const raw = (opt.textContent || '').trim();
+      const numMatch = raw.match(/(\d+)/);
+      if (idx === 0 || raw.toLowerCase().includes('tüm')) {
+        btn.textContent = 'Tümü';
+      } else if (numMatch) {
+        btn.textContent = 'H' + numMatch[1];
+      } else {
+        btn.textContent = raw;
+      }
+
+      btn.addEventListener('click', function () {
+        weekSelect.value = opt.value;
+        weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        wrap.querySelectorAll('.krd-week-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+
+      wrap.appendChild(btn);
+    });
+
+    // Dropdown ile senkronize kal
+    weekSelect.addEventListener('change', function () {
+      const selIdx = weekSelect.selectedIndex;
+      wrap.querySelectorAll('.krd-week-pill').forEach((b, i) => {
+        b.classList.toggle('active', i === selIdx);
+      });
+    });
+
+    weekSelect.parentElement.insertBefore(wrap, weekSelect);
+  }
+
+  function moveFixturesIntoMainView() {
     const p = window.location.pathname;
     if (p !== '/' && p !== '/index.html') return;
 
-    // A) Bos kalan Ozet / H1..H26 + Son Maclar / Siradaki Maclar alanini gizle
-    document.querySelectorAll('h2, h3, .section-title, div').forEach(el => {
-      const txt = (el.textContent || '').trim();
-      if (txt === 'Maçlar & Fikstür') {
-        const card = el.closest('.card, section, div');
-        if (card && card.textContent.includes('H26') && (card.textContent.includes('Son Maçlar') || card.textContent.includes('Özet'))) {
-          card.style.display = 'none';
+    removeKomutaRadar();
+    updateMenuLabels();
+
+    // "Tum Haftalar" secici kutusunu ve fikstur mac listesini bul
+    const weekSelect = Array.from(document.querySelectorAll('select')).find(s =>
+      Array.from(s.options).some(o => (o.textContent || '').includes('Tüm Haftalar'))
+    );
+    if (!weekSelect) return;
+
+    buildWeekButtons(weekSelect);
+
+    // Fikstur kapsayicisini bul (arama kutusu + hafta secici + mac kartlarini iceren blok)
+    let fixtureBlock = weekSelect.parentElement;
+    while (
+      fixtureBlock &&
+      fixtureBlock.parentElement &&
+      fixtureBlock.parentElement !== document.body &&
+      !fixtureBlock.parentElement.textContent.includes('Puan Tablosu') &&
+      (fixtureBlock.textContent || '').includes('Tüm Takımlar')
+    ) {
+      if (fixtureBlock.parentElement.querySelector('table')) break;
+      fixtureBlock = fixtureBlock.parentElement;
+    }
+
+    // Puan Tablosu kartini bul ve fikstur blogunu hemen onun altina (Puan & Istatistik ana alanina) yerlestir
+    const standingsTable = document.querySelector('table');
+    const standingsCard = standingsTable ? (standingsTable.closest('.card, section') || standingsTable.parentElement) : null;
+
+    if (fixtureBlock && standingsCard && standingsCard.parentElement && fixtureBlock.dataset.krdMovedToMain !== '1') {
+      // Eger fikstur gizli bir sekme icindeyse gorunur yap
+      let parentCheck = fixtureBlock.parentElement;
+      while (parentCheck && parentCheck !== document.body) {
+        if (window.getComputedStyle(parentCheck).display === 'none') {
+          parentCheck.style.display = 'block';
         }
-      }
-      if (txt === 'Son Maçlar' || txt === 'Sıradaki Maçlar') {
-        el.style.display = 'none';
-        if (el.nextElementSibling && el.nextElementSibling.children.length === 0) {
-          el.nextElementSibling.style.display = 'none';
-        }
-      }
-    });
-
-    // B) Fikstur icinde olusan "HAFTANIN DEV MACI (DERBI VITRINI)" kopyalarini yakala
-    const candidates = Array.from(document.querySelectorAll('div, section, article')).filter(el => {
-      if (el.dataset.krdDerbyDone === '1') return false;
-      const t = (el.textContent || '').toUpperCase();
-      return (t.includes('HAFTANIN DEV MAÇI') || t.includes('DERBİ VİTRİNİ')) && t.length < 160;
-    });
-
-    for (const heading of candidates) {
-      let card = heading;
-      while (
-        card.parentElement &&
-        card.parentElement !== document.body &&
-        (card.parentElement.textContent || '').length < 900 &&
-        !card.parentElement.textContent.includes('Tüm Haftalar') &&
-        !card.parentElement.textContent.includes('Puan Tablosu')
-      ) {
-        card = card.parentElement;
+        parentCheck = parentCheck.parentElement;
       }
 
-      if (!card || card.dataset.krdDerbyDone === '1') continue;
-      card.dataset.krdDerbyDone = '1';
-
-      // Eger zaten yukari yerlestirildiyse, fikstur icinde yeniden cizilen kopyayi aninda sil (yanip sonme biter)
-      if (derbyPlaced) {
-        card.style.display = 'none';
-        try { card.remove(); } catch (e) {}
-        continue;
-      }
-
-      const standingsHeader = Array.from(document.querySelectorAll('h2, h3, div')).find(el => {
-        const t = (el.textContent || '').trim();
-        return t === 'Puan Tablosu' || t === 'Puan Durumu';
-      });
-      const anchor = standingsHeader ? (standingsHeader.closest('.card, section') || standingsHeader) : null;
-      if (anchor && anchor.parentElement && anchor !== card) {
-        derbyPlaced = true;
-        card.classList.add('krd-derby-showcase');
-        anchor.parentElement.insertBefore(card, anchor);
-      }
+      fixtureBlock.dataset.krdMovedToMain = '1';
+      fixtureBlock.style.display = 'block';
+      standingsCard.parentElement.insertBefore(fixtureBlock, standingsCard.nextSibling);
     }
   }
 
-  function stopKomutaBlink() {
-    document.querySelectorAll('div, section, span, p').forEach(el => {
-      const txt = (el.textContent || '');
-      const up = txt.toUpperCase(); if (up.includes('KOMUTA RADARI') || up.includes('LİG KOMUTA') || up.includes('LIG KOMUTA')) {
-        let box = el;
-        while (box.parentElement && box.parentElement !== document.body && (box.parentElement.textContent || '').length < 600) {
-          box = box.parentElement;
-        }
-        box.classList.add('krd-radar-static'); box.style.setProperty('animation', 'none', 'important'); box.style.setProperty('opacity', '1', 'important');
-        box.style.setProperty('transition', 'none', 'important');
-        box.querySelectorAll('*').forEach(child => {
-          child.style.setProperty('animation', 'none', 'important'); child.style.setProperty('opacity', '1', 'important');
-          child.style.setProperty('transition', 'none', 'important');
-        });
-      }
-    });
-  }
-
   function init() {
-    stopKomutaBlink();
-    stabilizeDerbyAndHome();
+    moveFixturesIntoMainView();
+    setTimeout(moveFixturesIntoMainView, 400);
+    setTimeout(moveFixturesIntoMainView, 1200);
     if (document.body) {
-      const obs = new MutationObserver(() => { stabilizeDerbyAndHome(); stopKomutaBlink(); });
+      const obs = new MutationObserver(() => {
+        removeKomutaRadar();
+        updateMenuLabels();
+      });
       obs.observe(document.body, { childList: true, subtree: true });
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
