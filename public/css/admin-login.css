@@ -182,8 +182,9 @@ body.krd-admin-locked .krd-admin-only-hidden {
   font-weight: 600;
 }
 
-/* Fikstur ve mobil kaydirma titremesini (scroll bounce / layout shift) engelle */
+
+/* Kaydirma kilidini ac - sayfa her zaman serbestce kaydirilabilsin */
 html, body {
-  overflow-anchor: none !important;
-  overscroll-behavior-y: none;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
 }
