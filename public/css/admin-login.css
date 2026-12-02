@@ -219,3 +219,53 @@ body.krd-admin-locked .krd-admin-only-hidden {
   text-decoration: none;
   font-weight: 600;
 }
+
+/* Oynanacak Fikstur ve Oynanan Maclar ayirici sekmeleri */
+.krd-match-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0 10px 0;
+}
+
+.krd-mode-btn {
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.88);
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.krd-mode-btn.active-upcoming {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+
+.krd-mode-btn.active-played {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #34d399;
+  color: #06281e;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+}
+
+.krd-empty-filter-msg {
+  padding: 18px 14px;
+  text-align: center;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.krd-broken-home-block {
+  display: none !important;
+}
