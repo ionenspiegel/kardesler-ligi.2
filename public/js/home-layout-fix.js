@@ -1,7 +1,8 @@
 'use strict';
 (function () {
-  let activeMode = 'upcoming';
-  let activeWeek = 'ALL';
+  let activeMode = 'upcoming'; // 'upcoming' | 'played'
+  let activeWeek = 'ALL';      // 'ALL' | '1'..'26'
+  let filterTimer = null;
 
   function cleanEmptyHeadingsAndRadar() {
     document.querySelectorAll('div, section, article, h2, h3').forEach(el => {
@@ -28,7 +29,6 @@
         }
       }
 
-      // Bos kalan "Spor Gazetesi Mansetleri" basligini gizle
       if (txt === 'Spor Gazetesi Manşetleri') {
         const next = el.nextElementSibling;
         if (!next || (next.textContent || '').trim() === '' || next.textContent.includes('Puan Durumu')) {
@@ -52,31 +52,49 @@
     });
   }
 
-  function getMatchCards(container) {
-    if (!container) return [];
-    const all = Array.from(container.querySelectorAll('div'));
-    return all.filter(card => {
-      if (card.closest('.krd-fixture-toolbar')) return false;
-      const t = (card.textContent || '');
-      if (t.length > 420 || t.length < 15) return false;
-      const hasScore = /\d+\s*-\s*\d+/.test(t);
-      const hasWeekLabel = /Bitti\s*•\s*H\d+|Hafta\s*\d+/i.test(t);
-      if (!hasScore || !hasWeekLabel) return false;
-      const childMatch = Array.from(card.children).some(ch => /Bitti\s*•\s*H\d+|Hafta\s*\d+/i.test(ch.textContent || '') && /\d+\s*-\s*\d+/.test(ch.textContent || ''));
-      return !childMatch;
+  function isSingleMatchCard(el) {
+    if (!el || el.closest('.krd-fixture-toolbar') || el.tagName === 'SELECT' || el.tagName === 'OPTION') return false;
+    const t = (el.textContent || '').trim();
+    if (t.length < 15 || t.length > 480) return false;
+
+    const weekMatches = t.match(/(?:Bittis*•s*H|Haftas*)d+/gi) || [];
+    if (weekMatches.length !== 1) return false;
+
+    const hasScoreOrVs = /(?:d+s*-s*d+|VS)/i.test(t);
+    if (!hasScoreOrVs) return false;
+
+    // Icinde ayni kosulu saglayan daha icte bir alt kart varsa dis kapsayiciyi secme
+    const hasInnerCard = Array.from(el.querySelectorAll('div')).some(ch => {
+      const ct = (ch.textContent || '').trim();
+      const cWeeks = ct.match(/(?:Bittis*•s*H|Haftas*)d+/gi) || [];
+      return cWeeks.length === 1 && /(?:d+s*-s*d+|VS)/i.test(ct);
     });
+    return !hasInnerCard;
   }
 
-  function applyMatchFilters(fixtureRoot) {
-    if (!fixtureRoot) return;
-    const cards = getMatchCards(fixtureRoot);
+  function getMatchCards() {
+    const weekSelect = Array.from(document.querySelectorAll('select')).find(s =>
+      Array.from(s.options).some(o => (o.textContent || '').includes('Tüm Haftalar'))
+    );
+    const scope = weekSelect ? (weekSelect.closest('.card, section') || document.body) : document.body;
+    return Array.from(scope.querySelectorAll('div')).filter(isSingleMatchCard);
+  }
+
+  function applyMatchFilters() {
+    const cards = getMatchCards();
     if (!cards.length) return;
+
+    // Maclarin ust kapsayicisinin yanlislikla gizli kalmadigindan emin ol
+    const listParent = cards[0].parentElement;
+    if (listParent && window.getComputedStyle(listParent).display === 'none') {
+      listParent.style.removeProperty('display');
+    }
 
     let visibleCount = 0;
     cards.forEach(card => {
       const txt = (card.textContent || '');
-      const isPlayed = /Bitti\s*•\s*H\d+|Hükmen|Maç Sonucu Afişi/i.test(txt);
-      const wkMatch = txt.match(/(?:Bitti\s*•\s*H|Hafta\s*)(\d+)/i);
+      const isPlayed = /Bittis*•s*Hd+|Hükmen|Maç Sonucu Afişi/i.test(txt);
+      const wkMatch = txt.match(/(?:Bittis*•s*H|Haftas*)(d+)/i);
       const cardWeek = wkMatch ? wkMatch[1] : '';
 
       const modeOk = (activeMode === 'played') ? isPlayed : !isPlayed;
@@ -90,20 +108,27 @@
       }
     });
 
-    let emptyMsg = fixtureRoot.querySelector('.krd-empty-filter-msg');
+    let emptyMsg = document.querySelector('.krd-empty-filter-msg');
     if (visibleCount === 0) {
-      if (!emptyMsg) {
+      if (!emptyMsg && listParent) {
         emptyMsg = document.createElement('div');
         emptyMsg.className = 'krd-empty-filter-msg';
-        cards[0].parentElement.insertBefore(emptyMsg, cards[0]);
+        listParent.insertBefore(emptyMsg, cards[0]);
       }
-      emptyMsg.style.display = 'block';
-      emptyMsg.textContent = (activeMode === 'played')
-        ? (activeWeek === 'ALL' ? 'Henüz oynanmış maç bulunmuyor.' : ('H' + activeWeek + ' haftasında oynanmış maç bulunmuyor.'))
-        : (activeWeek === 'ALL' ? 'Sırada bekleyen maç bulunmuyor.' : ('H' + activeWeek + ' haftasında oynanacak maç bulunmuyor.'));
+      if (emptyMsg) {
+        emptyMsg.style.display = 'block';
+        emptyMsg.textContent = (activeMode === 'played')
+          ? (activeWeek === 'ALL' ? 'Henüz oynanmış maç bulunmuyor.' : ('H' + activeWeek + ' haftasında oynanmış maç bulunmuyor.'))
+          : (activeWeek === 'ALL' ? 'Sırada bekleyen maç bulunmuyor.' : ('H' + activeWeek + ' haftasında oynanacak maç bulunmuyor.'));
+      }
     } else if (emptyMsg) {
       emptyMsg.style.display = 'none';
     }
+  }
+
+  function scheduleFilter() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(applyMatchFilters, 80);
   }
 
   function setupFixtureControls() {
@@ -112,18 +137,16 @@
     );
     if (!weekSelect) return;
 
-    // Eski yanlis yere eklenmis butonlari temizle
+    // Dropdown her zaman Tum Haftalar'da kalsin ki sunucudan/JS'ten gelen tum maclar DOM'da hazir dursun
+    if (weekSelect.selectedIndex !== 0) {
+      weekSelect.selectedIndex = 0;
+      weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     document.querySelectorAll('.krd-match-mode-tabs, .krd-week-pills-wrap').forEach(el => {
       if (!el.closest('.krd-fixture-toolbar')) el.remove();
     });
 
-    let fixtureRoot = weekSelect.parentElement;
-    while (fixtureRoot && fixtureRoot.parentElement && fixtureRoot.parentElement !== document.body) {
-      if (getMatchCards(fixtureRoot).length > 0) break;
-      fixtureRoot = fixtureRoot.parentElement;
-    }
-
-    // Toolbar'i grid kutusunun DISINA, arama inputunun hemen altina tam genislikte yerlestir
     const searchInput = Array.from(document.querySelectorAll('input')).find(inp =>
       (inp.placeholder || '').includes('Takım veya skor ara')
     );
@@ -151,7 +174,7 @@
         activeMode = 'upcoming';
         btnUpcoming.className = 'krd-mode-btn active-upcoming';
         btnPlayed.className = 'krd-mode-btn';
-        applyMatchFilters(fixtureRoot);
+        applyMatchFilters();
       });
 
       btnPlayed.addEventListener('click', function (e) {
@@ -159,7 +182,7 @@
         activeMode = 'played';
         btnPlayed.className = 'krd-mode-btn active-played';
         btnUpcoming.className = 'krd-mode-btn';
-        applyMatchFilters(fixtureRoot);
+        applyMatchFilters();
       });
 
       modeTabs.appendChild(btnUpcoming);
@@ -171,7 +194,7 @@
       const opts = Array.from(weekSelect.options);
       opts.forEach((opt, idx) => {
         const raw = (opt.textContent || '').trim();
-        const numMatch = raw.match(/(\d+)/);
+        const numMatch = raw.match(/(d+)/);
         const wkVal = (idx === 0 || raw.toLowerCase().includes('tüm')) ? 'ALL' : (numMatch ? numMatch[1] : 'ALL');
 
         const btn = document.createElement('button');
@@ -183,10 +206,13 @@
           e.preventDefault();
           e.stopPropagation();
           activeWeek = wkVal;
-          weekSelect.selectedIndex = 0;
+          if (weekSelect.selectedIndex !== 0) {
+            weekSelect.selectedIndex = 0;
+            weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          }
           pillsWrap.querySelectorAll('.krd-week-pill').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          applyMatchFilters(fixtureRoot);
+          applyMatchFilters();
         });
 
         pillsWrap.appendChild(btn);
@@ -202,23 +228,26 @@
       }
     }
 
-    applyMatchFilters(fixtureRoot);
+    applyMatchFilters();
   }
 
   function runAll() {
     cleanEmptyHeadingsAndRadar();
     updateTabLabels();
     setupFixtureControls();
+    scheduleFilter();
   }
 
   function init() {
     runAll();
-    setTimeout(runAll, 350);
-    setTimeout(runAll, 1100);
+    setTimeout(runAll, 300);
+    setTimeout(runAll, 900);
+    setTimeout(runAll, 1800);
     if (document.body) {
       const obs = new MutationObserver(() => {
         cleanEmptyHeadingsAndRadar();
         updateTabLabels();
+        scheduleFilter();
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }
