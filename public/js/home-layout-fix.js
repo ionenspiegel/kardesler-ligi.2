@@ -4,50 +4,47 @@
   let activeWeek = 'ALL';      // 'ALL' | '1'..'26'
   let filterTimer = null;
 
-  function cleanEmptyHeadingsAndRadar() {
+  function cleanPuanTabAndRadar() {
     document.querySelectorAll('div, section, article, h2, h3').forEach(el => {
       const txt = (el.textContent || '').trim();
       const up = txt.toUpperCase();
 
+      // 1) Komuta radari kaldir
       if ((up.includes('KOMUTA RADARI') || up.includes('LİG KOMUTA')) && txt.length < 900) {
         el.style.setProperty('display', 'none', 'important');
         try { el.remove(); } catch (e) {}
         return;
       }
 
+      // 2) Puan Tablosu sekmesindeki bos Maclar & Fikstur / Son Maclar / Siradaki Maclar blogunu kaldir
       if (txt === 'Maçlar & Fikstür' || txt === 'Son Maçlar' || txt === 'Sıradaki Maçlar') {
-        el.classList.add('krd-broken-home-block');
+        el.style.setProperty('display', 'none', 'important');
         let sib = el.nextElementSibling;
         let guard = 0;
         while (sib && guard < 8) {
           const st = (sib.textContent || '').trim();
           if ((st.includes('Özet') && st.includes('H1')) || st === 'Son Maçlar' || st === 'Sıradaki Maçlar' || st === '') {
-            sib.classList.add('krd-broken-home-block');
+            sib.style.setProperty('display', 'none', 'important');
             sib = sib.nextElementSibling;
             guard++;
           } else break;
         }
       }
 
+      // 3) Bos kalan Spor Gazetesi Mansetleri basligini gizle
       if (txt === 'Spor Gazetesi Manşetleri') {
         const next = el.nextElementSibling;
         if (!next || (next.textContent || '').trim() === '' || next.textContent.includes('Puan Durumu')) {
-          el.classList.add('krd-broken-home-block');
+          el.style.setProperty('display', 'none', 'important');
         }
       }
     });
-  }
 
-  function updateTabLabels() {
-    document.querySelectorAll('button, a, [role="tab"]').forEach(el => {
-      if (el.dataset.krdTabFixed === '1') return;
-      const t = (el.textContent || '').trim();
-      if (t === 'Fikstür & H2H' || t === '📊 H2H & İstatistik') {
-        el.textContent = '📅 Fikstür & Sonuçlar';
-        el.dataset.krdTabFixed = '1';
-      } else if (t === '🏆 Puan & Fikstür') {
-        el.textContent = '📊 Puan & İstatistik';
-        el.dataset.krdTabFixed = '1';
+    // Puan Tablosu / Tahmin siralamasi icinde yanlislikla olusan filtre cubugu varsa kesin sil
+    document.querySelectorAll('.krd-fixture-toolbar').forEach(tb => {
+      const parentText = (tb.parentElement ? tb.parentElement.textContent : '');
+      if (parentText.includes('Tahmin Kralı') || parentText.includes('1v1 Tahmin Oyunu') || parentText.includes('Puan Durumu')) {
+        tb.remove();
       }
     });
   }
@@ -62,34 +59,35 @@
     return '';
   }
 
-  function findIndividualMatchCards(root) {
-    const candidates = Array.from(root.querySelectorAll('div, article, li')).filter(el => {
-      if (el.closest('.krd-fixture-toolbar') || el.closest('select')) return false;
-      const t = (el.textContent || '').trim();
-      if (t.length < 15 || t.length > 550) return false;
-      const wk = extractWeekNum(t);
-      if (!wk) return false;
-      const hasScoreOrVs = /(?:d+s*-s*d+|VS|Haftas*d+|Bitti)/i.test(t);
-      if (!hasScoreOrVs) return false;
-      // Sadece en icteki tekil mac kartini al (icinde baska bir mac karti barindiran dis listeyi alma)
-      const hasChildMatch = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
-        const ct = (ch.textContent || '').trim();
-        return ct.length >= 15 && extractWeekNum(ct) !== '' && /(?:d+s*-s*d+|VS|Haftas*d+|Bitti)/i.test(ct);
-      });
-      return !hasChildMatch;
+  function isMatchCard(el) {
+    if (!el || el.closest('.krd-fixture-toolbar') || el.closest('select')) return false;
+    const t = (el.textContent || '').trim();
+    if (t.length < 20 || t.length > 600) return false;
+    // Puan tablosu satirlarini veya tahmin siralamasini asla mac karti sanma
+    if (t.includes('Tahmin Kralı') || t.includes('1v1 Tahmin') || t.includes('Puan Durumu')) return false;
+
+    const hasCardMarker = /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(t);
+    if (!hasCardMarker) return false;
+
+    const hasScore = /d+s*-s*d+/.test(t);
+    if (!hasScore) return false;
+
+    // En icteki tekil karti sec (birden fazla karti saran dis kapsayiciyi alma)
+    const childHasCard = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
+      const ct = (ch.textContent || '').trim();
+      return ct.length >= 20 && /d+s*-s*d+/.test(ct) && /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(ct);
     });
-    return candidates;
+    return !childHasCard;
+  }
+
+  function getFixtureCards() {
+    return Array.from(document.querySelectorAll('div, article, li')).filter(isMatchCard);
   }
 
   function applyMatchFilters() {
-    const weekSelect = Array.from(document.querySelectorAll('select')).find(s =>
-      Array.from(s.options).some(o => (o.textContent || '').includes('Tüm Haftalar'))
-    );
-    const scope = weekSelect ? (weekSelect.closest('.card, section') || document.body) : document.body;
-    const cards = findIndividualMatchCards(scope);
+    const cards = getFixtureCards();
     if (!cards.length) return;
 
-    // Mac kartlarinin ust kapsayicilarinin gizli olmadigindan emin ol
     const listParent = cards[0].parentElement;
     if (listParent) {
       listParent.style.removeProperty('display');
@@ -135,23 +133,30 @@
     filterTimer = setTimeout(applyMatchFilters, 60);
   }
 
-  function setupFixtureControls() {
+  function setupFixtureToolbar() {
+    const cards = getFixtureCards();
+    if (!cards.length) return;
+
+    const firstCard = cards[0];
+    const listContainer = firstCard.parentElement;
+    if (!listContainer) return;
+
+    // Fikstur sekmesindeki "Tum Haftalar" dropdown'ini bul (varsa) ve sifirla
     const weekSelect = Array.from(document.querySelectorAll('select')).find(s =>
       Array.from(s.options).some(o => (o.textContent || '').includes('Tüm Haftalar'))
     );
-    if (!weekSelect) return;
-
-    if (weekSelect.selectedIndex !== 0) {
+    if (weekSelect && weekSelect.selectedIndex !== 0) {
       weekSelect.selectedIndex = 0;
       weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    const searchInput = Array.from(document.querySelectorAll('input')).find(inp =>
-      (inp.placeholder || '').includes('Takım veya skor ara')
-    );
-    const selectRow = weekSelect.parentElement;
-
+    // Eger toolbar baska yerdeyse kaldir, dogrudan mac listesinin hemen ustune koy
     let toolbar = document.querySelector('.krd-fixture-toolbar');
+    if (toolbar && toolbar.nextElementSibling !== listContainer && toolbar.parentElement !== listContainer) {
+      toolbar.remove();
+      toolbar = null;
+    }
+
     if (!toolbar) {
       toolbar = document.createElement('div');
       toolbar.className = 'krd-fixture-toolbar';
@@ -191,12 +196,10 @@
       const pillsWrap = document.createElement('div');
       pillsWrap.className = 'krd-week-pills-wrap';
 
-      const opts = Array.from(weekSelect.options);
-      opts.forEach((opt, idx) => {
-        const raw = (opt.textContent || '').trim();
-        const digits = raw.replace(/[^0-9]/g, '');
-        const wkVal = (idx === 0 || raw.toLowerCase().includes('tüm')) ? 'ALL' : (digits || String(idx));
+      const weeks = ['ALL'];
+      for (let i = 1; i <= 26; i++) weeks.push(String(i));
 
+      weeks.forEach(wkVal => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'krd-week-pill' + (wkVal === 'ALL' ? ' active' : '');
@@ -206,10 +209,6 @@
           e.preventDefault();
           e.stopPropagation();
           activeWeek = wkVal;
-          if (weekSelect.selectedIndex !== 0) {
-            weekSelect.selectedIndex = 0;
-            weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
-          }
           pillsWrap.querySelectorAll('.krd-week-pill').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           applyMatchFilters();
@@ -221,20 +220,16 @@
       toolbar.appendChild(modeTabs);
       toolbar.appendChild(pillsWrap);
 
-      if (searchInput && searchInput.parentElement) {
-        searchInput.parentElement.insertAdjacentElement('afterend', toolbar);
-      } else if (selectRow && selectRow.parentElement) {
-        selectRow.parentElement.insertBefore(toolbar, selectRow);
-      }
+      // Mac listesinin hemen ustune yerlestir
+      listContainer.parentElement.insertBefore(toolbar, listContainer);
     }
 
     applyMatchFilters();
   }
 
   function runAll() {
-    cleanEmptyHeadingsAndRadar();
-    updateTabLabels();
-    setupFixtureControls();
+    cleanPuanTabAndRadar();
+    setupFixtureToolbar();
     scheduleFilter();
   }
 
@@ -245,8 +240,8 @@
     setTimeout(runAll, 1800);
     if (document.body) {
       const obs = new MutationObserver(() => {
-        cleanEmptyHeadingsAndRadar();
-        updateTabLabels();
+        cleanPuanTabAndRadar();
+        setupFixtureToolbar();
         scheduleFilter();
       });
       obs.observe(document.body, { childList: true, subtree: true });
