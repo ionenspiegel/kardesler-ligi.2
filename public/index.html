@@ -3209,7 +3209,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </style>
 <link rel="stylesheet" href="/css/draw.css">
 <link rel="stylesheet" href="/css/layout-fix.css">
-  <link rel="stylesheet" href="/css/admin-login.css?v=20261201g">
+  <link rel="stylesheet" href="/css/admin-login.css?v=20261202a">
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -7289,7 +7289,7 @@ events.onmessage = async () => {
       hud.innerHTML =
         '<div class="hud-left">' +
           '<span class="hud-dot"></span>' +
-/* portal-bar-removed */
+''
         '</div>' +
         '';
     }
@@ -9226,7 +9226,51 @@ setInterval(function() {
 })();
 </script>
 <script src="/js/draw.js" defer></script>
-  <script src="/js/admin-login.js?v=20261201g" defer></script>
+  <script src="/js/admin-login.js?v=20261202a" defer></script>
+
+<script>
+(function(){
+  function fillHomeSummaryIfEmpty() {
+    var path = window.location.pathname;
+    if (path !== '/' && path !== '/index.html') return;
+    var state = window.state || window.leagueState || window.__STATE__;
+    if (!state || !Array.isArray(state.matches) || !state.matches.length) return;
+
+    // Son Maclar ve Siradaki Maclar basliklarini bul
+    var headings = document.querySelectorAll('h2, h3, .section-title, div');
+    headings.forEach(function(h) {
+      var txt = (h.textContent || '').trim();
+      if (txt === 'Son Maçlar' || txt === 'Sıradaki Maçlar') {
+        var next = h.nextElementSibling;
+        if (next && next.children.length === 0 && next.textContent.trim() === '') {
+          var isPlayed = (txt === 'Son Maçlar');
+          var list = state.matches.filter(function(m) {
+            var played = (m.played === true || m.played === 1 || (m.hs !== null && m.hs !== '' && m.as !== null && m.as !== ''));
+            return isPlayed ? played : !played;
+          });
+          list = isPlayed ? list.slice(-4).reverse() : list.slice(0, 4);
+          if (!list.length) {
+            next.innerHTML = '<div style="padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);color:#94a3b8;font-size:13px;">' +
+              (isPlayed ? 'Henüz oynanmış maç bulunmuyor.' : 'Sırada bekleyen maç bulunmuyor.') + '</div>';
+          } else {
+            next.innerHTML = list.map(function(m) {
+              var score = isPlayed ? (m.hs + ' - ' + m.as) : 'VS';
+              var sub = isPlayed ? ('Bitti • H' + (m.week || '')) : ('Hafta ' + (m.week || ''));
+              var esc = window.krdEsc || function(s){ return String(s||'').replace(/</g,'&lt;'); };
+              return '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:8px;border-radius:14px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.16);">' +
+                '<span style="font-weight:700;color:#f8fafc;font-size:13.5px;flex:1;">' + esc(m.home) + '</span>' +
+                '<span style="padding:4px 10px;border-radius:8px;background:rgba(245,158,11,0.14);color:#fbbf24;font-weight:800;font-size:13px;margin:0 8px;">' + esc(score) + '<div style="font-size:10px;font-weight:500;color:#94a3b8;text-align:center;">' + esc(sub) + '</div></span>' +
+                '<span style="font-weight:700;color:#f8fafc;font-size:13.5px;flex:1;text-align:right;">' + esc(m.away) + '</span>' +
+              '</div>';
+            }).join('');
+          }
+        }
+      }
+    });
+  }
+  window.addEventListener('load', function(){ setTimeout(fillHomeSummaryIfEmpty, 600); setTimeout(fillHomeSummaryIfEmpty, 1800); });
+})();
+</script>
 </body></html>
 
 

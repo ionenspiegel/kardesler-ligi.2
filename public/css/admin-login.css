@@ -181,3 +181,9 @@ body.krd-admin-locked .krd-admin-only-hidden {
   text-decoration: none;
   font-weight: 600;
 }
+
+/* Fikstur ve mobil kaydirma titremesini (scroll bounce / layout shift) engelle */
+html, body {
+  overflow-anchor: none !important;
+  overscroll-behavior-y: none;
+}

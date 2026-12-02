@@ -1,5 +1,7 @@
 'use strict';
 (function () {
+  /* HOME_GUARD */
+  if (window.location.pathname === '/' || window.location.pathname === '/index.html') return;
   function findLoginCard() {
     // Sadece "Kullanici adi" ve "Yonetici Girisi" iceren gercek giris kutusunu bul (Sifre Degistir formuna ASLA dokunma)
     const inputs = Array.from(document.querySelectorAll('input[data-krd-login-pass="1"], input[type="password"]'));
