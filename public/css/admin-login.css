@@ -201,3 +201,14 @@ html, body {
 .krd-hide-broken-summary {
   display: none !important;
 }
+
+/* DERBI VITRINI yanip sonme / titreme iptali */
+.krd-derby-showcase,
+.krd-derby-showcase *,
+[class*="derby" i],
+[id*="derby" i],
+[class*="vitrin" i],
+[id*="vitrin" i] {
+  animation: none !important;
+  transition: none !important;
+}
