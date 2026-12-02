@@ -68,15 +68,15 @@
   function stopKomutaBlink() {
     document.querySelectorAll('div, section, span, p').forEach(el => {
       const txt = (el.textContent || '');
-      if (txt.includes('LİG KOMUTA BİLDİRİMİ') || txt.includes('Lig Komuta Bildirimi')) {
+      const up = txt.toUpperCase(); if (up.includes('KOMUTA RADARI') || up.includes('LİG KOMUTA') || up.includes('LIG KOMUTA')) {
         let box = el;
         while (box.parentElement && box.parentElement !== document.body && (box.parentElement.textContent || '').length < 600) {
           box = box.parentElement;
         }
-        box.style.setProperty('animation', 'none', 'important');
+        box.classList.add('krd-radar-static'); box.style.setProperty('animation', 'none', 'important'); box.style.setProperty('opacity', '1', 'important');
         box.style.setProperty('transition', 'none', 'important');
         box.querySelectorAll('*').forEach(child => {
-          child.style.setProperty('animation', 'none', 'important');
+          child.style.setProperty('animation', 'none', 'important'); child.style.setProperty('opacity', '1', 'important');
           child.style.setProperty('transition', 'none', 'important');
         });
       }

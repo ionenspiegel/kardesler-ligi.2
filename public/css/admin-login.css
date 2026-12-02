@@ -235,3 +235,15 @@ html, body {
   animation: none !important;
   transition: none !important;
 }
+
+/* LIG KOMUTA RADARI & VITRIN sabit gorunum (yanip sonme / titreme iptali) */
+.krd-radar-static,
+.krd-radar-static *,
+[id*="radar" i],
+[class*="radar" i],
+[id*="radar" i] *,
+[class*="radar" i] * {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
+}
