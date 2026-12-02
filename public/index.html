@@ -3905,7 +3905,7 @@ function downloadStoryPng(){
  ctx.fillStyle='#ffffff';ctx.font='900 62px system-ui,Segoe UI,sans-serif';ctx.fillText('🏆 '+fitText(ctx,leagueName,880),W/2,225);
  ctx.fillStyle='#22e08a';ctx.font='800 32px system-ui,Segoe UI,sans-serif';ctx.fillText(subTitle,W/2,285);
  if(story.type==='table'){
-  const rows=liveStandings().rows.slice(0,12),startY=350,gap=rows.length>10?115:132,rowH=rows.length>10?98:112;
+  const rows=liveStandings().rows.slice(0),startY=350,gap=rows.length>10?115:132,rowH=rows.length>10?98:112;
   rows.forEach((t,i)=>{const y=startY+i*gap;rrect(ctx,74,y,W-148,rowH,28);ctx.fillStyle=i===0?'rgba(255,210,63,.14)':'rgba(255,255,255,.06)';ctx.fill();ctx.textAlign='left';ctx.fillStyle=i===0?'#ffd23f':'#eaf0ff';ctx.font='800 36px system-ui,Segoe UI,sans-serif';ctx.fillText(`${i+1}.`,106,y+rowH/2+12);drawBadge(ctx,t,205,y+rowH/2,34);ctx.fillStyle='#eaf0ff';ctx.font='700 36px system-ui,Segoe UI,sans-serif';ctx.fillText(fitText(ctx,t.name,410),262,y+rowH/2+12);ctx.textAlign='right';ctx.fillStyle='#8fa0c8';ctx.font='600 30px system-ui,Segoe UI,sans-serif';ctx.fillText(`O:${t.p}   Av:${(t.gd>0?'+':'')+t.gd}`,W-225,y+rowH/2+11);ctx.fillStyle='#22e08a';ctx.font='900 40px system-ui,Segoe UI,sans-serif';ctx.fillText(`${t.pts}P`,W-104,y+rowH/2+13)});
  }else if(story.type==='matches'){
   const sw=story.week||'recent',list=(sw==='recent'?playedAll.slice(0,9):S.matches.filter(m=>m.week===sw&&m.played).sort((a,b)=>a.id-b.id)).slice(0,9);
