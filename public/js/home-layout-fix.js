@@ -52,41 +52,46 @@
     });
   }
 
-  function isSingleMatchCard(el) {
-    if (!el || el.closest('.krd-fixture-toolbar') || el.tagName === 'SELECT' || el.tagName === 'OPTION') return false;
-    const t = (el.textContent || '').trim();
-    if (t.length < 15 || t.length > 480) return false;
-
-    const weekMatches = t.match(/(?:Bittis*•s*H|Haftas*)d+/gi) || [];
-    if (weekMatches.length !== 1) return false;
-
-    const hasScoreOrVs = /(?:d+s*-s*d+|VS)/i.test(t);
-    if (!hasScoreOrVs) return false;
-
-    // Icinde ayni kosulu saglayan daha icte bir alt kart varsa dis kapsayiciyi secme
-    const hasInnerCard = Array.from(el.querySelectorAll('div')).some(ch => {
-      const ct = (ch.textContent || '').trim();
-      const cWeeks = ct.match(/(?:Bittis*•s*H|Haftas*)d+/gi) || [];
-      return cWeeks.length === 1 && /(?:d+s*-s*d+|VS)/i.test(ct);
-    });
-    return !hasInnerCard;
+  function extractWeekNum(text) {
+    const m1 = text.match(/Bittis*•s*H(d+)/i);
+    if (m1) return m1[1];
+    const m2 = text.match(/Haftas*(d+)/i);
+    if (m2) return m2[1];
+    const m3 = text.match(/H(d+)/i);
+    if (m3) return m3[1];
+    return '';
   }
 
-  function getMatchCards() {
+  function findIndividualMatchCards(root) {
+    const candidates = Array.from(root.querySelectorAll('div, article, li')).filter(el => {
+      if (el.closest('.krd-fixture-toolbar') || el.closest('select')) return false;
+      const t = (el.textContent || '').trim();
+      if (t.length < 15 || t.length > 550) return false;
+      const wk = extractWeekNum(t);
+      if (!wk) return false;
+      const hasScoreOrVs = /(?:d+s*-s*d+|VS|Haftas*d+|Bitti)/i.test(t);
+      if (!hasScoreOrVs) return false;
+      // Sadece en icteki tekil mac kartini al (icinde baska bir mac karti barindiran dis listeyi alma)
+      const hasChildMatch = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
+        const ct = (ch.textContent || '').trim();
+        return ct.length >= 15 && extractWeekNum(ct) !== '' && /(?:d+s*-s*d+|VS|Haftas*d+|Bitti)/i.test(ct);
+      });
+      return !hasChildMatch;
+    });
+    return candidates;
+  }
+
+  function applyMatchFilters() {
     const weekSelect = Array.from(document.querySelectorAll('select')).find(s =>
       Array.from(s.options).some(o => (o.textContent || '').includes('Tüm Haftalar'))
     );
     const scope = weekSelect ? (weekSelect.closest('.card, section') || document.body) : document.body;
-    return Array.from(scope.querySelectorAll('div')).filter(isSingleMatchCard);
-  }
-
-  function applyMatchFilters() {
-    const cards = getMatchCards();
+    const cards = findIndividualMatchCards(scope);
     if (!cards.length) return;
 
-    // Maclarin ust kapsayicisinin yanlislikla gizli kalmadigindan emin ol
+    // Mac kartlarinin ust kapsayicilarinin gizli olmadigindan emin ol
     const listParent = cards[0].parentElement;
-    if (listParent && window.getComputedStyle(listParent).display === 'none') {
+    if (listParent) {
       listParent.style.removeProperty('display');
     }
 
@@ -94,8 +99,7 @@
     cards.forEach(card => {
       const txt = (card.textContent || '');
       const isPlayed = /Bittis*•s*Hd+|Hükmen|Maç Sonucu Afişi/i.test(txt);
-      const wkMatch = txt.match(/(?:Bittis*•s*H|Haftas*)(d+)/i);
-      const cardWeek = wkMatch ? wkMatch[1] : '';
+      const cardWeek = extractWeekNum(txt);
 
       const modeOk = (activeMode === 'played') ? isPlayed : !isPlayed;
       const weekOk = (activeWeek === 'ALL') ? true : (cardWeek === activeWeek);
@@ -128,7 +132,7 @@
 
   function scheduleFilter() {
     clearTimeout(filterTimer);
-    filterTimer = setTimeout(applyMatchFilters, 80);
+    filterTimer = setTimeout(applyMatchFilters, 60);
   }
 
   function setupFixtureControls() {
@@ -137,23 +141,19 @@
     );
     if (!weekSelect) return;
 
-    // Dropdown her zaman Tum Haftalar'da kalsin ki sunucudan/JS'ten gelen tum maclar DOM'da hazir dursun
     if (weekSelect.selectedIndex !== 0) {
       weekSelect.selectedIndex = 0;
       weekSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
-
-    document.querySelectorAll('.krd-match-mode-tabs, .krd-week-pills-wrap').forEach(el => {
-      if (!el.closest('.krd-fixture-toolbar')) el.remove();
-    });
 
     const searchInput = Array.from(document.querySelectorAll('input')).find(inp =>
       (inp.placeholder || '').includes('Takım veya skor ara')
     );
     const selectRow = weekSelect.parentElement;
 
-    if (!document.querySelector('.krd-fixture-toolbar')) {
-      const toolbar = document.createElement('div');
+    let toolbar = document.querySelector('.krd-fixture-toolbar');
+    if (!toolbar) {
+      toolbar = document.createElement('div');
       toolbar.className = 'krd-fixture-toolbar';
 
       const modeTabs = document.createElement('div');
@@ -194,8 +194,8 @@
       const opts = Array.from(weekSelect.options);
       opts.forEach((opt, idx) => {
         const raw = (opt.textContent || '').trim();
-        const numMatch = raw.match(/(d+)/);
-        const wkVal = (idx === 0 || raw.toLowerCase().includes('tüm')) ? 'ALL' : (numMatch ? numMatch[1] : 'ALL');
+        const digits = raw.replace(/[^0-9]/g, '');
+        const wkVal = (idx === 0 || raw.toLowerCase().includes('tüm')) ? 'ALL' : (digits || String(idx));
 
         const btn = document.createElement('button');
         btn.type = 'button';
