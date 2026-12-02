@@ -17,242 +17,99 @@ html, body {
   overflow: hidden !important;
 }
 
-/* Hafta Secici Butonlari (Tumu, H1, H2, H3, H4...) */
-.krd-week-pills-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0 14px 0;
-  padding: 10px;
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-}
 
-.krd-week-pill {
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: rgba(30, 41, 59, 0.75);
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
 
-.krd-week-pill:hover {
-  border-color: #f59e0b;
-  color: #fbbf24;
-}
-
-.krd-week-pill.active {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  border-color: #f59e0b;
-  color: #090d16;
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
-}
-
-/* YONETICI EKRANI KURUMSAL TASARIMI */
-body.krd-admin-page,
-body.krd-admin-locked {
-  background: radial-gradient(circle at 50% 10%, #13213c 0%, #070d19 60%, #040811 100%) !important;
-  min-height: 100vh !important;
-}
-
-body.krd-admin-page canvas,
-body.krd-admin-locked canvas {
-  display: none !important;
-  opacity: 0 !important;
-}
-
-body.krd-admin-locked .krd-admin-only-hidden {
-  display: none !important;
-}
-
-.krd-legacy-matrix-bar,
-.krd-empty-top-box {
-  display: none !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-}
-
-.krd-pro-login-card {
-  max-width: 420px !important;
-  width: 92% !important;
-  margin: 34px auto 40px auto !important;
-  padding: 28px 24px 24px 24px !important;
-  background: linear-gradient(165deg, rgba(17, 27, 48, 0.97) 0%, rgba(10, 16, 30, 0.99) 100%) !important;
-  border: 1px solid rgba(245, 158, 11, 0.32) !important;
-  border-top: 2px solid rgba(245, 158, 11, 0.55) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  position: relative !important;
-  z-index: 50 !important;
-}
-
-.krd-pro-login-card::before,
-.krd-pro-login-card::after {
-  display: none !important;
-  content: none !important;
-}
-
-.krd-pro-login-header {
-  text-align: center;
-  margin-bottom: 22px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.krd-pro-login-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
-
-.krd-pro-login-title {
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  font-size: 21px !important;
-  font-weight: 800 !important;
-  color: #f8fafc !important;
-}
-
-.krd-pro-login-sub {
-  margin: 6px 0 0 0;
-  font-size: 12.5px;
-  color: #94a3b8;
-  line-height: 1.45;
-}
-
-.krd-pro-login-card label {
+/* Kompakt Oynanacak Fikstur / Oynanan Maclar ve Yatay Hafta Seridi */
+.krd-fixture-toolbar {
   display: block !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: #cbd5e1 !important;
-  margin-bottom: 6px !important;
-}
-
-.krd-pro-login-card input[type="text"],
-.krd-pro-login-card input[type="password"] {
   width: 100% !important;
   box-sizing: border-box !important;
-  height: 44px !important;
-  padding: 0 14px !important;
-  border-radius: 12px !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  background: rgba(6, 11, 22, 0.85) !important;
-  color: #f8fafc !important;
-  font-size: 14px !important;
-  margin-bottom: 16px !important;
+  margin: 10px 0 12px 0 !important;
+  padding: 0 !important;
 }
 
-.krd-pro-login-card input:focus {
-  outline: none !important;
-  border-color: #f59e0b !important;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
-}
-
-.krd-pass-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.krd-pass-wrap input {
-  padding-right: 44px !important;
-}
-
-.krd-pass-toggle {
-  position: absolute;
-  right: 10px;
-  top: 9px;
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 15px;
-  padding: 4px 6px;
-  border-radius: 6px;
-}
-
-.krd-pro-login-card button[type="submit"],
-.krd-pro-login-btn {
-  width: 100% !important;
-  height: 46px !important;
-  margin-top: 4px !important;
-  border: none !important;
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
-  color: #090d16 !important;
-  font-size: 14.5px !important;
-  font-weight: 800 !important;
-  cursor: pointer !important;
-  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28) !important;
-}
-
-.krd-pro-login-footer {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #64748b;
-}
-
-.krd-pro-login-footer a {
-  color: #94a3b8;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-/* Oynanacak Fikstur ve Oynanan Maclar ayirici sekmeleri */
 .krd-match-mode-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 12px 0 10px 0;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
 }
 
 .krd-mode-btn {
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: rgba(15, 23, 42, 0.88);
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.15s ease;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  padding: 0 10px !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #cbd5e1 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
 }
 
 .krd-mode-btn.active-upcoming {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  border-color: #60a5fa;
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
 }
 
 .krd-mode-btn.active-played {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  border-color: #34d399;
-  color: #06281e;
-  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  border-color: #34d399 !important;
+  color: #06281e !important;
+}
+
+/* H1..H26 butonlari artik ekrani uzatmaz, tek satirda yatay kayar */
+.krd-week-pills-wrap {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 8px !important;
+  margin: 0 0 10px 0 !important;
+  border-radius: 12px !important;
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-sizing: border-box !important;
+}
+
+.krd-week-pills-wrap::-webkit-scrollbar {
+  display: none !important;
+}
+
+.krd-week-pill {
+  flex: 0 0 auto !important;
+  height: 32px !important;
+  line-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  background: rgba(30, 41, 59, 0.85) !important;
+  color: #cbd5e1 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+.krd-week-pill.active {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border-color: #f59e0b !important;
+  color: #090d16 !important;
 }
 
 .krd-empty-filter-msg {
