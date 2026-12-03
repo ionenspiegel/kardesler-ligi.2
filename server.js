@@ -364,7 +364,7 @@ async function api(req, res, u) {
       };
       let desc = actionMap[P];
       if (!desc) {
-        if (P.startsWith('/api/admin/matches')) { if (M === 'DELETE') desc = '🗑️ Maç Silindi'; else if (b && (b.hs !== undefined || b.aws !== undefined)) desc = `⚽ Maç Skoru Güncellendi (${b.hs ?? '?'} - ${b.aws ?? '?'})`; else desc = '⚽ Maç Skoru / Detayı Güncellendi'; }
+        if (P.startsWith('/api/admin/matches')) desc = M === 'DELETE' ? '🗑️ Maç Silindi' : '⚽ Maç Skoru / Detayı Güncellendi';
         else if (P.startsWith('/api/admin/teams')) desc = M === 'DELETE' ? '🗑️ Takım Silindi' : '👕 Takım Düzenlendi';
         else if (P.startsWith('/api/admin/penalties')) desc = M === 'DELETE' ? '🗑️ Ceza Kaydı Silindi' : '⚖️ Disiplin / Hükmen İşlemi';
         else desc = '🛠️ Panel Değişikliği (' + P.replace('/api/admin/', '') + ')';
@@ -515,6 +515,7 @@ async function api(req, res, u) {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
         sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}` });
+        if (typeof sendAdminAuditEmail === 'function') sendAdminAuditEmail('Yönetici', `⚽ Maç Sonucu: ${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, '').catch(() => {});
         await checkMatchDrama(prevLeaderId, m);
       }
       return send(res, 200, { id: Number(r.rows[0].id) });
