@@ -228,6 +228,9 @@
   }
 
   function runAll() {
+    if (location.hash.startsWith('#/yonetici')) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA')) return;
     cleanPuanTabAndRadar();
     setupFixtureToolbar();
     scheduleFilter();
