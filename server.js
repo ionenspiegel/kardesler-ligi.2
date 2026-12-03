@@ -364,7 +364,7 @@ async function api(req, res, u) {
       };
       let desc = actionMap[P];
       if (!desc) {
-        if (P.startsWith('/api/admin/matches')) desc = M === 'DELETE' ? '🗑️ Maç Silindi' : '⚽ Maç Skoru / Detayı Güncellendi';
+        if (P.startsWith('/api/admin/matches')) { if (M === 'DELETE') desc = '🗑️ Maç Silindi'; else if (b && (b.hs !== undefined || b.aws !== undefined)) desc = `⚽ Maç Skoru Güncellendi (${b.hs ?? '?'} - ${b.aws ?? '?'})`; else desc = '⚽ Maç Skoru / Detayı Güncellendi'; }
         else if (P.startsWith('/api/admin/teams')) desc = M === 'DELETE' ? '🗑️ Takım Silindi' : '👕 Takım Düzenlendi';
         else if (P.startsWith('/api/admin/penalties')) desc = M === 'DELETE' ? '🗑️ Ceza Kaydı Silindi' : '⚖️ Disiplin / Hükmen İşlemi';
         else desc = '🛠️ Panel Değişikliği (' + P.replace('/api/admin/', '') + ')';
