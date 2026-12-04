@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-lig-v2026scrollfix-1796319997035';
+﻿const CACHE = 'krd-lig-v2026stbtn-1796422427205';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
