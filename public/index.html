@@ -10040,6 +10040,86 @@ setInterval(function() {
   }, true);
 })();
 </script>
+<style id="krd-ui-polish-css">
+  /* Yonetici paneli sekmelerinin uc noktayla kesilmesini onle */
+  #admPanel button, #adminPanel button, .adm-tabs button, [data-atab], [data-tab] {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    max-width: none !important;
+    padding-left: 11px !important;
+    padding-right: 11px !important;
+    font-size: 12.5px !important;
+  }
+  /* Haftanin MVP Kulubu bos alt satirini temizle */
+  .mvp-card:empty, .mvp-sub:empty { display: none !important; }
+</style>
+<script id="krd-ui-polish-js">
+(function(){
+  function polishUI(){
+    // 1) Sag ustte 'Stadyum' butonunun yanina 'Yonetici' butonunu ekle (yoksa)
+    var stadyumBtn = Array.from(document.querySelectorAll('button, a')).find(function(el){
+      return /^\s*🏟️?\s*Stadyum\s*$/i.test((el.textContent || '').replace(/[^\w\sÇĞİÖŞÜçğıöşü]/g, '').trim());
+    });
+    if (stadyumBtn && !document.getElementById('krdTopAdminBtn')) {
+      var admBtn = document.createElement('button');
+      admBtn.id = 'krdTopAdminBtn';
+      admBtn.type = 'button';
+      admBtn.textContent = '🔐 Yönetici';
+      admBtn.style.cssText = stadyumBtn.style.cssText || 'margin-left:8px;padding:7px 14px;border-radius:999px;background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);font-weight:800;font-size:12.5px;cursor:pointer;';
+      admBtn.onclick = function(){
+        var slug = (window.getS && window.getS().settings && window.getS().settings.admin_slug) || 'krd-kontrol';
+        location.hash = '#/' + slug;
+      };
+      stadyumBtn.parentElement.appendChild(admBtn);
+    }
+
+    // 2) Ana navigasyon barina '🏟️ Skorbord' sekmesi ekle (yoksa)
+    var fiksturTab = Array.from(document.querySelectorAll('button, a, [role="tab"]')).find(function(el){
+      return /Fikstür\s*&\s*H2H/i.test(el.textContent || '');
+    });
+    if (fiksturTab && !document.getElementById('krdNavSkorbordTab')) {
+      var sbTab = fiksturTab.cloneNode(true);
+      sbTab.id = 'krdNavSkorbordTab';
+      sbTab.classList.remove('active', 'on');
+      sbTab.textContent = '🏟️ Skorbord';
+      sbTab.onclick = function(e){
+        e.preventDefault();
+        var stBtn = Array.from(document.querySelectorAll('button, a')).find(function(b){
+          return /Stadyum/i.test(b.textContent || '') && b.id !== 'krdNavSkorbordTab';
+        });
+        if (stBtn) stBtn.click();
+        else location.hash = '#/stadyum';
+      };
+      fiksturTab.parentElement.insertBefore(sbTab, fiksturTab.nextSibling);
+    }
+
+    // 3) Yonetici ekranindaki mukerrer ust kontrol merkezini gizle (Yonetici Paneli - yusuf zaten aciksa)
+    var hasMainAdmHeader = Array.from(document.querySelectorAll('div, h2, h3')).some(function(el){
+      return /Yönetici Paneli\s*-/i.test(el.textContent || '') && el.offsetParent !== null;
+    });
+    if (hasMainAdmHeader) {
+      Array.from(document.querySelectorAll('div')).forEach(function(box){
+        if (box.children.length > 0 && box.offsetHeight < 140 && /KRD LİGİ KONTROL MERKEZİ/.test(box.textContent || '') && !/Yönetici Paneli/.test(box.textContent || '')) {
+          box.style.display = 'none';
+        }
+      });
+    }
+
+    // 4) Haftanin MVP Kulubu kutusundaki bos alt boslugu daralt
+    Array.from(document.querySelectorAll('div')).forEach(function(el){
+      if (/Haftanın MVP Kulübü:/i.test(el.textContent || '') && el.children.length <= 2 && el.offsetHeight > 44 && el.offsetHeight < 120) {
+        el.style.paddingTop = '8px';
+        el.style.paddingBottom = '8px';
+        el.style.minHeight = 'auto';
+      }
+    });
+  }
+
+  setInterval(polishUI, 400);
+  document.addEventListener('DOMContentLoaded', polishUI);
+})();
+</script>
 </body></html>
 
 
