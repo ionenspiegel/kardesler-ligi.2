@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="tr"><head>
+<script>window.isAdm = function(){ return !!(window.me && window.me.admin); }; var isAdm = window.isAdm;</script>
 <script>window.krdEsc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};</script>
 <script id="krdStateBridgeJs">
 (function() {
@@ -5163,7 +5164,8 @@ events.onmessage = async () => {
 
   function mountFounderInfraCard() {
     if (window.__krdIsTyping) return;
-    const existing = document.getElementById('krdInfraMonitorCard');
+    if (!window.me || !window.me.admin || !window.me.isPrimary) { const oldC = document.getElementById('krdInfraMonitorCard'); if (oldC) oldC.remove(); return; }
+      const existing = document.getElementById('krdInfraMonitorCard');
     if (!isFounderOnly()) {
       if (existing) existing.remove();
       return;
@@ -6889,15 +6891,15 @@ events.onmessage = async () => {
 
 
 <script id="krdGlobalIsAdm">
-window.(window.me && window.me.admin) = window.(window.me && window.me.admin) || function () {
-  if (!(window.ME && window.ME.admin)) return false;
+window.isAdm = function () {
+  if (window.me && typeof window.me.admin === 'boolean') return window.me.admin;
   const h = (location.hash || '').replace(/^#\/?/, '');
   if (h.length > 0 && h !== 'home' && h !== 'ana') return true;
   return !!document.querySelector('.panel, #adminPanel, button[onclick*="setDirectScore"]');
 };
-var (window.me && window.me.admin) = window.(window.me && window.me.admin);
+var isAdm = window.isAdm;
 </script>
-<script defer src="/krd-master.js?v=20261205_fix_isadm"></script>
+<script defer src="/krd-master.js?v=20261205_v5"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -9990,6 +9992,42 @@ setInterval(function() {
       }, 150);
     }
   }, true);
+})();
+</script>
+<style id="krd-strict-infra">
+  #krdInfraMonitorCard, #krdInfraMonitorBox { display: none !important; }
+  .krd-yetki-active #krdInfraMonitorCard, .krd-yetki-active #krdInfraMonitorBox { display: block !important; }
+</style>
+<script id="krd-strict-infra-js">
+(function(){
+  function syncInfraBox(){
+    var card = document.getElementById('krdInfraMonitorCard') || document.getElementById('krdInfraMonitorBox');
+    if (!card) return;
+    var isFounder = !!(window.me && window.me.admin && window.me.isPrimary);
+    if (!isFounder) {
+      card.remove();
+      return;
+    }
+    var yetkiBtn = Array.from(document.querySelectorAll('button, [role="tab"], .tab, .atab')).find(function(b){
+      return /Yetki\s*&\s*Log/i.test(b.textContent || '') && (b.classList.contains('active') || b.classList.contains('on') || b.getAttribute('aria-selected') === 'true');
+    });
+    var admArea = document.getElementById('admPanel') || document.getElementById('adminPanel') || document.querySelector('[id*="adm"]');
+    var targetPane = null;
+    if (admArea && yetkiBtn) {
+      targetPane = Array.from(admArea.querySelectorAll('div, section')).find(function(p){
+        return p.offsetParent !== null && /Yönetici Ekle|Alt Yönetici|Denetim|Gizli Giriş/i.test(p.textContent || '') && !p.contains(admArea);
+      });
+    }
+    if (!yetkiBtn || !targetPane) {
+      card.style.setProperty('display', 'none', 'important');
+      return;
+    }
+    targetPane.classList.add('krd-yetki-active');
+    if (card.parentElement !== targetPane) targetPane.appendChild(card);
+    card.style.setProperty('display', 'block', 'important');
+  }
+  setInterval(syncInfraBox, 300);
+  document.addEventListener('click', function(){ setTimeout(syncInfraBox, 60); });
 })();
 </script>
 </body></html>
