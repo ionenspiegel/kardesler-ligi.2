@@ -288,6 +288,25 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
+    if (M === 'GET' && P === '/api/krd-stadium-state') {
+      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
+      let st = {};
+      try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
+      return send(res, 200, { ok: 1, state: st });
+    }
+    if (M === 'POST' && P === '/api/admin/krd-stadium-state') {
+      const b = await body(req);
+      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
+      let st = {};
+      try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
+      if (b && b.mid != null && b.data && typeof b.data === 'object') {
+        st[String(b.mid)] = Object.assign({}, st[String(b.mid)] || {}, b.data);
+        const raw = JSON.stringify(st);
+        await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, ['krd_stadium_state', raw]);
+        if (typeof notifyClients === 'function') notifyClients();
+      }
+      return send(res, 200, { ok: 1, state: st });
+    }
   if (M === 'GET' && P === '/api/music-list') {
     const dir = path.join(__dirname, 'public', 'music');
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /.(mp3|ogg|wav|m4a)$/i.test(f)).map(f => ({ name: f.replace(/.[^.]+$/, ''), url: '/music/' + encodeURIComponent(f) })) : [];

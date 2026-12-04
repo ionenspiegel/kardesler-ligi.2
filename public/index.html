@@ -4576,10 +4576,13 @@ events.onmessage = async () => {
 
   let activeMatchId = null;
   let sfxEnabled = localStorage.getItem('krd_stadium_sfx') !== '0';
+  let audioUnlocked = false;
+  let sharedCtx = null;
   let syncTimer = null;
   let tickTimer = null;
-  let liveStateMap = {}; // { [mid]: { running, baseSec, startedAt, halfLabel } }
+  let liveStateMap = {};
   let lastKnownScore = {};
+  let lastWhistlePlayed = {};
 
   function stEsc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
@@ -4587,60 +4590,107 @@ events.onmessage = async () => {
     }[c]));
   }
 
-  // SADECE #/yonetici sayfasindayken duzenleme yetkisi ver (ana menude salt-okunur)
   function isAdminRouteOnly() {
     return location.hash.startsWith('#/yonetici') && !!(typeof ME !== 'undefined' && ME && ME.admin);
   }
 
+  function getAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!sharedCtx) sharedCtx = new Ctx();
+    if (sharedCtx.state === 'suspended') {
+      sharedCtx.resume().catch(() => {});
+    }
+    if (sharedCtx.state === 'running') audioUnlocked = true;
+    return sharedCtx;
+  }
+
+  // Tarayici ses kilidini ilk dokunusta ac
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
+    window.addEventListener(ev, () => {
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === 'running' && !audioUnlocked) {
+        audioUnlocked = true;
+        if (activeMatchId) renderOverlay();
+      }
+    }, { passive: true });
+  });
+
+  // Yuksek sesli gercekci hakem dudugu (trill efekti) ve gol kornasi
   function playStadiumTone(type) {
     if (!sfxEnabled) return;
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const now = ctx.currentTime;
-      if (type === 'horn') {
-        [146.83, 185.0, 220.0].forEach(freq => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.95);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 1.2);
-        });
-      } else if (type === 'whistle') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(2850, now);
-        osc.frequency.setValueAtTime(3100, now + 0.12);
-        osc.frequency.setValueAtTime(2800, now + 0.25);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.6);
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => triggerToneNodes(ctx, type)).catch(() => {});
+      } else {
+        triggerToneNodes(ctx, type);
       }
     } catch (_) {}
   }
 
+  function triggerToneNodes(ctx, type) {
+    const now = ctx.currentTime;
+    if (type === 'horn') {
+      [146.83, 185.0, 220.0, 293.66].forEach(freq => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.linearRampToValueAtTime(freq * 1.025, now + 1.1);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+        gain.gain.setValueAtTime(0.16, now + 0.95);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.4);
+      });
+    } else if (type === 'whistle') {
+      // Cift frekansli hakem dudugu + bezelye titresimi (LFO)
+      [2780, 2960].forEach(baseFreq => {
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const gain = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.linearRampToValueAtTime(baseFreq + 140, now + 0.12);
+        osc.frequency.setValueAtTime(baseFreq + 60, now + 0.55);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(34, now);
+        lfoGain.gain.setValueAtTime(65, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.03);
+        gain.gain.setValueAtTime(0.26, now + 0.52);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.75);
+        lfo.stop(now + 0.75);
+      });
+    }
+  }
+
   function getClockState(mid) {
-    return liveStateMap[String(mid)] || { running: false, baseSec: 0, startedAt: 0, halfLabel: '1. YARI' };
+    return liveStateMap[String(mid)] || { running: false, baseSec: 0, startedAt: 0, halfLabel: '1. YARI', whistleAt: 0 };
   }
 
   function computeElapsedSec(mid) {
     const st = getClockState(mid);
-    if (!st.running || !st.startedAt) return Math.max(0, Math.floor(st.baseSec || 0));
+    if (!st.running || !st.startedAt) return Math.max(0, Math.floor(Number(st.baseSec) || 0));
     const diff = Math.max(0, Math.floor((Date.now() - Number(st.startedAt)) / 1000));
-    return Math.max(0, Math.floor(st.baseSec || 0) + diff);
+    return Math.max(0, Math.floor(Number(st.baseSec) || 0) + diff);
   }
 
   function formatClock(sec) {
@@ -4649,15 +4699,16 @@ events.onmessage = async () => {
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
 
-  // Sunucudan canli skor ve canli kronometre durumunu cek
   async function pullLiveSync() {
     if (!activeMatchId) return;
+    const key = String(activeMatchId);
     try {
-      const [lg, ex] = await Promise.all([
-        fetch('/api/league', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
-        fetch('/api/krd-extras', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+      const [lg, stRes] = await Promise.all([
+        fetch('/api/league?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch('/api/krd-stadium-state?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
       let changed = false;
+
       if (lg && Array.isArray(lg.matches)) {
         if (typeof S !== 'undefined' && S) {
           S.matches = lg.matches;
@@ -4666,7 +4717,6 @@ events.onmessage = async () => {
         }
         const curM = lg.matches.find(x => Number(x.id) === Number(activeMatchId));
         if (curM) {
-          const key = String(curM.id);
           const prev = lastKnownScore[key];
           const sig = curM.hs + ':' + curM.aws + ':' + curM.played;
           if (prev && prev !== sig) {
@@ -4677,13 +4727,33 @@ events.onmessage = async () => {
           lastKnownScore[key] = sig;
         }
       }
-      if (ex && ex.krd_stadium_clocks && typeof ex.krd_stadium_clocks === 'object') {
-        const nextMap = ex.krd_stadium_clocks;
-        if (JSON.stringify(nextMap[String(activeMatchId)]) !== JSON.stringify(liveStateMap[String(activeMatchId)])) {
-          liveStateMap = nextMap;
+
+      if (stRes && stRes.state && typeof stRes.state === 'object') {
+        const remote = stRes.state[key] || { running: false, baseSec: 0, startedAt: 0, halfLabel: '1. YARI', whistleAt: 0 };
+        const local = liveStateMap[key] || {};
+
+        // Yonetici uzaktan duduge bastiysa izleyicide aninda duduk cal
+        const wAt = Number(remote.whistleAt || 0);
+        if (wAt > 0) {
+          if (!lastWhistlePlayed[key]) {
+            lastWhistlePlayed[key] = wAt;
+          } else if (wAt > lastWhistlePlayed[key]) {
+            lastWhistlePlayed[key] = wAt;
+            playStadiumTone('whistle');
+          }
+        }
+
+        if (
+          Boolean(remote.running) !== Boolean(local.running) ||
+          Number(remote.baseSec || 0) !== Number(local.baseSec || 0) ||
+          Number(remote.startedAt || 0) !== Number(local.startedAt || 0) ||
+          String(remote.halfLabel || '') !== String(local.halfLabel || '')
+        ) {
+          liveStateMap[key] = remote;
           changed = true;
         }
       }
+
       if (changed) {
         renderOverlay();
         if (typeof render === 'function' && !window.__krdIsTyping) render();
@@ -4691,17 +4761,17 @@ events.onmessage = async () => {
     } catch (_) {}
   }
 
-  // Yonetici kronometre veya devre degistirdiginde sunucuya yaz (herkeste canli akar)
-  async function pushClockState(mid, nextClock) {
+  async function pushStadiumState(mid, patch) {
     if (!isAdminRouteOnly()) return;
-    liveStateMap[String(mid)] = nextClock;
+    const key = String(mid);
+    const next = Object.assign({}, getClockState(mid), patch);
+    liveStateMap[key] = next;
+    if (patch.whistleAt) lastWhistlePlayed[key] = Number(patch.whistleAt);
     renderOverlay();
     try {
-      const curEx = await fetch('/api/krd-extras', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-      const clocks = Object.assign({}, curEx.krd_stadium_clocks || {}, { [String(mid)]: nextClock });
-      await api('POST', '/api/krd-extras', { krd_stadium_clocks: clocks });
+      await api('POST', '/api/admin/krd-stadium-state', { mid: Number(mid), data: next });
     } catch (e) {
-      toast(e.message || 'Canlı süre senkronize edilemedi', 1);
+      toast(e.message || 'Canlı süre kaydedilemedi', 1);
     }
   }
 
@@ -4711,12 +4781,12 @@ events.onmessage = async () => {
         if (!activeMatchId) return;
         const el = document.getElementById('krdStadiumClockText');
         if (el) el.textContent = formatClock(computeElapsedSec(activeMatchId));
-      }, 500);
+      }, 250);
     }
     if (!syncTimer) {
       syncTimer = setInterval(() => {
         if (activeMatchId) pullLiveSync();
-      }, 2000);
+      }, 1500);
     }
   }
 
@@ -4791,14 +4861,15 @@ events.onmessage = async () => {
     if (!info) return;
     try {
       await api('PUT', '/api/admin/matches/' + info.m.id, { played: 1 });
-      const cur = getClockState(info.m.id);
-      await pushClockState(info.m.id, {
+      const now = Date.now();
+      playStadiumTone('whistle');
+      await pushStadiumState(info.m.id, {
         running: false,
         baseSec: computeElapsedSec(info.m.id),
         startedAt: 0,
-        halfLabel: 'MS'
+        halfLabel: 'MS',
+        whistleAt: now
       });
-      playStadiumTone('whistle');
       await load();
       render();
       renderOverlay();
@@ -4812,19 +4883,21 @@ events.onmessage = async () => {
     if (!isAdminRouteOnly() || !activeMatchId) return;
     const cur = getClockState(activeMatchId);
     if (cur.running) {
-      await pushClockState(activeMatchId, {
+      await pushStadiumState(activeMatchId, {
         running: false,
         baseSec: computeElapsedSec(activeMatchId),
         startedAt: 0,
         halfLabel: cur.halfLabel || '1. YARI'
       });
     } else {
+      const now = Date.now();
       playStadiumTone('whistle');
-      await pushClockState(activeMatchId, {
+      await pushStadiumState(activeMatchId, {
         running: true,
-        baseSec: cur.baseSec || 0,
-        startedAt: Date.now(),
-        halfLabel: cur.halfLabel === 'MS' ? '1. YARI' : (cur.halfLabel || '1. YARI')
+        baseSec: Number(cur.baseSec) || 0,
+        startedAt: now,
+        halfLabel: cur.halfLabel === 'MS' ? '1. YARI' : (cur.halfLabel || '1. YARI'),
+        whistleAt: now
       });
     }
   }
@@ -4858,7 +4931,7 @@ events.onmessage = async () => {
       <div class="krd-st-top">
         <span class="krd-st-badge">🏟️ STADYUM SKORBORDU · HAFTA ${m.week} ${adm ? '· YÖNETİM MODU' : '· CANLI YAYIN'}</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="krd-st-btn" id="krdStSfxBtn">${sfxEnabled ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı'}</button>
+          <button type="button" class="krd-st-btn" id="krdStSfxBtn" style="${!audioUnlocked && sfxEnabled ? 'border-color:#fbbf24;color:#fbbf24;' : ''}">${sfxEnabled ? (audioUnlocked ? '🔊 Ses: Açık' : '🔔 Sesi Etkinleştir') : '🔇 Ses: Kapalı'}</button>
           <button type="button" class="krd-st-btn" id="krdStFullBtn">⛶ Tam Ekran</button>
           <button type="button" class="krd-st-btn" id="krdStCloseBtn">✕ Kapat</button>
         </div>
@@ -4872,7 +4945,7 @@ events.onmessage = async () => {
           }
           <span class="krd-st-time" id="krdStadiumClockText">${formatClock(elapsed)}</span>
           <span style="font-size:12px;font-weight:800;color:${m.played ? '#fbbf24' : (clk.running ? '#34d399' : '#38bdf8')};">
-            ${m.played ? 'MAÇ SONUCU' : (clk.running ? '● CANLI AKIYOR' : 'CANLI SKORBORD')}
+            ${m.played ? 'MAÇ SONUCU' : (clk.running ? '● CANLI AKIYOR' : 'BEKLEMEDE')}
           </span>
         </div>
 
@@ -4898,7 +4971,7 @@ events.onmessage = async () => {
         <div class="krd-st-controls">
           <button type="button" class="krd-st-btn" id="krdStTimerToggle">${clk.running ? '⏸ Süreyi Durdur' : '▶ Süreyi Başlat'}</button>
           <button type="button" class="krd-st-btn" id="krdStTimerReset">↺ 00:00</button>
-          <button type="button" class="krd-st-btn" id="krdStWhistle">📣 Düdük Çal</button>
+          <button type="button" class="krd-st-btn" id="krdStWhistle">📣 Düdük Çal (Herkese)</button>
         </div>
 
         <div class="krd-st-controls" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.2);">
@@ -4909,7 +4982,7 @@ events.onmessage = async () => {
           <button type="button" class="krd-st-btn goal-a" id="krdStGoalA">⚽ +1 ${stEsc(a.name)}</button>
         </div>` : `
         <div style="margin-top:18px;font-size:12.5px;color:#94a3b8;font-weight:700;">
-          📡 Skor ve maç süresi yönetici panelinden canlı olarak güncellenmektedir.
+          📡 Süre, skor ve hakem düdüğü yönetici ekranından canlı yayınlanmaktadır.
         </div>`}
       </div>
 
@@ -4926,8 +4999,18 @@ events.onmessage = async () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     };
     ov.querySelector('#krdStSfxBtn').onclick = () => {
+      getAudioCtx();
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        sfxEnabled = true;
+        localStorage.setItem('krd_stadium_sfx', '1');
+        playStadiumTone('whistle');
+        renderOverlay();
+        return;
+      }
       sfxEnabled = !sfxEnabled;
       localStorage.setItem('krd_stadium_sfx', sfxEnabled ? '1' : '0');
+      if (sfxEnabled) playStadiumTone('whistle');
       renderOverlay();
     };
     ov.querySelector('#krdStFullBtn').onclick = () => {
@@ -4938,13 +5021,17 @@ events.onmessage = async () => {
     if (adm) {
       ov.querySelector('#krdStHalfBtn').onclick = () => {
         const nextH = clk.halfLabel === '1. YARI' ? '2. YARI' : clk.halfLabel === '2. YARI' ? 'UZATMA' : '1. YARI';
-        pushClockState(m.id, Object.assign({}, clk, { halfLabel: nextH }));
+        pushStadiumState(m.id, { halfLabel: nextH });
       };
       ov.querySelector('#krdStTimerToggle').onclick = toggleTimer;
       ov.querySelector('#krdStTimerReset').onclick = () => {
-        pushClockState(m.id, { running: false, baseSec: 0, startedAt: 0, halfLabel: '1. YARI' });
+        pushStadiumState(m.id, { running: false, baseSec: 0, startedAt: 0, halfLabel: '1. YARI' });
       };
-      ov.querySelector('#krdStWhistle').onclick = () => playStadiumTone('whistle');
+      ov.querySelector('#krdStWhistle').onclick = () => {
+        const now = Date.now();
+        playStadiumTone('whistle');
+        pushStadiumState(m.id, { whistleAt: now });
+      };
       ov.querySelector('#krdStGoalH').onclick = () => updateStadiumScore('hs', 1);
       ov.querySelector('#krdStMinusH').onclick = () => updateStadiumScore('hs', -1);
       ov.querySelector('#krdStGoalA').onclick = () => updateStadiumScore('aws', 1);
@@ -4954,6 +5041,7 @@ events.onmessage = async () => {
   }
 
   window.openStadiumScoreboard = function (mid) {
+    getAudioCtx();
     activeMatchId = Number(mid);
     const info = getMatchAndTeams(activeMatchId);
     if (info) {
