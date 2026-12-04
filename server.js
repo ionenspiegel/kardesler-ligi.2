@@ -116,7 +116,7 @@ async function getAdminSessionInfo(req) {
   }
   const extra = await getSettingJson('extra_admins', []);
   const found = (Array.isArray(extra) ? extra : []).find(x => String(x.username || '').toLowerCase() === uname.toLowerCase());
-  if (!found) return null; // Kaldirilmis yonetici aninda duser
+  if (!found) return null;
   const perms = Array.isArray(found.perms) ? found.perms : DEFAULT_SUB_PERMS.slice();
   return { admin: true, username: found.username, isPrimary: false, perms };
 }
@@ -135,6 +135,7 @@ const okId = id => Number.isInteger(id) && id > 0 && id <= MAXID;
 const clean = s => String(s ?? '').replace(/\u0000/g, '').trim();
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const settings = async () => Object.fromEntries((await q(`SELECT k,v FROM ${SETTINGS}`)).map(r => [r.k, r.v]));
+
 async function standings() {
   const s = await settings(), W = +s.win, D = +s.draw, L = +s.loss, T = {};
   for (const t of await q(`SELECT * FROM ${TEAMS}`)) T[t.id] = { id: t.id, name: t.name, short: t.short, color: t.color, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
@@ -151,6 +152,7 @@ async function standings() {
   }
   return Object.values(T).map(t => ({ ...t, gd: t.gf - t.ga })).sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.name.localeCompare(b.name, 'tr'));
 }
+
 const league = async () => ({
   settings: await settings(),
   teams: await q(`SELECT * FROM ${TEAMS} ORDER BY name`),
@@ -159,12 +161,14 @@ const league = async () => ({
   goals: await q(`SELECT * FROM ${GOALS} ORDER BY id`),
   archives: await q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
 });
+
 async function insertMatches(t, rows) {
   for (let i = 0; i < rows.length; i += 500) {
     const ch = rows.slice(i, i + 500);
     await t.run(`INSERT INTO ${MATCHES}(week,home_id,away_id) VALUES ${ch.map((_, j) => `($${j * 3 + 1},$${j * 3 + 2},$${j * 3 + 3})`).join(',')}`, ...ch.flat());
   }
 }
+
 async function fixture(double) {
   const ids = (await q(`SELECT id FROM ${TEAMS} ORDER BY id`)).map(t => t.id); if (ids.length < 2) throw E(400, 'En az 2 takım gerekli');
   if (await one(`SELECT 1 x FROM ${MATCHES} WHERE played=1`)) throw E(409, 'Oynanmış maç var; önce yeni sezon başlat veya maçları sil');
@@ -176,11 +180,13 @@ async function fixture(double) {
   await tx(async t => { await t.run(`DELETE FROM ${MATCHES}`); await insertMatches(t, rows); });
   return rounds.length * (double ? 2 : 1);
 }
+
 const teamData = b => {
   const name = clean(b.name); if (!name || name.length > 40) throw E(400, 'Takım adı 1-40 karakter olmalı');
   const color = /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#22c55e', short = clean(b.short).slice(0, 4).toUpperCase() || null;
   return [name, short, color];
 };
+
 async function matchData(b, old = {}) {
   const m = { week: old.week ?? 1, home_id: old.home_id, away_id: old.away_id, hs: old.hs ?? 0, aws: old.aws ?? 0, played: old.played ?? 0, note: old.note ?? '', ...b };
   m.week = int(m.week, 1, 200, 'Hafta'); m.hs = int(m.hs, 0, 99, 'Skor'); m.aws = int(m.aws, 0, 99, 'Skor'); m.played = m.played ? 1 : 0;
@@ -288,74 +294,94 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
-    if (M === 'POST' && P === '/api/krd-client-error') {
-      const b = await body(req);
-      const msg = String((b && b.message) || '').slice(0, 260);
-      const src = String((b && b.source) || '').slice(0, 140);
-      if (msg && typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) {
-        krdAuditTrail.unshift({
-          t: new Date().toISOString(),
-          user: 'istemci',
-          desc: '⚠️ Arayüz/Buton Hatası: ' + msg + (src ? ' [' + src + ']' : '')
-        });
-        if (krdAuditTrail.length > 80) krdAuditTrail.length = 80;
-      }
-      return send(res, 200, { ok: 1 });
-    }
-    if (M === 'GET' && P === '/api/admin/krd-infra-health') {
-      const t0 = Date.now();
-      let dbOk = false, dbErr = '', dbMs = 0, tableCounts = {};
-      try {
-        await pool.query('SELECT 1');
-        dbMs = Date.now() - t0;
-        dbOk = true;
-        const cRes = await pool.query(`SELECT
-          (SELECT COUNT(*)::int FROM ${TEAMS}) AS teams,
-          (SELECT COUNT(*)::int FROM ${MATCHES}) AS matches,
-          (SELECT COUNT(*)::int FROM ${GOALS}) AS goals,
-          (SELECT COUNT(*)::int FROM ${ARCHIVES}) AS archives`);
-        tableCounts = cRes.rows[0] || {};
-      } catch (e) {
-        dbErr = e.message || 'Veritabanı bağlantı hatası';
-      }
-      const mem = process.memoryUsage();
-      return send(res, 200, {
-        ok: 1,
-        serverTime: new Date().toISOString(),
-        uptimeSec: Math.floor(process.uptime()),
-        nodeVersion: process.version,
-        rssMb: +(mem.rss / 1048576).toFixed(1),
-        heapMb: +(mem.heapUsed / 1048576).toFixed(1),
-        db: { ok: dbOk, latencyMs: dbMs, error: dbErr, counts: tableCounts },
-        recentLogs: (typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) ? krdAuditTrail.slice(0, 25) : []
+
+  if (M === 'POST' && P === '/api/krd-client-error') {
+    const b = await body(req);
+    const msg = String((b && b.message) || '').slice(0, 260);
+    const src = String((b && b.source) || '').slice(0, 140);
+    if (msg && typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) {
+      krdAuditTrail.unshift({
+        t: new Date().toISOString(),
+        user: 'istemci',
+        desc: '⚠️ Arayüz/Buton Hatası: ' + msg + (src ? ' [' + src + ']' : '')
       });
+      if (krdAuditTrail.length > 80) krdAuditTrail.length = 80;
     }
-    if (M === 'GET' && P === '/api/krd-stadium-state') {
-      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
-      let st = {};
-      try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
-      return send(res, 200, { ok: 1, state: st });
+    return send(res, 200, { ok: 1 });
+  }
+
+  // SADECE ANA KURUCUYA OZEL ALTYAPI & SUNUCU SAGLIK MONITORU
+  if (M === 'GET' && P === '/api/admin/krd-infra-health') { const _s = await getAdminSessionInfo(req); if (!_s || !_s.isPrimary) throw E(403, 'Sadece ana kurucu gorebilir');
+    const sess = await getAdminSessionInfo(req);
+    if (!sess || !sess.isPrimary) throw E(403, 'Bu panel yalnızca ana kurucu yöneticiye (Yusuf) özeldir.');
+    const t0 = Date.now();
+    let dbOk = false, dbErr = '', dbMs = 0, tableCounts = {};
+    try {
+      await pool.query('SELECT 1');
+      dbMs = Date.now() - t0;
+      dbOk = true;
+      const cRes = await pool.query(`SELECT
+        (SELECT COUNT(*)::int FROM ${TEAMS}) AS teams,
+        (SELECT COUNT(*)::int FROM ${MATCHES}) AS matches,
+        (SELECT COUNT(*)::int FROM ${GOALS}) AS goals,
+        (SELECT COUNT(*)::int FROM ${ARCHIVES}) AS archives`);
+      tableCounts = cRes.rows[0] || {};
+    } catch (e) {
+      dbErr = e.message || 'Veritabanı bağlantı hatası';
     }
-    if (M === 'POST' && P === '/api/admin/krd-stadium-state') {
-      const b = await body(req);
-      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
-      let st = {};
-      try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
-      if (b && b.mid != null && b.data && typeof b.data === 'object') {
-        st[String(b.mid)] = Object.assign({}, st[String(b.mid)] || {}, b.data);
-        const raw = JSON.stringify(st);
-        await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, ['krd_stadium_state', raw]);
-        if (typeof notifyClients === 'function') notifyClients();
-      }
-      return send(res, 200, { ok: 1, state: st });
+    const mem = process.memoryUsage();
+    return send(res, 200, {
+      ok: 1,
+      serverTime: new Date().toISOString(),
+      uptimeSec: Math.floor(process.uptime()),
+      nodeVersion: process.version,
+      rssMb: +(mem.rss / 1048576).toFixed(1),
+      heapMb: +(mem.heapUsed / 1048576).toFixed(1),
+      db: { ok: dbOk, latencyMs: dbMs, error: dbErr, counts: tableCounts },
+      recentLogs: (typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) ? krdAuditTrail.slice(0, 25) : []
+    });
+  }
+
+  if (M === 'GET' && P === '/api/krd-stadium-state') {
+    const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
+    let st = {};
+    try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
+    return send(res, 200, { ok: 1, state: st });
+  }
+
+  if (M === 'POST' && P === '/api/admin/krd-stadium-state') {
+    const b = await body(req);
+    const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
+    let st = {};
+    try { st = r.rows[0] ? JSON.parse(r.rows[0].v || '{}') : {}; } catch (_) {}
+    if (b && b.mid != null && b.data && typeof b.data === 'object') {
+      st[String(b.mid)] = Object.assign({}, st[String(b.mid)] || {}, b.data);
+      const raw = JSON.stringify(st);
+      await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, ['krd_stadium_state', raw]);
+      if (typeof notifyClients === 'function') notifyClients();
     }
+    return send(res, 200, { ok: 1, state: st });
+  }
+
   if (M === 'GET' && P === '/api/music-list') {
     const dir = path.join(__dirname, 'public', 'music');
-    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /.(mp3|ogg|wav|m4a)$/i.test(f)).map(f => ({ name: f.replace(/.[^.]+$/, ''), url: '/music/' + encodeURIComponent(f) })) : [];
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(mp3|ogg|wav|m4a)$/i.test(f)).map(f => ({ name: f.replace(/\.[^.]+$/, ''), url: '/music/' + encodeURIComponent(f) })) : [];
     return send(res, 200, { tracks: files });
   }
-  if (M === 'GET' && P === '/api/me') { const info = await getAdminSessionInfo(req); return send(res, 200, { admin: !!info, username: info ? info.username : '', isPrimary: info ? info.isPrimary : false, perms: info ? info.perms : [], needsSetup: await needsSetup() }); }
+
+  if (M === 'GET' && P === '/api/me') {
+    const info = await getAdminSessionInfo(req);
+    return send(res, 200, {
+      admin: !!info,
+      username: info ? info.username : '',
+      isPrimary: info ? info.isPrimary : false,
+      perms: info ? info.perms : [],
+      needsSetup: await needsSetup()
+    });
+  }
+
   if (M !== 'GET' && req.headers['x-kl'] !== '1') throw E(403, 'Geçersiz istek');
+
   if (M === 'POST' && P === '/api/admin/setup') {
     const b = await body(req); if (!(await needsSetup()) || !setupCode) throw E(409, 'Yönetici zaten oluşturulmuş');
     if (limited(ip)) throw E(429, 'Çok fazla deneme'); if (!eq(String(b.code || '').trim(), setupCode)) { fail(ip); throw E(403, 'Kurulum kodu yanlış'); }
@@ -363,6 +389,7 @@ async function api(req, res, u) {
     const salt = crypto.randomBytes(16).toString('hex'); await run(`INSERT INTO ${ADMIN}(id,username,salt,hash) VALUES(1,$1,$2,$3)`, 'yusuf', salt, hashPw(b.password, salt)); setupCode = null;
     return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken(), 43200) });
   }
+
   if (req.method === 'POST' && u.pathname === '/api/admin/login') {
     const b = await body(req); if (limited(ip)) throw E(429, 'Çok fazla deneme; 15 dk sonra tekrar dene');
     const inUser = String(b.username || '').trim().toLowerCase();
@@ -385,12 +412,16 @@ async function api(req, res, u) {
     }
     fails.delete(ip);
     if (typeof recordAuditLog === 'function') await recordAuditLog(matchedUser, '🟢 Yönetici Girişi Yaptı', req);
-    const isPrimLogin = a && String(matchedUser).toLowerCase() === String(a.username || '').toLowerCase(); return send(res, 200, { ok: 1, username: matchedUser, isPrimary: !!isPrimLogin }, { 'Set-Cookie': cookie(mkToken(matchedUser), 43200) });
+    const isPrimLogin = a && String(matchedUser).toLowerCase() === String(a.username || '').toLowerCase();
+    return send(res, 200, { ok: 1, username: matchedUser, isPrimary: !!isPrimLogin }, { 'Set-Cookie': cookie(mkToken(matchedUser), 43200) });
   }
+
   if (M === 'POST' && P === '/api/admin/logout') {
-    const outUser = getAdminUser(req) || 'Yönetici'; if (typeof recordAuditLog === 'function') await recordAuditLog(outUser, '🔴 Oturumu Kapattı (Çıkış)', req);
+    const outUser = getAdminUser(req) || 'Yönetici';
+    if (typeof recordAuditLog === 'function') await recordAuditLog(outUser, '🔴 Oturumu Kapattı (Çıkış)', req);
     return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie('', 0) });
   }
+
   // === KRD_HARD_AUTH_GUARD ===
   if ((M !== 'GET' && P === '/api/krd-extras') || P.startsWith('/api/admin/')) {
     const sess = await getAdminSessionInfo(req);
@@ -398,7 +429,7 @@ async function api(req, res, u) {
     if (!sess.isPrimary) {
       const pSet = new Set(sess.perms || []);
       const needPerm = (
-        P.startsWith('/api/admin/users') || P === '/api/admin/slug' || P === '/api/admin/email-notify' ? 'yetki' :
+        P.startsWith('/api/admin/users') || P === '/api/admin/slug' || P === '/api/admin/email-notify' || P === '/api/admin/push-notify' || P === '/api/admin/test-notify' || P === '/api/admin/krd-infra-health' || P === '/api/admin/krd-audit' ? 'yetki' :
         P === '/api/admin/announce' ? 'bildirim' :
         P === '/api/admin/settings' ? 's' :
         P === '/api/krd-extras' || P === '/api/admin/krd-pro5-save' || P === '/api/admin/extras' ? 'kupa' :
@@ -433,6 +464,7 @@ async function api(req, res, u) {
       recordAuditLog(actor, desc, req).catch(() => {});
     }
   }
+
   if (M === 'POST' && P === '/api/krd-extras') {
     const b = await body(req);
     await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
@@ -441,16 +473,19 @@ async function api(req, res, u) {
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1 });
   }
+
   if (M === 'GET' && P === '/api/admin/krd-reports') {
     const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
     let reports = [];
     try { if (r.rows && r.rows[0] && r.rows[0].v) reports = JSON.parse(r.rows[0].v); } catch {}
     return send(res, 200, { ok: 1, reports });
   }
+
   if (M === 'POST' && P === '/api/admin/krd-reports-clear') {
     await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
     return send(res, 200, { ok: 1 });
   }
+
   if (M === 'POST' && P === '/api/admin/krd-pro5-save') {
     const b = await body(req);
     await tx(async t => {
@@ -467,7 +502,13 @@ async function api(req, res, u) {
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1 });
   }
-  if (M === 'GET' && P === '/api/admin/krd-audit') return send(res, 200, { ok: 1, logs: krdAuditTrail });
+
+  if (M === 'GET' && P === '/api/admin/krd-audit') {
+    const sess = await getAdminSessionInfo(req);
+    if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu logları görebilir');
+    return send(res, 200, { ok: 1, logs: krdAuditTrail });
+  }
+
   if (M === 'POST' && P === '/api/admin/krd-archive-season') {
     const b = await body(req);
     const seasonTitle = String(b.seasonTitle || 'Sezon 2027').trim(), championName = String(b.championName || '').trim(), summaryNote = String(b.summaryNote || '').trim();
@@ -488,14 +529,13 @@ async function api(req, res, u) {
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1, archive });
   }
+
   if (M === 'POST' && P === '/api/admin/krd-clear-predictions') {
     await tx(async t => { await t.run(`DELETE FROM ${SETTINGS} WHERE k=$1`, 'krd_predictions'); });
     pushAudit('Tahminler Sıfırlandı', 'Tüm skor tahminleri silindi.');
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1 });
   }
-
-  
 
   if (M === 'POST' && P === '/api/admin/krd-cl-archive') {
     const b = await body(req);
@@ -547,7 +587,6 @@ async function api(req, res, u) {
     return send(res, 200, { ok: 1, live: list });
   }
 
-  
   if (!P.startsWith('/api/admin/')) throw E(404, 'Bulunamadı');
   if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
   const seg = P.split('/'), id = +seg[4], kind = seg[3];
@@ -555,6 +594,8 @@ async function api(req, res, u) {
   const b = M === 'DELETE' ? {} : await body(req);
   if (M === 'POST' && kind === 'restore') { await restoreBackup(b); return send(res, 200, { ok: 1 }); }
   if (kind === 'password') {
+    const sess = await getAdminSessionInfo(req);
+    if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu şifresini buradan değiştirebilir');
     const a = await one(`SELECT * FROM ${ADMIN} WHERE id=1`); if (!eq(hashPw(String(b.current || ''), a.salt), a.hash)) throw E(403, 'Mevcut şifre yanlış'); if (!pwOk(b.next)) throw E(400, 'Yeni şifre en az 8 karakter olmalı');
     const salt = crypto.randomBytes(16).toString('hex'); await run(`UPDATE ${ADMIN} SET salt=$1,hash=$2 WHERE id=1`, salt, hashPw(b.next, salt)); return send(res, 200, { ok: 1 });
   }
@@ -732,7 +773,6 @@ async function sendPushAll(payload) {
   }
 }
 
-
 async function checkMatchDrama(prevLeaderId, m) {
   try {
     if (!m || !m.played) return;
@@ -768,8 +808,7 @@ async function checkMatchDrama(prevLeaderId, m) {
   }
 }
 
-
-const chatOnline = new Map(); // clientId -> { name, lastSeen }
+const chatOnline = new Map();
 function getActiveChatUsers() {
   const now = Date.now();
   const names = [];
@@ -783,7 +822,6 @@ function getActiveChatUsers() {
   return [...new Set(names)];
 }
 
-
 async function getSettingJson(key, fallback) {
   const row = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, key);
   if (!row || !row.v) return fallback;
@@ -795,6 +833,7 @@ async function setSettingJson(key, val) {
     await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, key, JSON.stringify(val));
   });
 }
+
 async function sendAdminAuditEmail(user, action, ip, forceTest = false) {
   try {
     const cfg = await getSettingJson('admin_email_notify', null);
@@ -815,7 +854,6 @@ async function sendAdminAuditEmail(user, action, ip, forceTest = false) {
       <p><b>Zaman:</b> ${timeStr}</p>
     </div>`;
 
-    // 1. Yol: RESEND_API_KEY tanimliysa Resend API ile gonder
     if (process.env.RESEND_API_KEY) {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -830,15 +868,14 @@ async function sendAdminAuditEmail(user, action, ip, forceTest = false) {
       return { ok: r.ok, provider: 'resend' };
     }
 
-    // 2. Yol: SMTP_USER ve SMTP_PASS (Gmail Uygulama Sifresi) tanimliysa dogrudan TLS SMTP ile gonder
     const smtpUser = String(process.env.SMTP_USER || '').trim();
-    const smtpPass = String(process.env.SMTP_PASS || '').replace(/s+/g, '');
+    const smtpPass = String(process.env.SMTP_PASS || '').replace(/\s+/g, '');
     if (smtpUser && smtpPass) {
       const tls = require('tls');
       const host = process.env.SMTP_HOST || 'smtp.gmail.com';
       const port = Number(process.env.SMTP_PORT || 465);
       await new Promise((resolve, reject) => {
-        const sock = tls.connect(port, host, { }, () => {});
+        const sock = tls.connect(port, host, {}, () => {});
         let step = 0;
         const b64 = s => Buffer.from(s, 'utf8').toString('base64');
         const rawMsg = [
@@ -882,7 +919,6 @@ async function sendAdminAuditPush(user, action) {
     const cfg = await getSettingJson('admin_push_notify', null);
     if (!cfg || !cfg.enabled || !Array.isArray(cfg.subs) || !cfg.subs.length) return;
     const actor = String(user || '').trim();
-    // Sadece diger yoneticilerin (mirror vb.) hareketlerinde veya hatali girislerde bildirim at (kendi isleminde spam yapmasin)
     if (actor.toLowerCase() === 'yusuf' && !action.includes('Hatalı')) return;
     const payload = JSON.stringify({
       title: '🛡️ KRD Yönetici Hareketi',
@@ -930,12 +966,12 @@ function normNickTr(s) {
 }
 
 const server = http.createServer(async (req, res) => {
-  
+  // DÜZELTİLEN /api/settings BLOKU (SQL Syntax Hatası Temizlendi)
   if (req.url && req.url.split('?')[0] === '/api/settings') {
     if (req.method === 'GET') {
       let deadline = null;
       try {
-        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=if (req.url && req.url.split('?')[0] === '/api/ticker') {`, ['krd_deadline_cfg']);
+        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_deadline_cfg']);
         if (r.rows && r.rows[0] && r.rows[0].v) deadline = JSON.parse(r.rows[0].v);
       } catch {}
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -955,8 +991,8 @@ const server = http.createServer(async (req, res) => {
             deadlineIso: String(b.deadlineIso || '').slice(0, 40),
             deadlineLabel: String(b.deadlineLabel || '').slice(0, 80)
           });
-          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=if (req.url && req.url.split('?')[0] === '/api/ticker') {`, ['krd_deadline_cfg']);
-          await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES(if (req.url && req.url.split('?')[0] === '/api/ticker') {,$2)`, ['krd_deadline_cfg', val]);
+          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_deadline_cfg']);
+          await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_deadline_cfg', val]);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: true }));
         } catch (e) {
@@ -1000,17 +1036,11 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  
-
-
-  
-
-
   // === KRD_HARD_AUTH_GUARD ===
   try {
     const _rawPath = String(req.url || '').split('?')[0].replace(/\/+$/, '') || '/';
     const _rawMethod = String(req.method || 'GET').toUpperCase();
-    const _openLoginPaths = ["/api/login","/api/admin/login","/api/auth","/api/admin/auth"];
+    const _openLoginPaths = ['/api/login', '/api/admin/login', '/api/auth', '/api/admin/auth'];
     if (!_openLoginPaths.includes(_rawPath)) {
       if ((_rawPath === '/api/krd-extras' && _rawMethod !== 'GET') || _rawPath.startsWith('/api/admin/')) {
         if (!isAdmin(req)) {
@@ -1024,169 +1054,169 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ error: 'Yetkisiz erişim' }));
   }
 
-  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Referrer-Policy', 'same-origin');
-  if (req.url.startsWith('/sw.js')) res.setHeader('Service-Worker-Allowed', '/');
-  try {
-    
-async function krdDbGet(sql, ...params) {
-  if (typeof get === 'function') return await get(sql, ...params);
-  if (typeof pool !== 'undefined' && typeof pool.query === 'function') {
-    const r = await pool.query(sql, params);
-    return r && r.rows ? r.rows[0] : null;
-  }
-  if (typeof db !== 'undefined' && typeof db.get === 'function') {
-    return await db.get(sql, ...params);
-  }
-  return null;
-}
-
-const u = new URL(req.url, 'http://x');
-
-
-
-  // === KRD_EXTRAS_START ===
-  if (req.method === 'GET' && u.pathname === '/api/krd-extras') {
-    try {
-      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
-      const extras = (r.rows && r.rows[0] && r.rows[0].v) ? JSON.parse(r.rows[0].v) : {};
-      let lastBroadcast = null;
-      try {
-        const bRow = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_last_broadcast']);
-        if (bRow.rows && bRow.rows[0] && bRow.rows[0].v) lastBroadcast = JSON.parse(bRow.rows[0].v);
-      } catch {}
-      return send(res, 200, { ok: 1, extras, lastBroadcast });
-    } catch (e) {
-      return send(res, 200, { ok: 1, extras: {} });
-    }
-  }
-  if (req.method === 'POST' && u.pathname === '/api/krd-report') {
-    try {
-      const b = await body(req);
-      const sender = String(b.sender || 'Ziyaretçi').trim().slice(0, 30);
-      const msg = String(b.msg || '').trim().slice(0, 400);
-      if (!msg) return send(res, 400, { error: 'Lütfen sorununuzu yazın.' });
-      const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
-      let list = [];
-      try { if (r.rows && r.rows[0] && r.rows[0].v) list = JSON.parse(r.rows[0].v); } catch {}
-      list.unshift({
-        id: Date.now(),
-        ts: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }),
-        sender,
-        msg
-      });
-      if (list.length > 50) list.length = 50;
-      await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
-      await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_reports_v1', JSON.stringify(list)]);
-      if (typeof pushAudit === 'function') pushAudit('Sorun Bildirildi', sender + ': ' + msg.slice(0, 60));
-      return send(res, 200, { ok: 1 });
-    } catch (err) {
-      return send(res, 500, { error: 'Kayıt hatası: ' + (err.message || 'Bilinmiyor') });
-    }
-  }
-  // === KRD_EXTRAS_END ===
-  
-  
-  // === KRD_CHAMPIONS_LEAGUE_START ===
-  if (req.method === 'GET' && u.pathname === '/api/krd-cl') {
-    const row = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_champions_league');
-    let cl = { active: false, season: '1. Devler Ligi', teamIds: [], matches: [], ko: { sf1_h: '', sf1_a: '', sf2_h: '', sf2_a: '', f_h: '', f_a: '' } };
-    try { if (row && row.v) cl = Object.assign(cl, JSON.parse(row.v)); } catch {}
-    return send(res, 200, { ok: 1, cl });
-  }
-  // === KRD_CHAMPIONS_LEAGUE_END ===
-
-  // === KRD_PRO5_START ===
-  if (req.method === 'GET' && u.pathname === '/api/krd-pro5-data') {
-    const bRow = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_club_badges');
-    const cRow = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_super_cup');
-    let badges = {}, cup = {};
-    try { if (bRow && bRow.v) badges = JSON.parse(bRow.v); } catch {}
-    try { if (cRow && cRow.v) cup = JSON.parse(cRow.v); } catch {}
-    return send(res, 200, { ok: 1, badges, cup });
-  }
-  // === KRD_PRO5_END ===
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (req.method === 'POST' && u.pathname === '/api/admin/login') {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'x').split(',')[0].trim();
-    const rec = krdLoginGuard.get(ip);
-    if (rec && rec.lockUntil && Date.now() < rec.lockUntil) {
-      return send(res, 429, { error: 'Çok fazla hatalı deneme. ' + Math.ceil((rec.lockUntil - Date.now()) / 60000) + ' dk bekleyin.' });
+  res.setHeader('Referrer-Policy', 'same-origin');
+  if (req.url.startsWith('/sw.js')) res.setHeader('Service-Worker-Allowed', '/');
+
+  try {
+    async function krdDbGet(sql, ...params) {
+      if (typeof get === 'function') return await get(sql, ...params);
+      if (typeof pool !== 'undefined' && typeof pool.query === 'function') {
+        const r = await pool.query(sql, params);
+        return r && r.rows ? r.rows[0] : null;
+      }
+      if (typeof db !== 'undefined' && typeof db.get === 'function') {
+        return await db.get(sql, ...params);
+      }
+      return null;
     }
-  }
-  if (req.method === 'GET' && u.pathname === '/api/krd-mega-data') {
-    try {
-      const pRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
-      const hRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_hof_archive']);
-      let predictions = {}, archive = [];
-      try { if (pRes.rows && pRes.rows[0] && pRes.rows[0].v) predictions = JSON.parse(pRes.rows[0].v); } catch {}
-      try { if (hRes.rows && hRes.rows[0] && hRes.rows[0].v) archive = JSON.parse(hRes.rows[0].v); } catch {}
-      const mergedPreds = {};
-      for (const [rawNick, userMap] of Object.entries(predictions || {})) {
-        const key = normNickTr(rawNick);
-        if (!key) continue;
-        if (!mergedPreds[key]) mergedPreds[key] = { _display: rawNick.trim(), items: {} };
-        if (/[İÇŞĞÜÖ]/.test(rawNick)) mergedPreds[key]._display = rawNick.trim();
-        Object.assign(mergedPreds[key].items, userMap || {});
-      }
-      const cleanPredictions = {};
-      for (const obj of Object.values(mergedPreds)) {
-        cleanPredictions[obj._display] = obj.items;
-      }
-      return send(res, 200, { ok: 1, predictions: cleanPredictions, archive });
-    } catch {
-      return send(res, 200, { ok: 1, predictions: {}, archive: [] });
-    }
-  }
-  if (req.method === 'POST' && ['/api/chat','/api/krd-predict','/api/krd-report'].includes(u.pathname)) {
-    if (!krdCheckRate(krdGetIp(req), u.pathname, 12)) {
-      return send(res, 429, { error: 'Çok hızlı işlem yapıyorsunuz, lütfen biraz bekleyin.' });
-    }
-  }
-  if (req.method === 'POST' && u.pathname === '/api/krd-predict') {
-    try {
-      const b = await body(req);
-      const nick = String(b.nick || '').trim().slice(0, 24);
-    if (!nick || ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf'].includes(nick)) return send(res, 400, { error: 'Geçersiz kullanıcı adı' });
-      const matchId = Number(b.matchId);
-      const hs = Math.max(0, Math.min(99, Number(b.hs)));
-      const aws = Math.max(0, Math.min(99, Number(b.aws)));
-      if (!nick || !matchId || Number.isNaN(hs) || Number.isNaN(aws)) {
-        return send(res, 400, { error: 'Geçersiz tahmin.' });
-      }
-      const mRes = await pool.query(`SELECT played FROM ${MATCHES} WHERE id=$1`, [matchId]);
-      const mRow = mRes.rows && mRes.rows[0];
-      if (!mRow || mRow.played) {
-        return send(res, 400, { error: 'Bu maça tahmin yapılamaz.' });
-      }
-      const pRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
-      let predictions = {};
+
+    const u = new URL(req.url, 'http://x');
+
+    // === KRD_EXTRAS_START ===
+    if (req.method === 'GET' && u.pathname === '/api/krd-extras') {
       try {
-        if (pRes.rows && pRes.rows[0] && pRes.rows[0].v) predictions = JSON.parse(pRes.rows[0].v);
-      } catch {}
-      if (!predictions[nick]) predictions[nick] = {};
-      predictions[nick][String(matchId)] = { hs, aws, at: Date.now() };
-      await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
-      await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_predictions', JSON.stringify(predictions)]);
-      if (typeof notifyClients === 'function') notifyClients();
-      return send(res, 200, { ok: 1, predictions });
-    } catch (err) {
-      return send(res, 500, { error: 'Tahmin kayıt hatası: ' + (err.message || 'Bilinmiyor') });
+        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
+        const extras = (r.rows && r.rows[0] && r.rows[0].v) ? JSON.parse(r.rows[0].v) : {};
+        let lastBroadcast = null;
+        try {
+          const bRow = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_last_broadcast']);
+          if (bRow.rows && bRow.rows[0] && bRow.rows[0].v) lastBroadcast = JSON.parse(bRow.rows[0].v);
+        } catch {}
+        return send(res, 200, { ok: 1, extras, lastBroadcast });
+      } catch (e) {
+        return send(res, 200, { ok: 1, extras: {} });
+      }
     }
-  }
+    if (req.method === 'POST' && u.pathname === '/api/krd-report') {
+      try {
+        const b = await body(req);
+        const sender = String(b.sender || 'Ziyaretçi').trim().slice(0, 30);
+        const msg = String(b.msg || '').trim().slice(0, 400);
+        if (!msg) return send(res, 400, { error: 'Lütfen sorununuzu yazın.' });
+        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
+        let list = [];
+        try { if (r.rows && r.rows[0] && r.rows[0].v) list = JSON.parse(r.rows[0].v); } catch {}
+        list.unshift({
+          id: Date.now(),
+          ts: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }),
+          sender,
+          msg
+        });
+        if (list.length > 50) list.length = 50;
+        await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_reports_v1']);
+        await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_reports_v1', JSON.stringify(list)]);
+        if (typeof pushAudit === 'function') pushAudit('Sorun Bildirildi', sender + ': ' + msg.slice(0, 60));
+        return send(res, 200, { ok: 1 });
+      } catch (err) {
+        return send(res, 500, { error: 'Kayıt hatası: ' + (err.message || 'Bilinmiyor') });
+      }
+    }
+    // === KRD_EXTRAS_END ===
 
-  
+    // === KRD_CHAMPIONS_LEAGUE_START ===
+    if (req.method === 'GET' && u.pathname === '/api/krd-cl') {
+      const row = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_champions_league');
+      let cl = { active: false, season: '1. Devler Ligi', teamIds: [], matches: [], ko: { sf1_h: '', sf1_a: '', sf2_h: '', sf2_a: '', f_h: '', f_a: '' } };
+      try { if (row && row.v) cl = Object.assign(cl, JSON.parse(row.v)); } catch {}
+      return send(res, 200, { ok: 1, cl });
+    }
+    // === KRD_CHAMPIONS_LEAGUE_END ===
 
-  if (req.method === 'GET' && u.pathname === '/.well-known/assetlinks.json') {
-    const raw = process.env.ASSETLINKS_JSON || (fs.existsSync(path.join(__dirname, 'public/.well-known/assetlinks.json')) ? fs.readFileSync(path.join(__dirname, 'public/.well-known/assetlinks.json'), 'utf8') : '[]');
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end(raw);
-  }
-    
-    
-    
+    // === KRD_PRO5_START ===
+    if (req.method === 'GET' && u.pathname === '/api/krd-pro5-data') {
+      const bRow = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_club_badges');
+      const cRow = await krdDbGet(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_super_cup');
+      let badges = {}, cup = {};
+      try { if (bRow && bRow.v) badges = JSON.parse(bRow.v); } catch {}
+      try { if (cRow && cRow.v) cup = JSON.parse(cRow.v); } catch {}
+      return send(res, 200, { ok: 1, badges, cup });
+    }
+    // === KRD_PRO5_END ===
+
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+    if (req.method === 'POST' && u.pathname === '/api/admin/login') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'x').split(',')[0].trim();
+      const rec = krdLoginGuard.get(ip);
+      if (rec && rec.lockUntil && Date.now() < rec.lockUntil) {
+        return send(res, 429, { error: 'Çok fazla hatalı deneme. ' + Math.ceil((rec.lockUntil - Date.now()) / 60000) + ' dk bekleyin.' });
+      }
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/krd-mega-data') {
+      try {
+        const pRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
+        const hRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_hof_archive']);
+        let predictions = {}, archive = [];
+        try { if (pRes.rows && pRes.rows[0] && pRes.rows[0].v) predictions = JSON.parse(pRes.rows[0].v); } catch {}
+        try { if (hRes.rows && hRes.rows[0] && hRes.rows[0].v) archive = JSON.parse(hRes.rows[0].v); } catch {}
+        const mergedPreds = {};
+        for (const [rawNick, userMap] of Object.entries(predictions || {})) {
+          const key = normNickTr(rawNick);
+          if (!key) continue;
+          if (!mergedPreds[key]) mergedPreds[key] = { _display: rawNick.trim(), items: {} };
+          if (/[İÇŞĞÜÖ]/.test(rawNick)) mergedPreds[key]._display = rawNick.trim();
+          Object.assign(mergedPreds[key].items, userMap || {});
+        }
+        const cleanPredictions = {};
+        for (const obj of Object.values(mergedPreds)) {
+          cleanPredictions[obj._display] = obj.items;
+        }
+        return send(res, 200, { ok: 1, predictions: cleanPredictions, archive });
+      } catch {
+        return send(res, 200, { ok: 1, predictions: {}, archive: [] });
+      }
+    }
+
+    if (req.method === 'POST' && ['/api/chat', '/api/krd-predict', '/api/krd-report'].includes(u.pathname)) {
+      if (!krdCheckRate(krdGetIp(req), u.pathname, 12)) {
+        return send(res, 429, { error: 'Çok hızlı işlem yapıyorsunuz, lütfen biraz bekleyin.' });
+      }
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/krd-predict') {
+      try {
+        const b = await body(req);
+        const nick = String(b.nick || '').trim().slice(0, 24);
+        if (!nick || ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf'].includes(nick)) return send(res, 400, { error: 'Geçersiz kullanıcı adı' });
+        const matchId = Number(b.matchId);
+        const hs = Math.max(0, Math.min(99, Number(b.hs)));
+        const aws = Math.max(0, Math.min(99, Number(b.aws)));
+        if (!nick || !matchId || Number.isNaN(hs) || Number.isNaN(aws)) {
+          return send(res, 400, { error: 'Geçersiz tahmin.' });
+        }
+        const mRes = await pool.query(`SELECT played FROM ${MATCHES} WHERE id=$1`, [matchId]);
+        const mRow = mRes.rows && mRes.rows[0];
+        if (!mRow || mRow.played) {
+          return send(res, 400, { error: 'Bu maça tahmin yapılamaz.' });
+        }
+        const pRes = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
+        let predictions = {};
+        try {
+          if (pRes.rows && pRes.rows[0] && pRes.rows[0].v) predictions = JSON.parse(pRes.rows[0].v);
+        } catch {}
+        if (!predictions[nick]) predictions[nick] = {};
+        predictions[nick][String(matchId)] = { hs, aws, at: Date.now() };
+        await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_predictions']);
+        await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_predictions', JSON.stringify(predictions)]);
+        if (typeof notifyClients === 'function') notifyClients();
+        return send(res, 200, { ok: 1, predictions });
+      } catch (err) {
+        return send(res, 500, { error: 'Tahmin kayıt hatası: ' + (err.message || 'Bilinmiyor') });
+      }
+    }
+
+    if (req.method === 'GET' && u.pathname === '/.well-known/assetlinks.json') {
+      const raw = process.env.ASSETLINKS_JSON || (fs.existsSync(path.join(__dirname, 'public/.well-known/assetlinks.json')) ? fs.readFileSync(path.join(__dirname, 'public/.well-known/assetlinks.json'), 'utf8') : '[]');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(raw);
+    }
+
     if (u.pathname === '/api/admin/stats' && req.method === 'GET') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
       const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
@@ -1195,18 +1225,19 @@ const u = new URL(req.url, 'http://x');
       return send(res, 200, { subscribers: Array.isArray(subs) ? subs.length : 0, pushReady: !!webpush && !!VAPID_PUBLIC });
     }
 
-    
+    // SADECE ANA KURUCUYA OZEL YETKI & LOG ROTALARI
     if (u.pathname === '/api/admin/users' && req.method === 'GET') {
-      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const sess = await getAdminSessionInfo(req);
+      if (!sess || !sess.isPrimary) throw E(403, 'Bu alan yalnızca ana kurucu yöneticiye özeldir');
       const aRow = await one(`SELECT username FROM ${ADMIN} WHERE id=1`);
-      const mainAdm = { username: (aRow && aRow.username) || 'Yönetici' };
+      const mainAdm = { username: (aRow && aRow.username) || 'Yusuf' };
       const extra = await getSettingJson('extra_admins', []);
       const logs = await getSettingJson('admin_logs', []);
       const slugRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='admin_slug'`);
       const emailNotify = await getSettingJson('admin_email_notify', { enabled: false, email: '' });
       const pushNotify = await getSettingJson('admin_push_notify', { enabled: false, subs: [] });
       return send(res, 200, {
-        primary: mainAdm.username || 'Yönetici',
+        primary: mainAdm.username || 'Yusuf',
         admins: (Array.isArray(extra) ? extra : []).map(x => ({ username: x.username, created: x.created || '', perms: Array.isArray(x.perms) ? x.perms : DEFAULT_SUB_PERMS.slice() })),
         logs: Array.isArray(logs) ? logs : [],
         adminSlug: (slugRow && slugRow.v) || 'krd-kontrol',
@@ -1214,8 +1245,10 @@ const u = new URL(req.url, 'http://x');
         pushNotify: { enabled: !!(pushNotify && pushNotify.enabled), deviceCount: Array.isArray(pushNotify && pushNotify.subs) ? pushNotify.subs.length : 0 }
       });
     }
+
     if (u.pathname === '/api/admin/users' && req.method === 'POST') {
-      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const sess = await getAdminSessionInfo(req);
+      if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici ekleyebilir');
       const raw = await new Promise((resolve, reject) => {
         let d = '';
         req.on('data', ch => { d += ch; if (d.length > 8192) reject(E(413, 'Veri çok büyük')); });
@@ -1228,10 +1261,10 @@ const u = new URL(req.url, 'http://x');
       const pass = String(b.password || '');
       if (uname.length < 3 || pass.length < 4) throw E(400, 'Kullanıcı adı en az 3, şifre en az 4 karakter olmalı');
 
-      const aRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='admin'`);
-      let mainAdm = {};
-      try { mainAdm = JSON.parse((aRow && aRow.v) || '{}'); } catch {}
-      if (mainAdm.username && mainAdm.username.toLowerCase() === uname.toLowerCase()) throw E(400, 'Bu kullanıcı adı ana yöneticiye ait');
+      const aRow = await one(`SELECT username FROM ${ADMIN} WHERE id=1`);
+      if (aRow && aRow.username && aRow.username.toLowerCase() === uname.toLowerCase()) {
+        throw E(400, 'Bu kullanıcı adı ana kurucu yöneticiye ait');
+      }
 
       const extra = await getSettingJson('extra_admins', []);
       const filtered = (Array.isArray(extra) ? extra : []).filter(x => x.username.toLowerCase() !== uname.toLowerCase());
@@ -1240,10 +1273,11 @@ const u = new URL(req.url, 'http://x');
       const hash = hashPw(pass, salt);
       filtered.push({ username: uname, salt, hash, perms: rawPerms, created: new Date().toISOString() });
       await setSettingJson('extra_admins', filtered);
-      await recordAuditLog((getAdminUser(req) || 'Yönetici') + ' → ' + uname, '➕ Yeni Yönetici Ekledi', req);
+      await recordAuditLog(sess.username + ' → ' + uname, '➕ Yeni Yönetici Ekledi', req);
       return send(res, 200, { ok: 1 });
     }
-        if (u.pathname === '/api/admin/users/perms' && req.method === 'POST') {
+
+    if (u.pathname === '/api/admin/users/perms' && req.method === 'POST') {
       const sess = await getAdminSessionInfo(req);
       if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici yetkileri değiştirebilir');
       const raw = await new Promise((resolve, reject) => {
@@ -1266,7 +1300,8 @@ const u = new URL(req.url, 'http://x');
     }
 
     if (u.pathname === '/api/admin/users/delete' && req.method === 'POST') {
-      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const sess = await getAdminSessionInfo(req);
+      if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici kaldırabilir');
       const raw = await new Promise((resolve, reject) => {
         let d = '';
         req.on('data', ch => { d += ch; if (d.length > 4096) reject(E(413, 'Veri çok büyük')); });
@@ -1279,14 +1314,14 @@ const u = new URL(req.url, 'http://x');
       const extra = await getSettingJson('extra_admins', []);
       const filtered = (Array.isArray(extra) ? extra : []).filter(x => x.username.toLowerCase() !== uname.toLowerCase());
       await setSettingJson('extra_admins', filtered);
-      await recordAuditLog((getAdminUser(req) || 'Yönetici') + ' → ' + uname, '🗑️ Yöneticiyi Kaldırdı', req);
+      await recordAuditLog(sess.username + ' → ' + uname, '🗑️ Yöneticiyi Kaldırdı', req);
       return send(res, 200, { ok: 1 });
     }
-                if (u.pathname === '/api/admin/test-notify' && req.method === 'POST') {
+
+    if (u.pathname === '/api/admin/test-notify' && req.method === 'POST') {
       const sess = await getAdminSessionInfo(req);
       if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici test gönderebilir');
       const ip = krdGetIp(req);
-      // 1. Push Testi
       let pushSent = 0;
       const pCfg = await getSettingJson('admin_push_notify', null);
       if (webpush && pCfg && pCfg.enabled && Array.isArray(pCfg.subs) && pCfg.subs.length) {
@@ -1299,7 +1334,6 @@ const u = new URL(req.url, 'http://x');
           try { await webpush.sendNotification(sub, payload); pushSent++; } catch {}
         }
       }
-      // 2. E-Posta Testi
       const mailRes = await sendAdminAuditEmail('Test Sistemi', '🧪 Yönetici Bildirim Testi', ip, true);
       return send(res, 200, { ok: 1, pushSent, mail: mailRes });
     }
@@ -1328,7 +1362,8 @@ const u = new URL(req.url, 'http://x');
     }
 
     if (u.pathname === '/api/admin/email-notify' && req.method === 'POST') {
-      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const sess = await getAdminSessionInfo(req);
+      if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici e-posta bildirimini değiştirebilir');
       const raw = await new Promise((resolve, reject) => {
         let d = '';
         req.on('data', ch => { d += ch; if (d.length > 4096) reject(E(413, 'Veri çok büyük')); });
@@ -1344,7 +1379,8 @@ const u = new URL(req.url, 'http://x');
     }
 
     if (u.pathname === '/api/admin/slug' && req.method === 'POST') {
-      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const sess = await getAdminSessionInfo(req);
+      if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu yönetici giriş yolunu değiştirebilir');
       const raw = await new Promise((resolve, reject) => {
         let d = '';
         req.on('data', ch => { d += ch; if (d.length > 4096) reject(E(413, 'Veri çok büyük')); });
@@ -1363,7 +1399,6 @@ const u = new URL(req.url, 'http://x');
       notifyClients();
       return;
     }
-    
 
     if (u.pathname === '/api/admin/announce' && req.method === 'POST') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
@@ -1376,19 +1411,21 @@ const u = new URL(req.url, 'http://x');
       let b = {};
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
       const title = clean(String(b.title || '📢 KRD Ligi Duyuru')).slice(0, 60);
-      const body = clean(String(b.body || '')).slice(0, 200);
-      if (!body) throw E(400, 'Duyuru metni boş olamaz');
+      const bodyTxt = clean(String(b.body || '')).slice(0, 200);
+      if (!bodyTxt) throw E(400, 'Duyuru metni boş olamaz');
       const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
       let subs = [];
       try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body }));
-      await sendPushAll({ title, body }); if (typeof notifyClients === "function") notifyClients();
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt }));
+      await sendPushAll({ title, body: bodyTxt });
+      if (typeof notifyClients === 'function') notifyClients();
       return send(res, 200, { ok: 1, count: subs.length });
     }
 
     if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {
       return send(res, 200, { publicKey: VAPID_PUBLIC });
     }
+
     if (u.pathname === '/api/push/subscribe' && req.method === 'POST') {
       const raw = await new Promise((resolve, reject) => {
         let d = '';
@@ -1414,7 +1451,6 @@ const u = new URL(req.url, 'http://x');
       return send(res, 200, { ok: 1, count: subs.length });
     }
 
-    
     if (u.pathname === '/api/chat' && req.method === 'GET') {
       const cid = clean(u.searchParams.get('cid') || '').slice(0, 40);
       const cname = clean(u.searchParams.get('name') || '').slice(0, 24);
@@ -1434,6 +1470,7 @@ const u = new URL(req.url, 'http://x');
       }
       return send(res, 200, { messages: safeMsgs, online: getActiveChatUsers(), pinned, bans: Array.isArray(bans) ? bans : [], mutes: Array.isArray(mutes) ? mutes : [] });
     }
+
     if (u.pathname === '/api/chat' && req.method === 'POST') {
       const raw = await new Promise((resolve, reject) => {
         let d = '';
@@ -1497,6 +1534,7 @@ const u = new URL(req.url, 'http://x');
       notifyClients();
       return;
     }
+
     if (u.pathname === '/api/chat/admin-manage' && req.method === 'POST') {
       if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
       const raw = await new Promise((resolve, reject) => {
@@ -1585,6 +1623,7 @@ const u = new URL(req.url, 'http://x');
         return;
       }
     }
+
     if (u.pathname === '/api/chat/delete' && req.method === 'POST') {
       if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
       const raw = await new Promise((resolve, reject) => {
@@ -1622,6 +1661,7 @@ const u = new URL(req.url, 'http://x');
       res.on('close', () => sseClients.delete(res));
       return;
     }
+
     if (u.pathname === '/api/admin/extras' && req.method === 'POST') {
       if (!isAdmin(req)) throw E(401, 'Yetkisiz');
       const raw = await new Promise((resolve, reject) => {
@@ -1650,6 +1690,7 @@ const u = new URL(req.url, 'http://x');
       }
       return;
     }
+
     if (u.pathname === '/api/predictions' && req.method === 'POST') {
       global.__predRate = global.__predRate || new Map();
       const _pIp = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress) || 'unknown';
@@ -1659,17 +1700,7 @@ const u = new URL(req.url, 'http://x');
       _pRec.n++;
       global.__predRate.set(_pIp, _pRec);
       if (_pRec.n > 15) throw E(429, 'Çok fazla tahmin gönderildi, 1 dakika bekleyin');
-    global.__predRate = global.__predRate || new Map();
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-    const now = Date.now();
-    const rec = global.__predRate.get(ip) || { count: 0, ts: now };
-    if (now - rec.ts > 60000) { rec.count = 0; rec.ts = now; }
-    rec.count++;
-    global.__predRate.set(ip, rec);
-    if (rec.count > 15) {
-      res.writeHead(429, { 'Content-Type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify({ ok: false, error: 'Cok fazla tahmin istegi, 1 dakika bekleyin.' }));
-    }
+
       const raw = await new Promise((resolve, reject) => {
         let d = '';
         req.on('data', ch => { d += ch; if (d.length > 32768) reject(E(413, 'Veri çok büyük')); });
@@ -1697,11 +1728,13 @@ const u = new URL(req.url, 'http://x');
       notifyClients();
       return;
     }
+
     if (u.pathname.startsWith('/api/')) {
       await api(req, res, u);
       if (req.method !== 'GET') notifyClients();
       return;
     }
+
     let reqPath = '/';
     try { reqPath = decodeURIComponent(u.pathname); } catch { reqPath = u.pathname; }
     let f = path.normalize(path.join(PUB, reqPath === '/' ? 'index.html' : reqPath));
@@ -1753,7 +1786,11 @@ const u = new URL(req.url, 'http://x');
       return;
     }
     res.writeHead(200, { 'Content-Type': mimeType }); fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
-  } catch (e) { const mine = Number.isInteger(e.code); if (!mine) console.error(e); if (!res.headersSent) send(res, mine ? e.code : 500, { error: mine ? e.message : 'Sunucu hatası' }); }
+  } catch (e) {
+    const mine = Number.isInteger(e.code);
+    if (!mine) console.error(e);
+    if (!res.headersSent) send(res, mine ? e.code : 500, { error: mine ? e.message : 'Sunucu hatası' });
+  }
 });
 
 (async () => {
@@ -1764,5 +1801,3 @@ const u = new URL(req.url, 'http://x');
   server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
 })();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(); pool.end().finally(() => process.exit(0)); });
-
-

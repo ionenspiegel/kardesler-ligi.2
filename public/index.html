@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr"><head>
 <script>window.krdEsc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};</script>
 <script id="krdStateBridgeJs">
@@ -6889,13 +6889,13 @@ events.onmessage = async () => {
 
 
 <script id="krdGlobalIsAdm">
-window.isAdm = window.isAdm || function () {
+window.(window.me && window.me.admin) = window.(window.me && window.me.admin) || function () {
   if (!(window.ME && window.ME.admin)) return false;
   const h = (location.hash || '').replace(/^#\/?/, '');
   if (h.length > 0 && h !== 'home' && h !== 'ana') return true;
   return !!document.querySelector('.panel, #adminPanel, button[onclick*="setDirectScore"]');
 };
-var isAdm = window.isAdm;
+var (window.me && window.me.admin) = window.(window.me && window.me.admin);
 </script>
 <script defer src="/krd-master.js?v=20261205_fix_isadm"></script>
 
