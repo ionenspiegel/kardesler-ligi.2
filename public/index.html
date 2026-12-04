@@ -4591,7 +4591,10 @@ events.onmessage = async () => {
   }
 
   function isAdminRouteOnly() {
-    return location.hash.startsWith('#/yonetici') && !!(typeof ME !== 'undefined' && ME && ME.admin);
+    if (!(typeof ME !== 'undefined' && ME && ME.admin)) return false;
+    const h = (location.hash || '').replace(/^#\/?/, '');
+    if (h.length > 0 && h !== 'home' && h !== 'ana') return true;
+    return !!document.querySelector('.panel, #adminPanel, [data-admin-view="1"], button[onclick*="setDirectScore"]');
   }
 
   function getAudioCtx() {
