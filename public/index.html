@@ -4476,7 +4476,7 @@ let c='';
  if(tab==='s'){const s=S.settings;c=`<form class="card" style="display:grid;gap:10px" onsubmit="return sv(event)"><div class="row"><label>Lig adı<input name="name" value="${esc(s.name)}" required></label><label>Sezon<input name="season" value="${esc(s.season)}" required></label><label>Güncel hafta<input name="week" type="number" min="1" value="${esc(s.week)}"></label></div><div class="row"><label>Galibiyet puanı<input name="win" type="number" min="0" value="${esc(s.win)}"></label><label>Beraberlik puanı<input name="draw" type="number" min="0" value="${esc(s.draw)}"></label><label>Mağlubiyet puanı<input name="loss" type="number" min="0" value="${esc(s.loss)}"></label></div><button class="pri">Kaydet</button></form>
  <div class="sh"><h2>Şifre Değiştir</h2></div><form class="card row" onsubmit="return pw(event)"><input name="c" type="password" placeholder="Mevcut şifre" required autocomplete="current-password"><input name="n" type="password" placeholder="Yeni şifre (en az 8)" minlength="8" required autocomplete="new-password"><button class="pri">Değiştir</button></form>
  <div class="sh"><h2>Yedek & Geri Yükle</h2></div><div class="card row"><a href="/api/admin/backup" style="flex:0 0 auto"><button type="button">⬇ JSON yedeği indir</button></a><button type="button" onclick="$('#impFile').click()">⬆ JSON yedeği yükle</button><input id="impFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreJson(this)"></div>`}
- return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" onclick="tab='cl';render()" style="background:linear-gradient(135deg,#312e81,#b45309)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900!important;">🌟 KRD Şampiyonlar Ligi</button><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}`}
+ return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" onclick="tab='cl';render()" style="background:linear-gradient(135deg,#312e81,#b45309)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900!important;">🌟 KRD Şampiyonlar Ligi</button><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}<div id="krdInfraMonitorCard" class="card" style="margin-top:14px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.92);padding:14px;border-radius:14px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div style="font-weight:900;font-size:14.5px;color:#38bdf8;">🖥️ Altyapı, Sunucu Sağlık & Hata Monitörü</div><div style="display:flex;gap:6px;"><button type="button" class="xs" onclick="window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🔄 Durumu Ölç</button><button type="button" class="xs" onclick="window.__krdErrorLogs&&(window.__krdErrorLogs.length=0);window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🧹 Hataları Temizle</button></div></div><div id="krdInfraMonitorBody"><div style="font-size:12.5px;color:#94a3b8;">Canlı veritabanı gecikmesini ve hataları görmek için <b>🔄 Durumu Ölç</b> butonuna basın.</div></div></div>`}
 
 function restoreJson(inp){
  const file=inp.files?.[0];if(!file)return;
@@ -5053,6 +5053,168 @@ events.onmessage = async () => {
     ensureLoops();
     renderOverlay();
     pullLiveSync();
+  };
+})();
+
+
+
+;(function () {
+  if (window.__krdDiagLoaded) return;
+  window.__krdDiagLoaded = true;
+
+  const MAX_LOGS = 40;
+  window.__krdErrorLogs = window.__krdErrorLogs || [];
+  let lastToastAt = 0;
+  let lastToastMsg = '';
+
+  function isIgnoredNoise(msg) {
+    const s = String(msg || '');
+    return (
+      s.includes('Failed to update a ServiceWorker') ||
+      s.includes('ServiceWorker') ||
+      s.includes('ResizeObserver') ||
+      s.includes('AbortError') ||
+      s.includes('The user aborted a request')
+    );
+  }
+
+  function translateHttpErr(status, rawMsg) {
+    const clean = String(rawMsg || '').trim();
+    if (status === 401) return 'Oturum yetkisi reddedildi (401) — Yönetici girişi gerekli veya süre dolmuş.';
+    if (status === 403) return 'Güvenlik/Yetki engeli (403) — Bu işlem için izniniz yok.';
+    if (status === 429) return 'Güvenlik hız sınırı (429) — Çok sık istek atıldı, birkaç saniye bekleyin.';
+    if (status === 404) return 'Sunucu ucu bulunamadı (404)' + (clean ? ': ' + clean : '');
+    if (status >= 500) return 'Sunucu/Veritabanı iç hatası (' + status + ')' + (clean ? ': ' + clean : '');
+    return clean || ('İstek hatası (' + status + ')');
+  }
+
+  function recordDiagError(kind, detail, extra) {
+    if (isIgnoredNoise(detail)) return;
+    const entry = {
+      time: new Date().toLocaleTimeString('tr-TR'),
+      kind,
+      detail: String(detail || 'Bilinmeyen hata').slice(0, 260),
+      extra: String(extra || '').slice(0, 140)
+    };
+    window.__krdErrorLogs.unshift(entry);
+    if (window.__krdErrorLogs.length > MAX_LOGS) window.__krdErrorLogs.length = MAX_LOGS;
+
+    const now = Date.now();
+    if (entry.detail !== lastToastMsg || now - lastToastAt > 3500) {
+      lastToastMsg = entry.detail;
+      lastToastAt = now;
+      if (typeof toast === 'function') toast('⚠️ ' + entry.detail, 1);
+    }
+
+    try {
+      if (!String(extra || '').includes('/api/krd-client-error')) {
+        origFetch('/api/krd-client-error', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: '[' + kind + '] ' + entry.detail, source: entry.extra })
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('error', function (ev) {
+    if (!ev || !ev.message || isIgnoredNoise(ev.message)) return;
+    const loc = ev.filename ? (ev.filename.split('/').pop() + ':' + (ev.lineno || 0)) : '';
+    recordDiagError('Arayüz/Buton', ev.message, loc);
+  });
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    const r = ev && ev.reason;
+    const msg = (r && (r.message || r.error)) ? (r.message || r.error) : String(r || '');
+    if (!msg || isIgnoredNoise(msg)) return;
+    recordDiagError('İşlem Hatası', msg, 'Promise');
+  });
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (...args) {
+    const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+    try {
+      const res = await origFetch(...args);
+      if (!res.ok && reqUrl.includes('/api/') && !reqUrl.includes('/api/me')) {
+        let srvText = '';
+        try {
+          const clone = res.clone();
+          const data = await clone.json();
+          srvText = data.error || data.message || '';
+        } catch (_) {}
+        recordDiagError('Sunucu ' + res.status, translateHttpErr(res.status, srvText), reqUrl.split('?')[0]);
+      }
+      return res;
+    } catch (netErr) {
+      if (reqUrl.includes('/api/')) {
+        recordDiagError('Bağlantı Hatası', 'Sunucuya ulaşılamıyor (İnternet veya Render uyku modu)', reqUrl.split('?')[0]);
+      }
+      throw netErr;
+    }
+  };
+
+  window.krdRefreshInfraCard = async function () {
+    const box = document.getElementById('krdInfraMonitorBody');
+    if (!box) return;
+    box.innerHTML = '<div style="color:#94a3b8;font-size:12.5px;">Sunucu ve veritabanı durumu ölçülüyor...</div>';
+    try {
+      const r = await origFetch('/api/admin/krd-infra-health?t=' + Date.now(), { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        box.innerHTML = '<div style="color:#f87171;font-weight:800;">❌ Sunucu yanıt vermedi (' + r.status + ')</div>';
+        return;
+      }
+      const upMin = Math.floor((d.uptimeSec || 0) / 60);
+      const upHrs = Math.floor(upMin / 60);
+      const upStr = upHrs > 0 ? (upHrs + ' sa ' + (upMin % 60) + ' dk') : (upMin + ' dk');
+      const dbBadge = d.db && d.db.ok
+        ? '<span style="color:#34d399;font-weight:800;">🟢 Bağlı (' + d.db.latencyMs + ' ms)</span>'
+        : '<span style="color:#f87171;font-weight:800;">🔴 Hata: ' + (d.db.error || 'Yok') + '</span>';
+
+      const clientErrHtml = window.__krdErrorLogs.length
+        ? window.__krdErrorLogs.slice(0, 12).map(x =>
+            '<div style="padding:6px 8px;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px;">' +
+            '<span style="color:#fbbf24;font-weight:800;">[' + x.time + ' · ' + x.kind + ']</span> ' +
+            '<span style="color:#f8fafc;">' + x.detail.replace(/</g, '&lt;') + '</span>' +
+            (x.extra ? ' <span style="color:#64748b;">(' + x.extra.replace(/</g, '&lt;') + ')</span>' : '') +
+            '</div>'
+          ).join('')
+        : '<div style="color:#34d399;font-size:12px;padding:6px;">✅ Bu oturumda yakalanan arayüz/sunucu hatası yok.</div>';
+
+      const serverLogHtml = (d.recentLogs || []).slice(0, 10).map(l =>
+        '<div style="padding:5px 8px;border-bottom:1px solid rgba(148,163,184,0.1);font-size:11.5px;color:#cbd5e1;">' +
+        '<span style="color:#38bdf8;">' + String(l.t || '').slice(11, 19) + '</span> · ' +
+        String(l.desc || '').replace(/</g, '&lt;') +
+        '</div>'
+      ).join('');
+
+      box.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
+            <div style="font-size:11px;color:#94a3b8;">PostgreSQL (Neon)</div>
+            <div style="margin-top:4px;font-size:13px;">${dbBadge}</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
+            <div style="font-size:11px;color:#94a3b8;">Sunucu Çalışma Süresi</div>
+            <div style="margin-top:4px;font-size:13px;font-weight:800;color:#38bdf8;">⏱️ ${upStr} (${d.nodeVersion})</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
+            <div style="font-size:11px;color:#94a3b8;">RAM / Heap Kullanımı</div>
+            <div style="margin-top:4px;font-size:13px;font-weight:800;color:#e2e8f0;">💾 ${d.rssMb} MB / ${d.heapMb} MB</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
+            <div style="font-size:11px;color:#94a3b8;">Veritabanı Kayıtları</div>
+            <div style="margin-top:4px;font-size:12px;font-weight:700;color:#cbd5e1;">${d.db.counts.teams || 0} Takım · ${d.db.counts.matches || 0} Maç · ${d.db.counts.goals || 0} Gol</div>
+          </div>
+        </div>
+        <div style="font-weight:800;font-size:12.5px;color:#fbbf24;margin:8px 0 4px;">🚨 Yakalanan Buton / Güvenlik / Sunucu Hataları</div>
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;max-height:170px;overflow-y:auto;margin-bottom:10px;">${clientErrHtml}</div>
+        <div style="font-weight:800;font-size:12.5px;color:#38bdf8;margin:8px 0 4px;">📜 Sunucu Denetim & Olay Kaydı</div>
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;max-height:150px;overflow-y:auto;">${serverLogHtml || '<div style="padding:6px;font-size:12px;color:#64748b;">Kayıt yok</div>'}</div>
+      `;
+    } catch (err) {
+      box.innerHTML = '<div style="color:#f87171;font-size:12.5px;">Altyapı verisi alınamadı: ' + (err.message || err) + '</div>';
+    }
   };
 })();
 
@@ -9739,202 +9901,6 @@ setInterval(function() {
       }, 150);
     }
   }, true);
-})();
-</script>
-<script id="krdDiagnosticsShield">
-(function () {
-  if (window.__krdDiagLoaded) return;
-  window.__krdDiagLoaded = true;
-
-  const MAX_LOGS = 40;
-  window.__krdErrorLogs = window.__krdErrorLogs || [];
-  let lastToastAt = 0;
-  let lastToastMsg = '';
-
-  function translateHttpErr(status, rawMsg) {
-    const clean = String(rawMsg || '').trim();
-    if (status === 401) return 'Oturum yetkisi reddedildi (401) — Yönetici girişi gerekli veya süre dolmuş.';
-    if (status === 403) return 'Güvenlik/Yetki engeli (403) — Bu işlem için izniniz yok.';
-    if (status === 429) return 'Güvenlik hız sınırı (429) — Çok sık istek atıldı, birkaç saniye bekleyin.';
-    if (status === 404) return 'Sunucu ucu bulunamadı (404)' + (clean ? ': ' + clean : '');
-    if (status >= 500) return 'Sunucu/Veritabanı iç hatası (' + status + ')' + (clean ? ': ' + clean : '');
-    return clean || ('İstek hatası (' + status + ')');
-  }
-
-  function recordDiagError(kind, detail, extra) {
-    const entry = {
-      time: new Date().toLocaleTimeString('tr-TR'),
-      kind,
-      detail: String(detail || 'Bilinmeyen hata').slice(0, 260),
-      extra: String(extra || '').slice(0, 140)
-    };
-    window.__krdErrorLogs.unshift(entry);
-    if (window.__krdErrorLogs.length > MAX_LOGS) window.__krdErrorLogs.length = MAX_LOGS;
-
-    // Ayni hatayi art arda spam yapmadan ekrana net uyari bas
-    const now = Date.now();
-    if (entry.detail !== lastToastMsg || now - lastToastAt > 3500) {
-      lastToastMsg = entry.detail;
-      lastToastAt = now;
-      if (typeof window.toast === 'function') {
-        window.toast('⚠️ ' + entry.detail, 1);
-      }
-    }
-
-    // Sunucu denetim kaydina da sessizce ilet
-    try {
-      if (!String(extra || '').includes('/api/krd-client-error')) {
-        origFetch('/api/krd-client-error', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: '[' + kind + '] ' + entry.detail, source: entry.extra })
-        }).catch(() => {});
-      }
-    } catch (_) {}
-  }
-
-  // 1) Calismayan butonlar ve JS calisma zamani hatalari
-  window.addEventListener('error', function (ev) {
-    if (!ev || !ev.message) return;
-    if (String(ev.message).includes('ResizeObserver')) return;
-    const loc = ev.filename ? (ev.filename.split('/').pop() + ':' + (ev.lineno || 0)) : '';
-    recordDiagError('Arayüz/Buton', ev.message, loc);
-  });
-
-  // 2) Yakalanmamis async / Promise hatalari
-  window.addEventListener('unhandledrejection', function (ev) {
-    const r = ev && ev.reason;
-    const msg = (r && (r.message || r.error)) ? (r.message || r.error) : String(r || 'İşlem başarısız');
-    recordDiagError('İşlem Hatası', msg, 'Promise');
-  });
-
-  // 3) Sunucu & Guvenlik (401/403/429/500) yanitlarini yakala
-  const origFetch = window.fetch.bind(window);
-  window.fetch = async function (...args) {
-    const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
-    try {
-      const res = await origFetch(...args);
-      if (!res.ok && reqUrl.includes('/api/') && !reqUrl.includes('/api/me')) {
-        let srvText = '';
-        try {
-          const clone = res.clone();
-          const data = await clone.json();
-          srvText = data.error || data.message || '';
-        } catch (_) {}
-        const readable = translateHttpErr(res.status, srvText);
-        recordDiagError('Sunucu ' + res.status, readable, reqUrl.split('?')[0]);
-      }
-      return res;
-    } catch (netErr) {
-      if (reqUrl.includes('/api/')) {
-        recordDiagError('Bağlantı Hatası', 'Sunucuya ulaşılamıyor (İnternet veya Render uyku modu)', reqUrl.split('?')[0]);
-      }
-      throw netErr;
-    }
-  };
-
-  // 4) Yonetici paneline Altyapi & Sunucu Saglik Monitoru ekle
-  function isAdminViewActive() {
-    if (!(window.ME && window.ME.admin)) return false;
-    const h = (location.hash || '').replace(/^#\/?/, '');
-    if (h.length > 0 && h !== 'home' && h !== 'ana') return true;
-    return !!document.querySelector('.panel, #adminPanel, button[onclick*="setDirectScore"]');
-  }
-
-  async function refreshInfraCard() {
-    const box = document.getElementById('krdInfraMonitorBody');
-    if (!box) return;
-    box.innerHTML = '<div style="color:#94a3b8;font-size:12.5px;">Sunucu ve veritabanı durumu ölçülüyor...</div>';
-    try {
-      const r = await origFetch('/api/admin/krd-infra-health', { cache: 'no-store' });
-      const d = await r.json();
-      if (!r.ok || !d.ok) {
-        box.innerHTML = '<div style="color:#f87171;font-weight:800;">❌ Sunucu yanıt vermedi (' + r.status + ')</div>';
-        return;
-      }
-      const upMin = Math.floor((d.uptimeSec || 0) / 60);
-      const upHrs = Math.floor(upMin / 60);
-      const upStr = upHrs > 0 ? (upHrs + ' sa ' + (upMin % 60) + ' dk') : (upMin + ' dk');
-      const dbBadge = d.db && d.db.ok
-        ? '<span style="color:#34d399;font-weight:800;">🟢 Bağlı (' + d.db.latencyMs + ' ms)</span>'
-        : '<span style="color:#f87171;font-weight:800;">🔴 Hata: ' + (d.db.error || 'Yok') + '</span>';
-
-      const clientErrHtml = window.__krdErrorLogs.length
-        ? window.__krdErrorLogs.slice(0, 12).map(x =>
-            '<div style="padding:6px 8px;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px;">' +
-            '<span style="color:#fbbf24;font-weight:800;">[' + x.time + ' · ' + x.kind + ']</span> ' +
-            '<span style="color:#f8fafc;">' + x.detail.replace(/</g, '&lt;') + '</span>' +
-            (x.extra ? ' <span style="color:#64748b;">(' + x.extra.replace(/</g, '&lt;') + ')</span>' : '') +
-            '</div>'
-          ).join('')
-        : '<div style="color:#34d399;font-size:12px;padding:6px 0;">✅ Bu oturumda yakalanan arayüz/sunucu hatası yok.</div>';
-
-      const serverLogHtml = (d.recentLogs || []).slice(0, 10).map(l =>
-        '<div style="padding:5px 8px;border-bottom:1px solid rgba(148,163,184,0.1);font-size:11.5px;color:#cbd5e1;">' +
-        '<span style="color:#38bdf8;">' + String(l.t || '').slice(11, 19) + '</span> · ' +
-        String(l.desc || '').replace(/</g, '&lt;') +
-        '</div>'
-      ).join('');
-
-      box.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">
-          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
-            <div style="font-size:11px;color:#94a3b8;">PostgreSQL (Neon)</div>
-            <div style="margin-top:4px;font-size:13px;">${dbBadge}</div>
-          </div>
-          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
-            <div style="font-size:11px;color:#94a3b8;">Sunucu Çalışma Süresi</div>
-            <div style="margin-top:4px;font-size:13px;font-weight:800;color:#38bdf8;">⏱️ ${upStr} (${d.nodeVersion})</div>
-          </div>
-          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
-            <div style="font-size:11px;color:#94a3b8;">RAM / Heap Kullanımı</div>
-            <div style="margin-top:4px;font-size:13px;font-weight:800;color:#e2e8f0;">💾 ${d.rssMb} MB / ${d.heapMb} MB</div>
-          </div>
-          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px;">
-            <div style="font-size:11px;color:#94a3b8;">Veritabanı Kayıtları</div>
-            <div style="margin-top:4px;font-size:12px;font-weight:700;color:#cbd5e1;">${d.db.counts.teams || 0} Takım · ${d.db.counts.matches || 0} Maç · ${d.db.counts.goals || 0} Gol</div>
-          </div>
-        </div>
-        <div style="font-weight:800;font-size:12.5px;color:#fbbf24;margin:8px 0 4px;">🚨 Yakalanan Buton / Güvenlik / Sunucu Hataları</div>
-        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;max-height:170px;overflow-y:auto;margin-bottom:10px;">${clientErrHtml}</div>
-        <div style="font-weight:800;font-size:12.5px;color:#38bdf8;margin:8px 0 4px;">📜 Sunucu Denetim & Olay Kaydı</div>
-        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;max-height:150px;overflow-y:auto;">${serverLogHtml || '<div style="padding:6px;font-size:12px;color:#64748b;">Kayıt yok</div>'}</div>
-      `;
-    } catch (err) {
-      box.innerHTML = '<div style="color:#f87171;font-size:12.5px;">Altyapı verisi alınamadı: ' + (err.message || err) + '</div>';
-    }
-  }
-
-  function injectInfraCard() {
-    if (window.__krdIsTyping || !isAdminViewActive()) return;
-    if (document.getElementById('krdInfraMonitorCard')) return;
-    const host = document.querySelector('.panel') || document.getElementById('app');
-    if (!host) return;
-
-    const card = document.createElement('div');
-    card.id = 'krdInfraMonitorCard';
-    card.className = 'card';
-    card.style.cssText = 'margin-top:14px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.88);padding:14px;border-radius:14px;';
-    card.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:14.5px;color:#38bdf8;">🖥️ Altyapı, Sunucu Sağlık & Hata Monitörü</div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="xs" id="krdInfraRefreshBtn">🔄 Yenile</button>
-          <button type="button" class="xs" id="krdInfraClearBtn">🧹 Hataları Temizle</button>
-        </div>
-      </div>
-      <div id="krdInfraMonitorBody"></div>
-    `;
-    host.appendChild(card);
-    card.querySelector('#krdInfraRefreshBtn').onclick = refreshInfraCard;
-    card.querySelector('#krdInfraClearBtn').onclick = () => {
-      window.__krdErrorLogs.length = 0;
-      refreshInfraCard();
-    };
-    refreshInfraCard();
-  }
-
-  setInterval(injectInfraCard, 1500);
 })();
 </script>
 </body></html>
