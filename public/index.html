@@ -6888,7 +6888,16 @@ events.onmessage = async () => {
 
 
 
-<script defer src="/krd-master.js?v=20261126_modal_clean"></script>
+<script id="krdGlobalIsAdm">
+window.isAdm = window.isAdm || function () {
+  if (!(window.ME && window.ME.admin)) return false;
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  if (h.length > 0 && h !== 'home' && h !== 'ana') return true;
+  return !!document.querySelector('.panel, #adminPanel, button[onclick*="setDirectScore"]');
+};
+var isAdm = window.isAdm;
+</script>
+<script defer src="/krd-master.js?v=20261205_fix_isadm"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
