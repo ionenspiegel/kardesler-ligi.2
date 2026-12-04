@@ -288,6 +288,48 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
+    if (M === 'POST' && P === '/api/krd-client-error') {
+      const b = await body(req);
+      const msg = String((b && b.message) || '').slice(0, 260);
+      const src = String((b && b.source) || '').slice(0, 140);
+      if (msg && typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) {
+        krdAuditTrail.unshift({
+          t: new Date().toISOString(),
+          user: 'istemci',
+          desc: '⚠️ Arayüz/Buton Hatası: ' + msg + (src ? ' [' + src + ']' : '')
+        });
+        if (krdAuditTrail.length > 80) krdAuditTrail.length = 80;
+      }
+      return send(res, 200, { ok: 1 });
+    }
+    if (M === 'GET' && P === '/api/admin/krd-infra-health') {
+      const t0 = Date.now();
+      let dbOk = false, dbErr = '', dbMs = 0, tableCounts = {};
+      try {
+        await pool.query('SELECT 1');
+        dbMs = Date.now() - t0;
+        dbOk = true;
+        const cRes = await pool.query(`SELECT
+          (SELECT COUNT(*)::int FROM ${TEAMS}) AS teams,
+          (SELECT COUNT(*)::int FROM ${MATCHES}) AS matches,
+          (SELECT COUNT(*)::int FROM ${GOALS}) AS goals,
+          (SELECT COUNT(*)::int FROM ${ARCHIVES}) AS archives`);
+        tableCounts = cRes.rows[0] || {};
+      } catch (e) {
+        dbErr = e.message || 'Veritabanı bağlantı hatası';
+      }
+      const mem = process.memoryUsage();
+      return send(res, 200, {
+        ok: 1,
+        serverTime: new Date().toISOString(),
+        uptimeSec: Math.floor(process.uptime()),
+        nodeVersion: process.version,
+        rssMb: +(mem.rss / 1048576).toFixed(1),
+        heapMb: +(mem.heapUsed / 1048576).toFixed(1),
+        db: { ok: dbOk, latencyMs: dbMs, error: dbErr, counts: tableCounts },
+        recentLogs: (typeof krdAuditTrail !== 'undefined' && Array.isArray(krdAuditTrail)) ? krdAuditTrail.slice(0, 25) : []
+      });
+    }
     if (M === 'GET' && P === '/api/krd-stadium-state') {
       const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_stadium_state']);
       let st = {};
