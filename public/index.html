@@ -4568,6 +4568,295 @@ events.onmessage = async () => {
     console.error('Canlı güncelleme hatası:', e);
   }
 };
+
+
+;(function(){
+  if (window.__krdStadiumBound) return;
+  window.__krdStadiumBound = true;
+
+  let activeMatchId = null;
+  let timerSec = 0;
+  let timerRunning = false;
+  let timerInterval = null;
+  let halfLabel = '1. YARI';
+  let sfxEnabled = localStorage.getItem('krd_stadium_sfx') !== '0';
+
+  function stEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function playStadiumTone(type) {
+    if (!sfxEnabled) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      if (type === 'horn') {
+        [146.83, 185.0, 220.0].forEach(freq => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.95);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.2);
+        });
+      } else if (type === 'whistle') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2850, now);
+        osc.frequency.setValueAtTime(3100, now + 0.12);
+        osc.frequency.setValueAtTime(2800, now + 0.25);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+    } catch (_) {}
+  }
+
+  function formatClock(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function ensureStyles() {
+    if (document.getElementById('krdStadiumStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'krdStadiumStyles';
+    st.textContent = `
+      #krdStadiumOverlay {
+        position: fixed !important; inset: 0 !important; z-index: 999999 !important;
+        background: radial-gradient(circle at 50% 15%, #0f2942 0%, #050811 75%) !important;
+        color: #f8fafc !important; display: none; flex-direction: column;
+        justify-content: space-between; padding: 16px;
+        font-family: system-ui, -apple-system, sans-serif;
+        overflow-y: auto;
+      }
+      #krdStadiumOverlay.open { display: flex !important; }
+      .krd-st-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .krd-st-badge { background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.45); color: #34d399; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 12px; }
+      .krd-st-board { max-width: 920px; width: 100%; margin: auto; background: rgba(10,15,28,0.92); border: 1px solid rgba(56,189,248,0.35); border-radius: 24px; padding: 24px 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.75); text-align: center; }
+      .krd-st-clock { display: inline-flex; align-items: center; gap: 10px; background: #020617; border: 1px solid #1e293b; padding: 8px 18px; border-radius: 14px; margin-bottom: 18px; }
+      .krd-st-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(26px, 5vw, 40px); font-weight: 900; color: #38bdf8; letter-spacing: 2px; }
+      .krd-st-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; }
+      .krd-st-team { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .krd-st-crest { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
+      .krd-st-tname { font-size: clamp(18px, 3.6vw, 30px); font-weight: 900; line-height: 1.15; word-break: break-word; }
+      .krd-st-scorebox { display: flex; align-items: center; gap: 12px; background: #030712; border: 2px solid rgba(59,130,246,0.45); padding: 14px 22px; border-radius: 20px; }
+      .krd-st-num { font-size: clamp(48px, 11vw, 96px); font-weight: 950; line-height: 1; color: #ffffff; text-shadow: 0 0 24px rgba(56,189,248,0.4); }
+      .krd-st-sep { font-size: clamp(34px, 8vw, 68px); font-weight: 900; color: #64748b; }
+      .krd-st-controls { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+      .krd-st-btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 9px 14px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+      .krd-st-btn:hover { background: #334155; }
+      .krd-st-btn.goal-h { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #60a5fa; }
+      .krd-st-btn.goal-a { background: linear-gradient(135deg, #059669, #047857); border-color: #34d399; }
+      .krd-st-btn.finish { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fbbf24; }
+      @media (max-width: 600px) { .krd-st-grid { grid-template-columns: 1fr; gap: 12px; } .krd-st-scorebox { justify-content: center; } }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function getMatchAndTeams(mid) {
+    const list = (typeof S !== 'undefined' && S && Array.isArray(S.matches)) ? S.matches : ((window.S && window.S.matches) || []);
+    const m = list.find(x => Number(x.id) === Number(mid));
+    if (!m) return null;
+    const teams = (typeof S !== 'undefined' && S && Array.isArray(S.teams)) ? S.teams : ((window.S && window.S.teams) || []);
+    const h = teams.find(t => Number(t.id) === Number(m.home_id)) || { name: 'Ev Sahibi', short: 'EV', color: '#2563eb' };
+    const a = teams.find(t => Number(t.id) === Number(m.away_id)) || { name: 'Deplasman', short: 'DEP', color: '#10b981' };
+    return { m, h, a };
+  }
+
+  function isAdminUser() {
+    return location.hash.startsWith('#/yonetici') || !!(typeof ME !== 'undefined' && ME && ME.admin);
+  }
+
+  async function updateStadiumScore(side, delta) {
+    const info = getMatchAndTeams(activeMatchId);
+    if (!info) return;
+    const nextVal = Math.max(0, Number(info.m[side] || 0) + delta);
+    if (nextVal === Number(info.m[side] || 0)) return;
+    try {
+      await api('PUT', '/api/admin/matches/' + info.m.id, { [side]: nextVal });
+      if (delta > 0) playStadiumTone('horn');
+      await load();
+      render();
+      renderOverlay();
+    } catch (e) {
+      toast(e.message || 'Skor güncellenemedi', 1);
+    }
+  }
+
+  async function finishStadiumMatch() {
+    const info = getMatchAndTeams(activeMatchId);
+    if (!info) return;
+    try {
+      await api('PUT', '/api/admin/matches/' + info.m.id, { played: 1 });
+      timerRunning = false;
+      clearInterval(timerInterval);
+      playStadiumTone('whistle');
+      await load();
+      render();
+      renderOverlay();
+      toast('🏁 Maç bitirildi ve tabloya işlendi!');
+    } catch (e) {
+      toast(e.message || 'Hata oluştu', 1);
+    }
+  }
+
+  function toggleTimer() {
+    if (timerRunning) {
+      timerRunning = false;
+      clearInterval(timerInterval);
+    } else {
+      timerRunning = true;
+      playStadiumTone('whistle');
+      timerInterval = setInterval(() => {
+        timerSec++;
+        const el = document.getElementById('krdStadiumClockText');
+        if (el) el.textContent = formatClock(timerSec);
+      }, 1000);
+    }
+    renderOverlay();
+  }
+
+  function renderOverlay() {
+    ensureStyles();
+    let ov = document.getElementById('krdStadiumOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'krdStadiumOverlay';
+      document.body.appendChild(ov);
+    }
+    if (!activeMatchId) {
+      ov.classList.remove('open');
+      return;
+    }
+    const info = getMatchAndTeams(activeMatchId);
+    if (!info) {
+      toast('Maç verisi yükleniyor, tekrar deneyin.', 1);
+      activeMatchId = null;
+      ov.classList.remove('open');
+      return;
+    }
+    const { m, h, a } = info;
+    const adm = isAdminUser();
+    const hShort = stEsc(h.short || h.name.slice(0, 3).toUpperCase());
+    const aShort = stEsc(a.short || a.name.slice(0, 3).toUpperCase());
+
+    ov.innerHTML = `
+      <div class="krd-st-top">
+        <span class="krd-st-badge">🏟️ STADYUM SKORBORDU · HAFTA ${m.week}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="krd-st-btn" id="krdStSfxBtn">${sfxEnabled ? '🔊 Stadyum Sesi: Açık' : '🔇 Stadyum Sesi: Kapalı'}</button>
+          <button type="button" class="krd-st-btn" id="krdStFullBtn">⛶ Tam Ekran</button>
+          <button type="button" class="krd-st-btn" id="krdStCloseBtn">✕ Kapat</button>
+        </div>
+      </div>
+
+      <div class="krd-st-board">
+        <div class="krd-st-clock">
+          <button type="button" class="krd-st-btn" id="krdStHalfBtn" style="padding:4px 9px;font-size:11px;">${stEsc(halfLabel)}</button>
+          <span class="krd-st-time" id="krdStadiumClockText">${formatClock(timerSec)}</span>
+          <span style="font-size:12px;font-weight:800;color:${m.played ? '#fbbf24' : '#34d399'};">${m.played ? 'MAÇ SONUCU' : 'CANLI'}</span>
+        </div>
+
+        <div class="krd-st-grid">
+          <div class="krd-st-team">
+            <div class="krd-st-crest" style="background:${stEsc(h.color || '#2563eb')};">${hShort}</div>
+            <div class="krd-st-tname">${stEsc(h.name)}</div>
+          </div>
+
+          <div class="krd-st-scorebox">
+            <span class="krd-st-num">${m.hs}</span>
+            <span class="krd-st-sep">:</span>
+            <span class="krd-st-num">${m.aws}</span>
+          </div>
+
+          <div class="krd-st-team">
+            <div class="krd-st-crest" style="background:${stEsc(a.color || '#10b981')};">${aShort}</div>
+            <div class="krd-st-tname">${stEsc(a.name)}</div>
+          </div>
+        </div>
+
+        <div class="krd-st-controls">
+          <button type="button" class="krd-st-btn" id="krdStTimerToggle">${timerRunning ? '⏸ Süreyi Durdur' : '▶ Süreyi Başlat'}</button>
+          <button type="button" class="krd-st-btn" id="krdStTimerReset">↺ 00:00</button>
+          <button type="button" class="krd-st-btn" id="krdStWhistle">📣 Düdük Çal</button>
+        </div>
+
+        ${adm ? `
+        <div class="krd-st-controls" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.2);">
+          <button type="button" class="krd-st-btn goal-h" id="krdStGoalH">⚽ +1 ${stEsc(h.name)}</button>
+          <button type="button" class="krd-st-btn" id="krdStMinusH">−1 Ev</button>
+          <button type="button" class="krd-st-btn finish" id="krdStFinish">🏁 Maçı Bitir & İşle</button>
+          <button type="button" class="krd-st-btn" id="krdStMinusA">−1 Dep</button>
+          <button type="button" class="krd-st-btn goal-a" id="krdStGoalA">⚽ +1 ${stEsc(a.name)}</button>
+        </div>` : ''}
+      </div>
+
+      <div style="text-align:center;font-size:12px;color:#64748b;">
+        Telefonu yatay çevirerek tam ekran skor tabelası olarak kullanabilirsiniz.
+      </div>
+    `;
+
+    ov.classList.add('open');
+
+    ov.querySelector('#krdStCloseBtn').onclick = () => {
+      activeMatchId = null;
+      ov.classList.remove('open');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+    ov.querySelector('#krdStSfxBtn').onclick = () => {
+      sfxEnabled = !sfxEnabled;
+      localStorage.setItem('krd_stadium_sfx', sfxEnabled ? '1' : '0');
+      renderOverlay();
+    };
+    ov.querySelector('#krdStFullBtn').onclick = () => {
+      if (!document.fullscreenElement) ov.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+    ov.querySelector('#krdStHalfBtn').onclick = () => {
+      halfLabel = halfLabel === '1. YARI' ? '2. YARI' : halfLabel === '2. YARI' ? 'UZATMA' : '1. YARI';
+      renderOverlay();
+    };
+    ov.querySelector('#krdStTimerToggle').onclick = toggleTimer;
+    ov.querySelector('#krdStTimerReset').onclick = () => {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      timerSec = 0;
+      renderOverlay();
+    };
+    ov.querySelector('#krdStWhistle').onclick = () => playStadiumTone('whistle');
+
+    if (adm) {
+      ov.querySelector('#krdStGoalH').onclick = () => updateStadiumScore('hs', 1);
+      ov.querySelector('#krdStMinusH').onclick = () => updateStadiumScore('hs', -1);
+      ov.querySelector('#krdStGoalA').onclick = () => updateStadiumScore('aws', 1);
+      ov.querySelector('#krdStMinusA').onclick = () => updateStadiumScore('aws', -1);
+      ov.querySelector('#krdStFinish').onclick = finishStadiumMatch;
+    }
+  }
+
+  window.openStadiumScoreboard = function (mid) {
+    activeMatchId = Number(mid);
+    renderOverlay();
+  };
+})();
+
 </script>
 <style>
   .krd-push-btn {
@@ -9253,7 +9542,6 @@ setInterval(function() {
   }, true);
 })();
 </script>
-<script src="/js/stadium-scoreboard.js"></script>
 </body></html>
 
 
