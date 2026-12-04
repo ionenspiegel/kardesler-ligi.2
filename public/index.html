@@ -10041,7 +10041,6 @@ setInterval(function() {
 })();
 </script>
 <style id="krd-ui-polish-css">
-  /* Yonetici paneli sekmelerinin uc noktayla kesilmesini onle */
   #admPanel button, #adminPanel button, .adm-tabs button, [data-atab], [data-tab] {
     white-space: nowrap !important;
     overflow: visible !important;
@@ -10051,73 +10050,122 @@ setInterval(function() {
     padding-right: 11px !important;
     font-size: 12.5px !important;
   }
-  /* Haftanin MVP Kulubu bos alt satirini temizle */
-  .mvp-card:empty, .mvp-sub:empty { display: none !important; }
+  #krdClModalBox {
+    margin: 14px auto;
+    max-width: 1100px;
+    background: linear-gradient(145deg, rgba(15,23,42,.96), rgba(30,27,75,.94));
+    border: 1px solid rgba(250,204,21,.42);
+    border-radius: 16px;
+    padding: 18px;
+    color: #f8fafc;
+    box-shadow: 0 16px 40px rgba(0,0,0,.55);
+  }
 </style>
 <script id="krd-ui-polish-js">
 (function(){
-  function polishUI(){
-    // 1) Sag ustte 'Stadyum' butonunun yanina 'Yonetici' butonunu ekle (yoksa)
-    var stadyumBtn = Array.from(document.querySelectorAll('button, a')).find(function(el){
-      return /^\s*🏟️?\s*Stadyum\s*$/i.test((el.textContent || '').replace(/[^\w\sÇĞİÖŞÜçğıöşü]/g, '').trim());
-    });
-    if (stadyumBtn && !document.getElementById('krdTopAdminBtn')) {
-      var admBtn = document.createElement('button');
-      admBtn.id = 'krdTopAdminBtn';
-      admBtn.type = 'button';
-      admBtn.textContent = '🔐 Yönetici';
-      admBtn.style.cssText = stadyumBtn.style.cssText || 'margin-left:8px;padding:7px 14px;border-radius:999px;background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);font-weight:800;font-size:12.5px;cursor:pointer;';
-      admBtn.onclick = function(){
-        var slug = (window.getS && window.getS().settings && window.getS().settings.admin_slug) || 'krd-kontrol';
-        location.hash = '#/' + slug;
-      };
-      stadyumBtn.parentElement.appendChild(admBtn);
+  async function openPublicCL() {
+    let box = document.getElementById('krdClModalBox');
+    const host = document.querySelector('main, .container, .wrap') || document.body;
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'krdClModalBox';
+      const nav = document.getElementById('krdNavSkorbordTab')?.parentElement?.parentElement;
+      if (nav && nav.parentElement) nav.parentElement.insertBefore(box, nav.nextSibling);
+      else host.prepend(box);
     }
+    box.style.display = 'block';
+    box.innerHTML = '<div style="color:#facc15;font-weight:800;">🌟 KRD Şampiyonlar Ligi yükleniyor...</div>';
+    try {
+      const [clRes, lgRes] = await Promise.all([
+        fetch('/api/krd-cl?t=' + Date.now()).then(r => r.json()),
+        fetch('/api/league?t=' + Date.now()).then(r => r.json())
+      ]);
+      const cl = clRes.cl || {};
+      const teams = Object.fromEntries((lgRes.teams || []).map(t => [String(t.id), t]));
+      const tName = id => (teams[String(id)] && teams[String(id)].name) || ('Takım #' + id);
+      const matches = Array.isArray(cl.matches) ? cl.matches : [];
+      const mHtml = matches.length ? matches.map(m =>
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(148,163,184,.14);font-size:13px;">' +
+        '<span><b>' + tName(m.home_id || m.h) + '</b></span>' +
+        '<span style="background:rgba(250,204,21,.16);color:#fde047;padding:2px 10px;border-radius:8px;font-weight:900;">' +
+        (m.played ? ((m.hs ?? 0) + ' - ' + (m.aws ?? 0)) : 'vs') + '</span>' +
+        '<span><b>' + tName(m.away_id || m.a) + '</b></span></div>'
+      ).join('') : '<div style="color:#94a3b8;font-size:13px;">Henüz Şampiyonlar Ligi maçı girilmemiş.</div>';
 
-    // 2) Ana navigasyon barina '🏟️ Skorbord' sekmesi ekle (yoksa)
-    var fiksturTab = Array.from(document.querySelectorAll('button, a, [role="tab"]')).find(function(el){
-      return /Fikstür\s*&\s*H2H/i.test(el.textContent || '');
-    });
-    if (fiksturTab && !document.getElementById('krdNavSkorbordTab')) {
-      var sbTab = fiksturTab.cloneNode(true);
-      sbTab.id = 'krdNavSkorbordTab';
-      sbTab.classList.remove('active', 'on');
-      sbTab.textContent = '🏟️ Skorbord';
-      sbTab.onclick = function(e){
-        e.preventDefault();
-        var stBtn = Array.from(document.querySelectorAll('button, a')).find(function(b){
-          return /Stadyum/i.test(b.textContent || '') && b.id !== 'krdNavSkorbordTab';
-        });
-        if (stBtn) stBtn.click();
-        else location.hash = '#/stadyum';
-      };
-      fiksturTab.parentElement.insertBefore(sbTab, fiksturTab.nextSibling);
+      const ko = cl.ko || {};
+      const koHtml = (ko.sf1_h || ko.f_h) ? (
+        '<div style="margin-top:12px;padding:10px 12px;background:rgba(15,23,42,.7);border-radius:12px;border:1px solid rgba(56,189,248,.25);font-size:12.5px;">' +
+        '<div style="color:#38bdf8;font-weight:800;margin-bottom:6px;">🏆 Eleme & Final Tablosu</div>' +
+        (ko.sf1_h ? '<div>Yarı Final 1: <b>' + ko.sf1_h + '</b> vs <b>' + (ko.sf1_a || '?') + '</b></div>' : '') +
+        (ko.sf2_h ? '<div>Yarı Final 2: <b>' + ko.sf2_h + '</b> vs <b>' + (ko.sf2_a || '?') + '</b></div>' : '') +
+        (ko.f_h ? '<div style="color:#fde047;margin-top:4px;">👑 FİNAL: <b>' + ko.f_h + '</b> vs <b>' + (ko.f_a || '?') + '</b></div>' : '') +
+        '</div>'
+      ) : '';
+
+      box.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+        '<div style="font-size:16px;font-weight:900;color:#facc15;">🌟 ' + (cl.season || 'KRD Şampiyonlar Ligi') + '</div>' +
+        '<button type="button" onclick="document.getElementById(\'krdClModalBox\').style.display=\'none\'" style="background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.4);border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">✕ Kapat</button>' +
+        '</div>' + mHtml + koHtml;
+    } catch (e) {
+      box.innerHTML = '<div style="color:#f87171;">Şampiyonlar Ligi verisi alınamadı.</div>';
     }
-
-    // 3) Yonetici ekranindaki mukerrer ust kontrol merkezini gizle (Yonetici Paneli - yusuf zaten aciksa)
-    var hasMainAdmHeader = Array.from(document.querySelectorAll('div, h2, h3')).some(function(el){
-      return /Yönetici Paneli\s*-/i.test(el.textContent || '') && el.offsetParent !== null;
-    });
-    if (hasMainAdmHeader) {
-      Array.from(document.querySelectorAll('div')).forEach(function(box){
-        if (box.children.length > 0 && box.offsetHeight < 140 && /KRD LİGİ KONTROL MERKEZİ/.test(box.textContent || '') && !/Yönetici Paneli/.test(box.textContent || '')) {
-          box.style.display = 'none';
-        }
-      });
-    }
-
-    // 4) Haftanin MVP Kulubu kutusundaki bos alt boslugu daralt
-    Array.from(document.querySelectorAll('div')).forEach(function(el){
-      if (/Haftanın MVP Kulübü:/i.test(el.textContent || '') && el.children.length <= 2 && el.offsetHeight > 44 && el.offsetHeight < 120) {
-        el.style.paddingTop = '8px';
-        el.style.paddingBottom = '8px';
-        el.style.minHeight = 'auto';
-      }
-    });
   }
 
-  setInterval(polishUI, 400);
-  document.addEventListener('DOMContentLoaded', polishUI);
+  function openStadiumView() {
+    if (typeof window.openStadium === 'function') return window.openStadium();
+    if (typeof window.showStadium === 'function') return window.showStadium();
+    location.hash = '#/stadyum';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+
+  function injectNavButtons() {
+    // 1) Sag ustte 'Gece' butonunun yanina '🏟️ Stadyum' butonunu ekle
+    var geceBtn = Array.from(document.querySelectorAll('button')).find(function(b){
+      return /Gece|Gündüz/i.test(b.textContent || '') && b.offsetParent !== null;
+    });
+    if (geceBtn && !document.getElementById('krdTopStadiumBtn')) {
+      var stB = document.createElement('button');
+      stB.id = 'krdTopStadiumBtn';
+      stB.type = 'button';
+      stB.textContent = '🏟️ Stadyum';
+      stB.style.cssText = geceBtn.style.cssText;
+      stB.style.marginLeft = '6px';
+      stB.onclick = openStadiumView;
+      geceBtn.parentElement.appendChild(stB);
+    }
+
+    // 2) Ana sekmelere '🏟️ Skorbord' ve '🌟 Şampiyonlar Ligi' ekle
+    var fiksturTab = Array.from(document.querySelectorAll('button, [role="tab"]')).find(function(b){
+      return /Fikstür\s*&\s*H2H/i.test(b.textContent || '');
+    });
+    if (fiksturTab && !document.getElementById('krdNavSkorbordTab')) {
+      var sbTab = document.createElement('button');
+      sbTab.id = 'krdNavSkorbordTab';
+      sbTab.type = 'button';
+      sbTab.className = fiksturTab.className.replace(/\b(active|on)\b/g, '');
+      sbTab.textContent = '🏟️ Skorbord';
+      sbTab.addEventListener('click', function(e){
+        e.stopImmediatePropagation();
+        openStadiumView();
+      }, true);
+      fiksturTab.parentElement.insertBefore(sbTab, fiksturTab.nextSibling);
+
+      var clTab = document.createElement('button');
+      clTab.id = 'krdNavClTab';
+      clTab.type = 'button';
+      clTab.className = fiksturTab.className.replace(/\b(active|on)\b/g, '');
+      clTab.textContent = '🌟 Şampiyonlar Ligi';
+      clTab.addEventListener('click', function(e){
+        e.stopImmediatePropagation();
+        openPublicCL();
+      }, true);
+      sbTab.parentElement.insertBefore(clTab, sbTab.nextSibling);
+    }
+  }
+
+  setInterval(injectNavButtons, 400);
+  document.addEventListener('DOMContentLoaded', injectNavButtons);
 })();
 </script>
 </body></html>
