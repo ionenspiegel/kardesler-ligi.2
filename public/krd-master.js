@@ -23,7 +23,7 @@
   };
 
   const getS = () => (typeof S !== 'undefined' ? S : window._krdLiveS);
-  const (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) = () => {
+  const (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin)) = () => {
     const st = getS();
     const sl = (st && st.settings && st.settings.admin_slug) || 'krd-kontrol';
     const h = (location.hash || '').toLowerCase();
@@ -71,7 +71,7 @@
     if (w) w.remove();
     clearTimeout(_wakeTimer);
     const nav = document.getElementById('krdNavTabs');
-    if (!nav || (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) return;
+    if (!nav || (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) return;
     let clk = document.getElementById('krdSyncClock');
     if (!clk) {
       clk = document.createElement('span');
@@ -454,7 +454,7 @@
     const app = document.getElementById('app');
     if (!app || !app.parentNode) return;
 
-    if ((window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) {
+    if ((window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) {
       document.getElementById('krdNavTabs')?.remove();
       document.getElementById('krdDedicatedView')?.remove();
       document.getElementById('krdPinnedAnn')?.remove();
@@ -498,7 +498,7 @@
 
   function buildDedicatedPanels() {
     const app = document.getElementById('app');
-    if (!app || (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) return;
+    if (!app || (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) return;
     const tab = (window._krdActiveTab && window._krdActiveTab !== 'all') ? window._krdActiveTab : 'table';
     let host = document.getElementById('krdDedicatedView');
 
@@ -729,7 +729,7 @@
   function enhanceTableAndFixtures() {
     const app = document.getElementById('app');
     const st = getS();
-    if (!app || !st || !Array.isArray(st.teams) || !st.teams.length || (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) return;
+    if (!app || !st || !Array.isArray(st.teams) || !st.teams.length || (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) return;
 
     const ex = (window._krdData && window._krdData.extras) || {};
     let maint = document.getElementById('krdMaintScreen');
@@ -828,7 +828,7 @@
 
   function filterAppChildren() {
     const app = document.getElementById('app');
-    if (!app || (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) return;
+    if (!app || (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) return;
     const tab = (window._krdActiveTab && window._krdActiveTab !== 'all') ? window._krdActiveTab : 'table';
 
     Array.from(app.children).forEach(el => {
@@ -919,7 +919,7 @@
     const app = document.getElementById('app');
     if (!app) return;
 
-    if (!(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) {
+    if (!(window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) {
       document.querySelectorAll('#krdMasterAdmBox, #krdAdmSwitchBar').forEach(el => el.remove());
       return;
     }
@@ -1049,7 +1049,7 @@
     try {
       injectStyles();
       ensurePersistentChrome(); updateLastSyncBadge();
-      if ((window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))()) {
+      if ((window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))()) {
         renderAdminPanel();
       } else {
         document.querySelectorAll('#krdMasterAdmBox, .krd-adm-box').forEach(el => el.remove());
@@ -1806,7 +1806,7 @@
   window.__krdSafeVisitorPolish = true;
 
   function isAdminScreen() {
-    return (window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))();
+    return (window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin)) ? window.(window.isAdm ? window.isAdm() : !!(window.me && window.me.admin))() : !!(window.me && window.me.admin))();
   }
 
   function applyVisitorOnlyPolish() {

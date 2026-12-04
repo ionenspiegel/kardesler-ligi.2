@@ -6898,8 +6898,54 @@ window.isAdm = function () {
   return !!document.querySelector('.panel, #adminPanel, button[onclick*="setDirectScore"]');
 };
 var isAdm = window.isAdm;
+
+(function(){
+  if (window.__krdCleanErrToast) return;
+  window.__krdCleanErrToast = true;
+  function showUserErr(msg) {
+    if (!msg) return;
+    let el = document.getElementById('krdUserErrToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'krdUserErrToast';
+      el.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:99999;max-width:340px;background:#1e1b2e;color:#fecaca;border:1px solid #ef4444;border-radius:12px;padding:11px 14px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.45);transition:opacity .25s;';
+      document.body.appendChild(el);
+    }
+    el.textContent = '⚠️ ' + msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 4200);
+  }
+  const _fetch = window.fetch;
+  window.fetch = async function(input, init) {
+    try {
+      const res = await _fetch.apply(this, arguments);
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (!res.ok && url.includes('/api/') && !url.includes('/api/me')) {
+        let reason = 'İşlem tamamlanamadı (Hata kodu: ' + res.status + ')';
+        try {
+          const clone = res.clone();
+          const data = await clone.json();
+          if (data && data.error) reason = data.error;
+        } catch {}
+        if (res.status === 401) reason = 'Oturum süresi doldu veya yönetici girişi gerekli.';
+        else if (res.status === 403) reason = 'Bu işlem için yetkiniz bulunmuyor.';
+        else if (res.status === 429) reason = 'Çok sık işlem yaptınız, lütfen birkaç saniye bekleyin.';
+        else if (res.status >= 500) reason = 'Sunucu geçici bir hata verdi (' + reason + ').';
+        showUserErr(reason);
+      }
+      return res;
+    } catch (err) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (url.includes('/api/')) {
+        showUserErr('İnternet veya sunucu bağlantısı kesildi, tekrar deneyin.');
+      }
+      throw err;
+    }
+  };
+})();
 </script>
-<script defer src="/krd-master.js?v=20261205_v5"></script>
+<script defer src="/krd-master.js?v=20261205_clean"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -9992,42 +10038,6 @@ setInterval(function() {
       }, 150);
     }
   }, true);
-})();
-</script>
-<style id="krd-strict-infra">
-  #krdInfraMonitorCard, #krdInfraMonitorBox { display: none !important; }
-  .krd-yetki-active #krdInfraMonitorCard, .krd-yetki-active #krdInfraMonitorBox { display: block !important; }
-</style>
-<script id="krd-strict-infra-js">
-(function(){
-  function syncInfraBox(){
-    var card = document.getElementById('krdInfraMonitorCard') || document.getElementById('krdInfraMonitorBox');
-    if (!card) return;
-    var isFounder = !!(window.me && window.me.admin && window.me.isPrimary);
-    if (!isFounder) {
-      card.remove();
-      return;
-    }
-    var yetkiBtn = Array.from(document.querySelectorAll('button, [role="tab"], .tab, .atab')).find(function(b){
-      return /Yetki\s*&\s*Log/i.test(b.textContent || '') && (b.classList.contains('active') || b.classList.contains('on') || b.getAttribute('aria-selected') === 'true');
-    });
-    var admArea = document.getElementById('admPanel') || document.getElementById('adminPanel') || document.querySelector('[id*="adm"]');
-    var targetPane = null;
-    if (admArea && yetkiBtn) {
-      targetPane = Array.from(admArea.querySelectorAll('div, section')).find(function(p){
-        return p.offsetParent !== null && /Yönetici Ekle|Alt Yönetici|Denetim|Gizli Giriş/i.test(p.textContent || '') && !p.contains(admArea);
-      });
-    }
-    if (!yetkiBtn || !targetPane) {
-      card.style.setProperty('display', 'none', 'important');
-      return;
-    }
-    targetPane.classList.add('krd-yetki-active');
-    if (card.parentElement !== targetPane) targetPane.appendChild(card);
-    card.style.setProperty('display', 'block', 'important');
-  }
-  setInterval(syncInfraBox, 300);
-  document.addEventListener('click', function(){ setTimeout(syncInfraBox, 60); });
 })();
 </script>
 </body></html>
