@@ -4476,7 +4476,7 @@ let c='';
  if(tab==='s'){const s=S.settings;c=`<form class="card" style="display:grid;gap:10px" onsubmit="return sv(event)"><div class="row"><label>Lig adı<input name="name" value="${esc(s.name)}" required></label><label>Sezon<input name="season" value="${esc(s.season)}" required></label><label>Güncel hafta<input name="week" type="number" min="1" value="${esc(s.week)}"></label></div><div class="row"><label>Galibiyet puanı<input name="win" type="number" min="0" value="${esc(s.win)}"></label><label>Beraberlik puanı<input name="draw" type="number" min="0" value="${esc(s.draw)}"></label><label>Mağlubiyet puanı<input name="loss" type="number" min="0" value="${esc(s.loss)}"></label></div><button class="pri">Kaydet</button></form>
  <div class="sh"><h2>Şifre Değiştir</h2></div><form class="card row" onsubmit="return pw(event)"><input name="c" type="password" placeholder="Mevcut şifre" required autocomplete="current-password"><input name="n" type="password" placeholder="Yeni şifre (en az 8)" minlength="8" required autocomplete="new-password"><button class="pri">Değiştir</button></form>
  <div class="sh"><h2>Yedek & Geri Yükle</h2></div><div class="card row"><a href="/api/admin/backup" style="flex:0 0 auto"><button type="button">⬇ JSON yedeği indir</button></a><button type="button" onclick="$('#impFile').click()">⬆ JSON yedeği yükle</button><input id="impFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreJson(this)"></div>`}
- return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" onclick="tab='cl';render()" style="background:linear-gradient(135deg,#312e81,#b45309)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900!important;">🌟 KRD Şampiyonlar Ligi</button><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}<div id="krdInfraMonitorCard" class="card" style="margin-top:14px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.92);padding:14px;border-radius:14px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div style="font-weight:900;font-size:14.5px;color:#38bdf8;">🖥️ Altyapı, Sunucu Sağlık & Hata Monitörü</div><div style="display:flex;gap:6px;"><button type="button" class="xs" onclick="window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🔄 Durumu Ölç</button><button type="button" class="xs" onclick="window.__krdErrorLogs&&(window.__krdErrorLogs.length=0);window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🧹 Hataları Temizle</button></div></div><div id="krdInfraMonitorBody"><div style="font-size:12.5px;color:#94a3b8;">Canlı veritabanı gecikmesini ve hataları görmek için <b>🔄 Durumu Ölç</b> butonuna basın.</div></div></div>`}
+ return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" onclick="tab='cl';render()" style="background:linear-gradient(135deg,#312e81,#b45309)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900!important;">🌟 KRD Şampiyonlar Ligi</button><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}`}
 
 function restoreJson(inp){
  const file=inp.files?.[0];if(!file)return;
@@ -5152,6 +5152,86 @@ events.onmessage = async () => {
       throw netErr;
     }
   };
+
+  
+  function isFounderOnly() {
+    if (!(typeof ME !== 'undefined' && ME && ME.admin)) return false;
+    if (ME.role === 'founder' || ME.founder === true) return true;
+    // Eger role alani acikca 'mod' veya 'editor' degilse ve kurucu oturumuysa izin ver
+    return ME.role !== 'mod' && ME.role !== 'editor' && ME.role !== 'helper';
+  }
+
+  function mountFounderInfraCard() {
+    if (window.__krdIsTyping) return;
+    const existing = document.getElementById('krdInfraMonitorCard');
+    if (!isFounderOnly()) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    // 🛡️ Yetki & Log sekmesini veya basligini bul
+    const allEls = Array.from(document.querySelectorAll('button, [role="tab"], h2, h3, h4, .card, div'));
+    const yetkiTabBtn = allEls.find(el =>
+      (el.tagName === 'BUTTON' || el.getAttribute('role') === 'tab') &&
+      /Yetkis*&s*Log/i.test(el.textContent || '')
+    );
+
+    // Eger Yetki & Log sekmesi varsa ve baska sekme aciksa karti gizle, o sekme seciliyken goster
+    if (yetkiTabBtn) {
+      const isSelected =
+        yetkiTabBtn.classList.contains('active') ||
+        yetkiTabBtn.classList.contains('on') ||
+        yetkiTabBtn.getAttribute('aria-selected') === 'true' ||
+        /primary|blue|active|selected/i.test(yetkiTabBtn.className || '');
+      if (!isSelected) {
+        if (existing) existing.style.display = 'none';
+        return;
+      }
+    }
+
+    // Hedef kapsayici: 🛡️ Yetki & Log basliginin bulundugu kart veya aktif icerik alani
+    let targetContainer = null;
+    const yetkiHeader = allEls.find(el =>
+      el.id !== 'krdInfraMonitorCard' &&
+      !el.closest('#krdInfraMonitorCard') &&
+      /🛡️s*Yetkis*&s*Log/i.test(el.textContent || '') &&
+      (el.classList.contains('card') || el.tagName === 'SECTION' || el.tagName === 'DIV')
+    );
+
+    if (yetkiHeader) {
+      targetContainer = yetkiHeader.closest('.card') || yetkiHeader.parentElement;
+    } else {
+      targetContainer = document.querySelector('.panel') || document.getElementById('app');
+    }
+    if (!targetContainer) return;
+
+    if (existing) {
+      existing.style.display = 'block';
+      if (existing.parentElement !== targetContainer) {
+        targetContainer.appendChild(existing);
+      }
+      return;
+    }
+
+    const card = document.createElement('div');
+    card.id = 'krdInfraMonitorCard';
+    card.className = 'card';
+    card.style.cssText = 'margin-top:14px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);padding:14px;border-radius:14px;';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:14.5px;color:#38bdf8;">🖥️ Altyapı, Sunucu Sağlık & Hata Monitörü <span style="font-size:11px;background:rgba(251,191,36,0.16);color:#fbbf24;border:1px solid rgba(251,191,36,0.4);padding:2px 7px;border-radius:999px;margin-left:4px;">👑 Kurucu Özel</span></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="xs" onclick="window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🔄 Durumu Ölç</button>
+          <button type="button" class="xs" onclick="window.__krdErrorLogs&&(window.__krdErrorLogs.length=0);window.krdRefreshInfraCard&&window.krdRefreshInfraCard()">🧹 Hataları Temizle</button>
+        </div>
+      </div>
+      <div id="krdInfraMonitorBody"><div style="font-size:12.5px;color:#94a3b8;">Canlı veritabanı gecikmesini ve hataları görmek için <b>🔄 Durumu Ölç</b> butonuna basın.</div></div>
+    `;
+    targetContainer.appendChild(card);
+    if (typeof window.krdRefreshInfraCard === 'function') window.krdRefreshInfraCard();
+  }
+
+  setInterval(mountFounderInfraCard, 900);
 
   window.krdRefreshInfraCard = async function () {
     const box = document.getElementById('krdInfraMonitorBody');

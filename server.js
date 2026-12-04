@@ -303,6 +303,9 @@ async function api(req, res, u) {
       return send(res, 200, { ok: 1 });
     }
     if (M === 'GET' && P === '/api/admin/krd-infra-health') {
+      if (!auth || auth.role !== 'founder') {
+        return send(res, 403, { error: 'Bu altyapı monitörüne yalnızca kurucu erişebilir.' });
+      }
       const t0 = Date.now();
       let dbOk = false, dbErr = '', dbMs = 0, tableCounts = {};
       try {
