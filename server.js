@@ -599,6 +599,149 @@ ${allUpcomingByTeam}`;
 
     
     
+    
+    if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
+      const body = await readBody(req).catch(() => ({}));
+      const adminQ = String(body.question || '').trim().slice(0, 800);
+      if (!adminQ) return send(res, 400, { ok: 0, err: 'Yönetici sorusu boş olamaz.' });
+
+      try {
+        const runSql = typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null;
+        let teams = [], matches = [], clState = {}, settingsObj = {}, recentLogs = [];
+
+        if (runSql) {
+          try {
+            const tr = await runSql('SELECT id, name, code FROM teams ORDER BY id ASC');
+            teams = tr.rows || [];
+          } catch (_) {}
+          try {
+            const mr = await runSql('SELECT id, week, home_id, away_id, hs, aws, played, note FROM matches ORDER BY id ASC');
+            matches = mr.rows || [];
+          } catch (_) {}
+          try {
+            const sr = await runSql('SELECT key, value FROM settings');
+            (sr.rows || []).forEach(r => { settingsObj[r.key] = r.value; });
+            if (settingsObj.krd_cl_state) {
+              clState = typeof settingsObj.krd_cl_state === 'string' ? JSON.parse(settingsObj.krd_cl_state) : settingsObj.krd_cl_state;
+            }
+          } catch (_) {}
+          try {
+            const lr = await runSql('SELECT team, mode, question, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 10');
+            recentLogs = lr.rows || [];
+          } catch (_) {}
+        }
+
+        // Takim bazli aktivite, hukmen maglubiyet ve pasiflik analizi
+        const tMap = {};
+        teams.forEach(t => {
+          tMap[String(t.id)] = {
+            id: t.id,
+            name: t.name,
+            code: t.code || '',
+            played: 0,
+            unplayed: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            gf: 0,
+            ga: 0,
+            pts: 0,
+            forfeitLosses: 0,
+            notes: []
+          };
+        });
+
+        matches.forEach(m => {
+          const h = tMap[String(m.home_id)];
+          const a = tMap[String(m.away_id)];
+          const noteStr = String(m.note || '');
+          const isForfeit = /hükmen|çekildi/i.test(noteStr);
+          if (m.played) {
+            const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+            if (h) {
+              h.played++; h.gf += hs; h.ga += aws;
+              if (hs > aws) { h.wins++; h.pts += 3; }
+              else if (hs < aws) {
+                h.losses++;
+                if (isForfeit && hs === 0 && aws === 3) { h.forfeitLosses++; if (noteStr) h.notes.push(noteStr); }
+              } else { h.draws++; h.pts += 1; }
+            }
+            if (a) {
+              a.played++; a.gf += aws; a.ga += hs;
+              if (aws > hs) { a.wins++; a.pts += 3; }
+              else if (aws < hs) {
+                a.losses++;
+                if (isForfeit && aws === 0 && hs === 3) { a.forfeitLosses++; if (noteStr) a.notes.push(noteStr); }
+              } else { a.draws++; a.pts += 1; }
+            }
+          } else {
+            if (h) h.unplayed++;
+            if (a) a.unplayed++;
+          }
+        });
+
+        const teamList = Object.values(tMap).sort((x, y) => (y.pts - x.pts) || ((y.gf - y.ga) - (x.gf - x.ga)));
+        const maxPlayed = teamList.reduce((mx, t) => Math.max(mx, t.played), 0);
+
+        const teamSummaryLines = teamList.map((t, idx) => {
+          const uniqueNotes = [...new Set(t.notes)].slice(0, 2).join('; ');
+          return `#${idx + 1} ${t.name} (${t.code}) | Oynanan:${t.played}, Kalan:${t.unplayed} | G:${t.wins} B:${t.draws} M:${t.losses} | AV:${t.gf - t.ga} | P:${t.pts} | HükmenM:${t.forfeitLosses}${uniqueNotes ? ' | Not:' + uniqueNotes : ''}`;
+        }).join('\n');
+
+        const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+        if (!apiKey) {
+          return send(res, 200, {
+            ok: 1,
+            reply: '⚠️ Sunucuda GEMINI_API_KEY tanımlı değil. Render Environment Variables kısmından API anahtarını eklediğinde Yönetici AI Danışmanı tam kapasite çalışacaktır.'
+          });
+        }
+
+        const techContext = [
+          'Mimari: Node.js HTTP Sunucusu + PostgreSQL (Neon/Render) + Vanilla JS SPA (public/index.html) + Service Worker (public/sw.js).',
+          'Veritabanı Tabloları: teams, matches, settings, chat_messages, predictions, krd_ai_settings, krd_ai_logs.',
+          'Aktif Modüller: Puan Durumu, Fikstür & H2H, Maç Kartı Stadyum Skorbordu, KRD Şampiyonlar Ligi (/api/krd-cl), Canlı Kura Çekilişi (draw.js), Ziyaretçi KRD AI (/api/krd-ai) ve Yönetici KRD AI (/api/admin/krd-ai-advisor).',
+          `Genel İstatistik: Toplam ${teams.length} takım, toplam ${matches.length} fikstür maçı (en çok maç oynayan takım ${maxPlayed} maçta).`,
+          `Şampiyonlar Ligi Durumu: Aktif=${!!clState.active}, Sezon="${clState.season || '1. Devler Ligi'}", Mod="${clState.mode || 'hybrid'}", Katılımcı Sayısı=${Array.isArray(clState.teamIds) ? clState.teamIds.length : 0}, CL Maç Sayısı=${Array.isArray(clState.matches) ? clState.matches.length : 0}.`,
+          `Son Ziyaretçi AI Soruları: ${recentLogs.map(l => '[' + l.team + '] ' + l.question).join(' | ') || 'Henüz yok'}`
+        ].join('\n');
+
+        const sysPrompt = `Sen KRD PES Ligi platformunun Baş Teknik Mimarı ve Lig Komiseri Yapay Zekâ Danışmanısın.
+Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Ana menüdeki ziyaretçi botu gibi yüzeysel konuşma; doğrudan somut rakamlar, takım isimleri, teknik dosya/tablo adları ve uygulanabilir karar önerileri ver.
+
+GÖREV KURALLARI:
+1. "Ligden kimi atayım?" veya pasiflik sorulursa:
+   - Oynadığı maç sayısı lig ortalamasının/liderlerin çok gerisinde kalanları,
+   - Çok sayıda 3-0 hükmen mağlubiyeti (HükmenM) olanları,
+   - Ligden çekildiği not düşülmüş takımları
+   isim isim, rakamlarıyla ve net gerekçeleriyle (1. Derece Çıkarılmalı / 2. Derece Uyarı Verilmeli şeklinde) listele.
+2. Site ve teknik sorular sorulursa:
+   - Node.js, PostgreSQL tabloları, Render deploy süreci, Service Worker önbelleği (sw.js), API uçları ve performans/güvenlik iyileştirmeleri hakkında net, anlaşılır ve uygulanabilir teknik çözüm ver.
+3. Yanıtların düzenli madde işaretli, net ve doğrudan karar almaya yönelik olsun. Gereksiz selamlama yapma.
+
+SİTE TEKNİK DURUMU:
+${techContext}
+
+GÜNCEL TAKIM & AKTİVİTE TABLOSU:
+${teamSummaryLines || 'Takım verisi bulunamadı.'}`;
+
+        const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+        const gRes = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: adminQ }] }],
+            generationConfig: { temperature: 0.35, maxOutputTokens: 1200 }
+          })
+        });
+        const gData = await gRes.json();
+        const replyText = gData?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '⚠️ Yapay zekâdan yanıt alınamadı.';
+        return send(res, 200, { ok: 1, reply: replyText.trim() });
+      } catch (e) {
+        return send(res, 500, { ok: 0, err: e.message || 'Yönetici AI hatası' });
+      }
+    }
+
     if (M === 'GET' && P === '/api/admin/krd-ai-logs') {
       let rows = [];
       try {
