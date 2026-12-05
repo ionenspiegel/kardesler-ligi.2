@@ -5346,82 +5346,179 @@ events.onmessage = async () => {
     if (window.__krdFixTopNavTabs) return;
     window.__krdFixTopNavTabs = true;
 
-    function openScoreboardFromTopNav() {
-      // 1. Varsa once sayfa icindeki Skorbord/Stadyum bolumunu veya modalini bul
-      const sbModal = document.getElementById('stadiumScoreboardModal') || document.getElementById('scoreboardModal');
-      if (sbModal) {
-        sbModal.style.setProperty('display', 'flex', 'important');
-        return true;
-      }
-
-      // 2. openStadiumScoreboard fonksiyonu varsa canli veya son macin ID'si ile ac
-      if (typeof window.openStadiumScoreboard === 'function') {
-        let targetId = 0;
-        if (typeof S !== 'undefined' && S && Array.isArray(S.matches) && S.matches.length) {
-          const liveM = S.matches.find(m => !m.played && (Number(m.hs) > 0 || Number(m.aws) > 0 || m.live));
-          const nextM = S.matches.find(m => !m.played);
-          const lastM = [...S.matches].reverse().find(m => m.played);
-          const pick = liveM || nextM || lastM || S.matches[0];
-          if (pick) targetId = Number(pick.id);
-        }
-        if (!targetId) {
-          const anySbBtn = document.querySelector('button[onclick*="openStadiumScoreboard("]');
-          const m = anySbBtn && (anySbBtn.getAttribute('onclick') || '').match(/openStadiumScoreboard((d+))/);
-          if (m) targetId = Number(m[1]);
-        }
-        if (targetId) {
-          window.openStadiumScoreboard(targetId);
-          return true;
-        }
-      }
-
-      // 3. Fiksturdeki ilk Skorbord butonunu tetikle
-      const fallbackBtn = document.querySelector('button[onclick*="openStadiumScoreboard("]');
-      if (fallbackBtn) {
-        fallbackBtn.click();
-        return true;
-      }
-      if (typeof toast === 'function') toast('🏟️ Skorbord için henüz kayıtlı maç bulunamadı.');
-      return false;
+    function escNav(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    function openChampionsLeagueFromTopNav() {
-      // 1. Varsa yerlesik tab fonksiyonunu dene
-      if (typeof window.setTab === 'function') {
-        try { window.setTab('ucl'); } catch (_) {}
-        try { window.setTab('cl'); } catch (_) {}
-        try { window.setTab('champions'); } catch (_) {}
+    function getLeagueStateSafe() {
+      if (typeof S !== 'undefined' && S && Array.isArray(S.teams)) return S;
+      if (window.S && Array.isArray(window.S.teams)) return window.S;
+      return null;
+    }
+
+    function closeCustomTopViews() {
+      const box = document.getElementById('krdCustomTopTabContainer');
+      if (box) box.remove();
+    }
+
+    function getHostAfterTopBar(clickedBtn) {
+      const bar = clickedBtn.closest('div, nav, header') || clickedBtn.parentElement;
+      const appRoot = document.getElementById('app') || document.body;
+      let box = document.getElementById('krdCustomTopTabContainer');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'krdCustomTopTabContainer';
+        box.style.cssText = 'max-width:1100px;margin:12px auto;padding:0 12px;';
+        if (bar && bar.parentElement) {
+          bar.insertAdjacentElement('afterend', box);
+        } else {
+          appRoot.prepend(box);
+        }
+      }
+      return box;
+    }
+
+    function renderPublicScoreboardView(clickedBtn) {
+      const st = getLeagueStateSafe();
+      const box = getHostAfterTopBar(clickedBtn);
+      if (!st) {
+        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;">⏳ Lig verileri yükleniyor...</div>';
+        return;
+      }
+      const teamsMap = {};
+      (st.teams || []).forEach(t => { teamsMap[String(t.id)] = t; });
+      const matches = Array.isArray(st.matches) ? st.matches : [];
+      const liveMatches = matches.filter(m => !m.played && (Number(m.hs) > 0 || Number(m.aws) > 0 || m.live));
+      const playedMatches = [...matches].filter(m => m.played).reverse().slice(0, 14);
+      const upcomingMatches = matches.filter(m => !m.played).slice(0, 8);
+      const showcase = liveMatches[0] || playedMatches[0] || upcomingMatches[0];
+
+      const renderMatchRow = (m, badgeTxt, badgeColor) => {
+        const h = teamsMap[String(m.h)] || { name: 'Ev Sahibi', code: 'EV' };
+        const a = teamsMap[String(m.a)] || { name: 'Deplasman', code: 'DEP' };
+        const scoreTxt = (m.played || Number(m.hs) > 0 || Number(m.aws) > 0) ? (Number(m.hs || 0) + ' - ' + Number(m.aws || 0)) : 'VS';
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:11px;padding:10px 12px;margin-bottom:8px;">
+            <div style="flex:1;text-align:right;font-weight:800;font-size:13px;color:#f8fafc;">${escNav(h.name)}</div>
+            <div style="min-width:86px;text-align:center;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:5px 8px;font-weight:900;font-size:14px;color:#38bdf8;">${escNav(scoreTxt)}</div>
+            <div style="flex:1;text-align:left;font-weight:800;font-size:13px;color:#f8fafc;">${escNav(a.name)}</div>
+            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${badgeColor};color:#fff;">${escNav(badgeTxt)}</span>
+          </div>
+        `;
+      };
+
+      let heroHtml = '';
+      if (showcase) {
+        const hh = teamsMap[String(showcase.h)] || { name: 'Ev Sahibi' };
+        const aa = teamsMap[String(showcase.a)] || { name: 'Deplasman' };
+        heroHtml = `
+          <div style="background:linear-gradient(135deg,#09152b,#111d3a);border:1px solid rgba(56,189,248,0.45);border-radius:14px;padding:18px;margin-bottom:14px;text-align:center;">
+            <div style="font-size:11px;font-weight:900;letter-spacing:1px;color:#38bdf8;margin-bottom:8px;">🏟️ KRD STADYUM SKORBORD EKRANI · HAFTA ${escNav(showcase.w || 1)}</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
+              <div style="font-size:17px;font-weight:900;color:#fff;min-width:120px;">${escNav(hh.name)}</div>
+              <div style="font-size:28px;font-weight:900;background:#020617;border:2px solid #38bdf8;border-radius:12px;padding:6px 18px;color:#38bdf8;">${Number(showcase.hs || 0)} - ${Number(showcase.aws || 0)}</div>
+              <div style="font-size:17px;font-weight:900;color:#fff;min-width:120px;">${escNav(aa.name)}</div>
+            </div>
+            ${showcase.note ? '<div style="margin-top:8px;font-size:12px;color:#fbbf24;">📝 ' + escNav(showcase.note) + '</div>' : ''}
+          </div>
+        `;
       }
 
-      // 2. DOM icindeki Sampiyonlar Ligi bolumunu/kartini bul, gorunur yap ve kaydir
-      const candidates = Array.from(document.querySelectorAll('section, .card, div[id]')).filter(el => {
-        if (el.closest('#krdAiDrawer') || el.closest('#krdAdminAiSeparateView')) return false;
-        const idStr = (el.id || '').toLowerCase();
-        if (idStr.includes('ucl') || idStr.includes('champ') || idStr === 'clsec' || idStr === 'clcard') return true;
-        const h = el.querySelector('h1, h2, h3, h4, .sec-title, .card-title');
-        return h && /Şampiyonlars*Ligi/i.test(h.textContent || '') && el.textContent.length > 40;
+      box.innerHTML = `
+        <div class="card" style="border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.97);padding:16px;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <div style="font-weight:900;font-size:16px;color:#38bdf8;">🏟️ Canlı & Son Maçlar Skorbordu</div>
+            <button type="button" class="xs" onclick="document.getElementById('krdCustomTopTabContainer')?.remove()">✖ Kapat</button>
+          </div>
+          ${heroHtml}
+          ${liveMatches.length ? '<div style="font-weight:800;font-size:13px;color:#f87171;margin:8px 0;">🔴 Canlı Oynananlar</div>' + liveMatches.map(m => renderMatchRow(m, 'CANLI', '#dc2626')).join('') : ''}
+          <div style="font-weight:800;font-size:13px;color:#93c5fd;margin:10px 0 6px;">✅ Tamamlanan Son Maçlar</div>
+          ${playedMatches.length ? playedMatches.map(m => renderMatchRow(m, 'H' + (m.w || 1), '#1e293b')).join('') : '<div style="font-size:12.5px;color:#94a3b8;">Henüz tamamlanan maç yok.</div>'}
+          ${upcomingMatches.length ? '<div style="font-weight:800;font-size:13px;color:#fbbf24;margin:12px 0 6px;">⏳ Sıradaki Fikstür Maçları</div>' + upcomingMatches.map(m => renderMatchRow(m, 'H' + (m.w || 1), '#334155')).join('') : ''}
+        </div>
+      `;
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPublicChampionsLeagueView(clickedBtn) {
+      const st = getLeagueStateSafe();
+      const box = getHostAfterTopBar(clickedBtn);
+      if (!st) {
+        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;">⏳ Şampiyonlar Ligi verileri yükleniyor...</div>';
+        return;
+      }
+
+      // Puan durumunu hesapla ve ilk 8 takimi Sampiyonlar Ligi potasinda goster
+      const stats = {};
+      (st.teams || []).forEach(t => {
+        stats[String(t.id)] = { id: t.id, name: t.name, code: t.code || '', o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 };
+      });
+      (st.matches || []).forEach(m => {
+        if (!m.played) return;
+        const h = stats[String(m.h)], a = stats[String(m.a)];
+        if (!h || !a) return;
+        const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+        h.o++; a.o++; h.ag += hs; h.yg += aws; a.ag += aws; a.yg += hs;
+        if (hs > aws) { h.g++; h.p += 3; a.m++; }
+        else if (aws > hs) { a.g++; a.p += 3; h.m++; }
+        else { h.b++; a.b++; h.p += 1; a.p += 1; }
       });
 
-      if (candidates.length) {
-        candidates.forEach(sec => {
-          sec.style.setProperty('display', 'block', 'important');
-          sec.hidden = false;
-          sec.classList.remove('hidden', 'hide');
-        });
-        candidates[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return true;
+      const ranked = Object.values(stats).sort((x, y) => (y.p - x.p) || ((y.ag - y.yg) - (x.ag - x.yg)) || (y.ag - x.ag));
+      const uclTop8 = ranked.slice(0, 8);
+
+      const uclData = st.ucl || st.championsLeague || null;
+      const uclMatches = (uclData && Array.isArray(uclData.matches)) ? uclData.matches : [];
+
+      let bracketHtml = '';
+      if (uclMatches.length) {
+        bracketHtml = uclMatches.map(m => `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#020617;border:1px solid rgba(250,204,21,0.35);border-radius:10px;padding:9px 12px;margin-bottom:7px;">
+            <span style="font-weight:800;color:#fff;">${escNav(m.homeName || m.h)}</span>
+            <span style="font-weight:900;color:#facc15;">${m.played ? (m.hs + ' - ' + m.aws) : 'VS'}</span>
+            <span style="font-weight:800;color:#fff;">${escNav(m.awayName || m.a)}</span>
+          </div>
+        `).join('');
+      } else if (uclTop8.length >= 2) {
+        const pairs = [
+          [uclTop8[0], uclTop8[7], 'Çeyrek Final 1 (1. vs 8.)'],
+          [uclTop8[1], uclTop8[6], 'Çeyrek Final 2 (2. vs 7.)'],
+          [uclTop8[2], uclTop8[5], 'Çeyrek Final 3 (3. vs 6.)'],
+          [uclTop8[3], uclTop8[4], 'Çeyrek Final 4 (4. vs 5.)']
+        ].filter(p => p[0] && p[1]);
+
+        bracketHtml = pairs.map(([t1, t2, lbl]) => `
+          <div style="background:#020617;border:1px solid rgba(250,204,21,0.3);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+            <div style="font-size:11px;font-weight:800;color:#facc15;margin-bottom:5px;">🌟 ${escNav(lbl)}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-weight:900;color:#f8fafc;">${escNav(t1.name)} (${t1.p} P)</span>
+              <span style="font-weight:900;color:#38bdf8;">VS</span>
+              <span style="font-weight:900;color:#f8fafc;">${escNav(t2.name)} (${t2.p} P)</span>
+            </div>
+          </div>
+        `).join('');
       }
 
-      // 3. KRD Sampiyonlar Ligi butonu veya acilir penceresi varsa tetikle
-      const clTrigger = Array.from(document.querySelectorAll('button, a')).find(b =>
-        !b.dataset.krdNavPatched && /KRDs*Şampiyonlars*Ligi/i.test(b.textContent || '')
-      );
-      if (clTrigger) {
-        clTrigger.click();
-        return true;
-      }
-      if (typeof toast === 'function') toast('🌟 Şampiyonlar Ligi bölümü yükleniyor...');
-      return false;
+      box.innerHTML = `
+        <div class="card" style="border:1px solid rgba(250,204,21,0.45);background:linear-gradient(180deg,#0b132b,#0f172a);padding:16px;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <div style="font-weight:900;font-size:16px;color:#facc15;">🌟 KRD Şampiyonlar Ligi Kupası & Eleme Eşleşmeleri</div>
+            <button type="button" class="xs" onclick="document.getElementById('krdCustomTopTabContainer')?.remove()">✖ Kapat</button>
+          </div>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">Anlık lig puan tablosuna göre ilk 8 sıradaki takımlar <b>KRD Şampiyonlar Ligi</b> eleme potasında yer alır.</div>
+          ${bracketHtml || '<div style="font-size:12.5px;color:#94a3b8;">Henüz yeterli takım verisi oluşmadı.</div>'}
+          <div style="margin-top:12px;font-weight:800;font-size:13px;color:#93c5fd;margin-bottom:6px;">🏆 Şampiyonlar Ligi Potasındaki İlk 8 Takım</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;">
+            ${uclTop8.map((t, i) => `
+              <div style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;font-size:12.5px;">
+                <span><b style="color:#facc15;">#${i + 1}</b> ${escNav(t.name)}</span>
+                <b style="color:#38bdf8;">${t.p} P</b>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function bindTopNavFixes() {
@@ -5434,14 +5531,19 @@ events.onmessage = async () => {
           btn.addEventListener('click', function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            openScoreboardFromTopNav();
+            renderPublicScoreboardView(btn);
           }, true);
         } else if (/^🌟?s*Şampiyonlars*Ligi$/i.test(txt)) {
           btn.dataset.krdNavPatched = '1';
           btn.addEventListener('click', function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            openChampionsLeagueFromTopNav();
+            renderPublicChampionsLeagueView(btn);
+          }, true);
+        } else if (/^(🏠?s*Tümü|📊?s*Puan|📅?s*Fikstür|🎯?s*Tahmin|📜?s*Kurallar)/i.test(txt)) {
+          btn.dataset.krdNavPatched = '1';
+          btn.addEventListener('click', function () {
+            closeCustomTopViews();
           }, true);
         }
       });
