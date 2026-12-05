@@ -601,9 +601,10 @@ ${allUpcomingByTeam}`;
     
     
     if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
-      const body = await readBody(req).catch(() => ({}));
-      const adminQ = String(body.question || '').trim().slice(0, 800);
-      if (!adminQ) return send(res, 400, { ok: 0, err: 'Yönetici sorusu boş olamaz.' });
+      const body = (req && req.body && typeof req.body === 'object')
+        ? req.body
+        : (typeof readBody === 'function' ? await readBody(req).catch(() => ({})) : {});
+      const adminQ = String((body && (body.question || body.q || body.prompt)) || 'Ligdeki pasif takımları, gerçek maç sayılarını ve site teknik durumunu özetle.').trim().slice(0, 800);
 
       try {
         let teams = [];

@@ -5548,6 +5548,54 @@ events.onmessage = async () => {
     setTimeout(renderCleanChampionsLeague, 900);
   })();
 
+  
+  ;(function () {
+    window.krdAskAdminAdvisor = async function (presetQ) {
+      const inp = document.getElementById('krdAdminAdvisorInp');
+      const out = document.getElementById('krdAdminAdvisorOut');
+      const btn = document.getElementById('krdAdminAdvisorBtn');
+      if (!inp || !out) return;
+
+      const q = (typeof presetQ === 'string' && presetQ.trim()) ? presetQ.trim() : inp.value.trim();
+      if (!q) { inp.focus(); return; }
+      if (typeof presetQ === 'string' && presetQ.trim()) inp.value = presetQ.trim();
+
+      if (btn) btn.disabled = true;
+      out.style.display = 'block';
+      out.innerHTML = '<div style="color:#38bdf8;font-weight:800;">🧠 Gerçek oynanan maçlar, hükmen skorlar ve site veritabanı analiz ediliyor...</div>';
+
+      const escLocal = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      try {
+        let d = null;
+        if (typeof apiReq === 'function') {
+          d = await apiReq('POST', '/api/admin/krd-ai-advisor', { question: q });
+        } else {
+          const r = await fetch('/api/admin/krd-ai-advisor', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: q })
+          });
+          const rawTxt = await r.text();
+          try { d = JSON.parse(rawTxt); } catch (_) { d = { ok: 0, err: 'HTTP ' + r.status + ': ' + rawTxt.slice(0, 140) }; }
+        }
+
+        if (d && d.reply) {
+          out.innerHTML =
+            '<div style="font-size:11.5px;font-weight:900;color:#38bdf8;margin-bottom:6px;">🧠 KRD Yönetici AI Danışmanı Analizi:</div>' +
+            '<div style="white-space:pre-wrap;word-break:break-word;line-height:1.58;color:#f1f5f9;font-size:13px;">' + escLocal(d.reply) + '</div>';
+        } else {
+          const errDetail = (d && (d.err || d.error || d.message)) || ('Beklenmeyen yanıt: ' + JSON.stringify(d || {}));
+          out.innerHTML = '<div style="color:#f87171;">⚠️ Hata: ' + escLocal(errDetail) + '</div>';
+        }
+      } catch (e) {
+        out.innerHTML = '<div style="color:#f87171;">⚠️ Bağlantı/Yetki hatası: ' + escLocal(e && e.message ? e.message : String(e)) + '</div>';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+  })();
   /* KRD_AI_LOCKED_START: Bu bloga dokunma */
   if (window.__krdAiUiLoaded) return;
   window.__krdAiUiLoaded = true;
@@ -5954,42 +6002,7 @@ events.onmessage = async () => {
 
   
   
-  window.krdAskAdminAdvisor = async function (presetQ) {
-    const inp = document.getElementById('krdAdminAdvisorInp');
-    const out = document.getElementById('krdAdminAdvisorOut');
-    const btn = document.getElementById('krdAdminAdvisorBtn');
-    if (!inp || !out) return;
-
-    const q = (typeof presetQ === 'string' && presetQ.trim()) ? presetQ.trim() : inp.value.trim();
-    if (!q) {
-      inp.focus();
-      return;
-    }
-    if (typeof presetQ === 'string' && presetQ.trim()) inp.value = presetQ.trim();
-
-    if (btn) btn.disabled = true;
-    out.style.display = 'block';
-    out.innerHTML = '<div style="color:#38bdf8;font-weight:800;">🧠 Lig verileri, hükmen kayıtları ve site mimarisi analiz ediliyor...</div>';
-
-    try {
-      const r = await fetch('/api/admin/krd-ai-advisor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q })
-      });
-      const d = await r.json();
-      if (!r.ok || !d.ok) {
-        out.innerHTML = '<div style="color:#f87171;">⚠️ Hata: ' + escAi(d.err || 'Yanıt alınamadı') + '</div>';
-      } else {
-        out.innerHTML = '<div style="font-size:11.5px;font-weight:900;color:#38bdf8;margin-bottom:6px;">🧠 KRD Yönetici AI Analizi:</div>' +
-          '<div style="white-space:pre-wrap;word-break:break-word;line-height:1.55;color:#f1f5f9;font-size:13px;">' + escAi(d.reply) + '</div>';
-      }
-    } catch (e) {
-      out.innerHTML = '<div style="color:#f87171;">⚠️ Bağlantı hatası: ' + escAi(e.message) + '</div>';
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  };
+  
 
   window.krdLoadAdminAiLogs = async function () {
     const box = document.getElementById('krdAiLogsListBox');
