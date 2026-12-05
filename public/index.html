@@ -5303,6 +5303,44 @@ events.onmessage = async () => {
 
 
 ;(function () {
+  
+  ;(function () {
+    if (window.__krdHideInlineTeamForm) return;
+    window.__krdHideInlineTeamForm = true;
+
+    function removeDuplicateInlineFormBadges() {
+      // Puan durumu satirlarindaki takim hucresini (ilk 2-3 td) tara, en sagdaki SON 5 sutununa dokunma
+      document.querySelectorAll('table tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length < 6) return;
+        const teamCell = tds[1] || tds[0];
+        if (!teamCell) return;
+
+        // Sadece 1 harfli G / B / M form rozeti olan kucuk kutucuklari bul
+        const miniBadges = Array.from(teamCell.querySelectorAll('span, div, b, i')).filter(el => {
+          if (el.children.length > 0) return false;
+          const txt = (el.textContent || '').trim();
+          return /^[GBM]$/.test(txt);
+        });
+
+        miniBadges.forEach(b => {
+          const parentGroup = b.parentElement;
+          b.style.setProperty('display', 'none', 'important');
+          // Eger ebeveyn kapsayici sadece bu G/B/M kutucuklarini tutuyorsa kapsayici boslugunu da gizle
+          if (parentGroup && parentGroup !== teamCell) {
+            const groupText = (parentGroup.textContent || '').replace(/\s+/g, '');
+            if (/^[GBM]{1,10}$/.test(groupText)) {
+              parentGroup.style.setProperty('display', 'none', 'important');
+            }
+          }
+        });
+      });
+    }
+
+    setInterval(removeDuplicateInlineFormBadges, 600);
+    document.addEventListener('DOMContentLoaded', removeDuplicateInlineFormBadges);
+  })();
+  
   /* KRD_AI_LOCKED_START: Bu bloga dokunma */
   if (window.__krdAiUiLoaded) return;
   window.__krdAiUiLoaded = true;
