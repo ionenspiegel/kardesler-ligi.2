@@ -606,32 +606,40 @@ ${allUpcomingByTeam}`;
       if (!adminQ) return send(res, 400, { ok: 0, err: 'Yönetici sorusu boş olamaz.' });
 
       try {
-        const runSql = typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null;
-        let teams = [], matches = [], clState = {}, settingsObj = {}, recentLogs = [];
+        let teams = [];
+        let matches = [];
+        let clState = {};
+        let recentLogs = [];
 
-        if (runSql) {
+        // 1. pool veya getKrdAiSqlRunner uzerinden guvenli veri cek
+        const queryFn = (typeof pool !== 'undefined' && pool && typeof pool.query === 'function')
+          ? (sql, params) => pool.query(sql, params)
+          : (typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null);
+
+        if (queryFn) {
           try {
-            const tr = await runSql('SELECT id, name, code FROM teams ORDER BY id ASC');
-            teams = tr.rows || [];
+            const tr = await queryFn('SELECT id, name, code FROM teams ORDER BY id ASC');
+            teams = (tr && tr.rows) || [];
           } catch (_) {}
+
           try {
-            const mr = await runSql('SELECT id, week, home_id, away_id, hs, aws, played, note FROM matches ORDER BY id ASC');
-            matches = mr.rows || [];
+            const mr = await queryFn('SELECT id, week, home_id, away_id, hs, aws, played, note FROM matches ORDER BY id ASC');
+            matches = (mr && mr.rows) || [];
           } catch (_) {}
+
           try {
-            const sr = await runSql('SELECT key, value FROM settings');
-            (sr.rows || []).forEach(r => { settingsObj[r.key] = r.value; });
-            if (settingsObj.krd_cl_state) {
-              clState = typeof settingsObj.krd_cl_state === 'string' ? JSON.parse(settingsObj.krd_cl_state) : settingsObj.krd_cl_state;
-            }
+            const sr = await queryFn("SELECT key, value FROM settings WHERE key = 'krd_cl_state' LIMIT 1");
+            const rawVal = sr && sr.rows && sr.rows[0] && sr.rows[0].value;
+            if (rawVal) clState = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
           } catch (_) {}
+
           try {
-            const lr = await runSql('SELECT team, mode, question, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 10');
-            recentLogs = lr.rows || [];
+            const lr = await queryFn('SELECT team, mode, question, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 10');
+            recentLogs = (lr && lr.rows) || [];
           } catch (_) {}
         }
 
-        // Takim bazli GERCEK mac, hukmen galibiyet/maglubiyet ve ligden cikis analizi
+        // 2. Gercek sahada oynanan mac vs hukmen mac ayrimi
         const tMap = {};
         teams.forEach(t => {
           tMap[String(t.id)] = {
@@ -662,7 +670,6 @@ ${allUpcomingByTeam}`;
           if (m.played) {
             const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
             if (isForfeit) {
-              // Hukmen maclari GERCEK oynanan mac sayisina (realPlayed) EKLEME!
               if (h) {
                 h.gf += hs; h.ga += aws;
                 if (hs > aws) { h.forfeitWins++; h.pts += 3; }
@@ -682,7 +689,6 @@ ${allUpcomingByTeam}`;
                 }
               }
             } else {
-              // Gercek sahada oynanan mac
               if (h) {
                 h.realPlayed++; h.gf += hs; h.ga += aws;
                 if (hs > aws) { h.realWins++; h.pts += 3; }
@@ -702,7 +708,6 @@ ${allUpcomingByTeam}`;
           }
         });
 
-        // Eger bir takimin hic gercek maci yoksa ve 5+ hukmen maglubiyeti varsa o da ligden cikmis sayilir
         Object.values(tMap).forEach(t => {
           if (t.realPlayed === 0 && t.forfeitLosses >= 5) t.withdrawn = true;
         });
@@ -715,41 +720,73 @@ ${allUpcomingByTeam}`;
           const statusTag = t.withdrawn
             ? '[ZATEN LİGDEN ÇIKMIŞ/PASİF]'
             : (t.realPlayed === 0 ? '[⚠️ HİÇ GERÇEK MAÇ OYNAMADI - SADECE HÜKMEN]' : '[AKTİF]');
-          return `#${idx + 1} ${t.name} (${t.code}) ${statusTag} | GerçekOynanan:${t.realPlayed} (G:${t.realWins} B:${t.realDraws} M:${t.realLosses}) | HükmenG:${t.forfeitWins} HükmenM:${t.forfeitLosses} | KalanMaç:${t.unplayed} | AV:${t.gf - t.ga} | P:${t.pts}${uniqueNotes ? ' | Not:' + uniqueNotes : ''}`;
+          return '#' + (idx + 1) + ' ' + t.name + ' (' + t.code + ') ' + statusTag +
+            ' | GerçekOynanan:' + t.realPlayed + ' (G:' + t.realWins + ' B:' + t.realDraws + ' M:' + t.realLosses + ')' +
+            ' | HükmenG:' + t.forfeitWins + ' HükmenM:' + t.forfeitLosses +
+            ' | KalanMaç:' + t.unplayed + ' | AV:' + (t.gf - t.ga) + ' | P:' + t.pts +
+            (uniqueNotes ? ' | Not:' + uniqueNotes : '');
         }).join('\n');
+
+        // Yerel fallback analiz (API anahtari yoksa veya dis servis yanit vermezse)
+        const buildLocalReport = (reasonNote) => {
+          const activeZeroReal = teamList.filter(t => !t.withdrawn && t.realPlayed === 0);
+          const lowReal = teamList.filter(t => !t.withdrawn && t.realPlayed > 0 && t.realPlayed < Math.max(3, Math.floor(maxPlayed * 0.5)));
+          const withdrawnTeams = teamList.filter(t => t.withdrawn);
+
+          const lines = [];
+          if (reasonNote) lines.push('ℹ️ Not: ' + reasonNote + '\n');
+          lines.push('📊 GERÇEK SAHADA OYNANAN MAÇ ANALİZİ (Hükmen Skorlar Hariç):');
+          lines.push('• Sahada en çok gerçek maç oynayan takım: ' + maxPlayed + ' maç | Toplam takım: ' + teams.length + ' | Toplam maç kaydı: ' + matches.length);
+          lines.push('');
+          lines.push('🚨 Sahada 0 Gerçek Maç Oynayıp Ligde Görünenler (Hükmen Skorlarla Puan Alanlar Dahil):');
+          if (activeZeroReal.length) {
+            activeZeroReal.forEach(t => {
+              lines.push('  - ' + t.name + ': Gerçek maç = 0, HükmenG = ' + t.forfeitWins + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts);
+            });
+          } else {
+            lines.push('  - Sahada 0 gerçek maç oynayan aktif takım bulunmuyor.');
+          }
+          lines.push('');
+          lines.push('⏳ Gerçek Maç Sayısı Düşük / Fikstür Gerisinde Kalanlar:');
+          if (lowReal.length) {
+            lowReal.forEach(t => {
+              lines.push('  - ' + t.name + ': Gerçek maç = ' + t.realPlayed + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts);
+            });
+          } else {
+            lines.push('  - Kritik seviyede geride kalan aktif takım yok.');
+          }
+          lines.push('');
+          lines.push('🏳️ Zaten Ligden Çıkmış / Pasif Sayılan Takımlar:');
+          if (withdrawnTeams.length) {
+            withdrawnTeams.forEach(t => {
+              lines.push('  - ' + t.name + ' (HükmenM: ' + t.forfeitLosses + ')');
+            });
+          } else {
+            lines.push('  - Kayıtlı çekilme yok.');
+          }
+          return lines.join('\n');
+        };
 
         const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
         if (!apiKey) {
-          return send(res, 200, {
-            ok: 1,
-            reply: '⚠️ Sunucuda GEMINI_API_KEY tanımlı değil. Render Environment Variables kısmından API anahtarını eklediğinde Yönetici AI Danışmanı tam kapasite çalışacaktır.'
-          });
+          return send(res, 200, { ok: 1, reply: buildLocalReport('GEMINI_API_KEY tanımlı değil, doğrudan veritabanı analizi gösteriliyor.') });
         }
 
         const techContext = [
-          'Mimari: Node.js HTTP Sunucusu + PostgreSQL (Neon/Render) + Vanilla JS SPA (public/index.html) + Service Worker (public/sw.js).',
+          'Mimari: Node.js HTTP Sunucusu + PostgreSQL + Vanilla JS SPA (public/index.html) + Service Worker (public/sw.js).',
           'Veritabanı Tabloları: teams, matches, settings, chat_messages, predictions, krd_ai_settings, krd_ai_logs.',
           'Aktif Modüller: Puan Durumu, Fikstür & H2H, Maç Kartı Stadyum Skorbordu, KRD Şampiyonlar Ligi (/api/krd-cl), Canlı Kura Çekilişi (draw.js), Ziyaretçi KRD AI (/api/krd-ai) ve Yönetici KRD AI (/api/admin/krd-ai-advisor).',
-          `Genel İstatistik: Toplam ${teams.length} takım, toplam ${matches.length} fikstür maçı (sahada en çok gerçek maç oynayan takım ${maxPlayed} maçta).`,
-          `Şampiyonlar Ligi Durumu: Aktif=${!!clState.active}, Sezon="${clState.season || '1. Devler Ligi'}", Mod="${clState.mode || 'hybrid'}", Katılımcı Sayısı=${Array.isArray(clState.teamIds) ? clState.teamIds.length : 0}, CL Maç Sayısı=${Array.isArray(clState.matches) ? clState.matches.length : 0}.`,
-          `Son Ziyaretçi AI Soruları: ${recentLogs.map(l => '[' + l.team + '] ' + l.question).join(' | ') || 'Henüz yok'}`
+          'Genel İstatistik: Toplam ' + teams.length + ' takım, toplam ' + matches.length + ' fikstür maçı (sahada en çok gerçek maç oynayan takım ' + maxPlayed + ' maçta).',
+          'Şampiyonlar Ligi Durumu: Aktif=' + !!clState.active + ', Sezon="' + (clState.season || '1. Devler Ligi') + '", Mod="' + (clState.mode || 'hybrid') + '", Katılımcı=' + (Array.isArray(clState.teamIds) ? clState.teamIds.length : 0) + ', CL Maç=' + (Array.isArray(clState.matches) ? clState.matches.length : 0) + '.'
         ].join('\n');
 
-        const sysPrompt = `Sen KRD PES Ligi platformunun Baş Teknik Mimarı ve Lig Komiseri Yapay Zekâ Danışmanısın.
-Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Somut rakamlar, takım isimleri ve net karar önerileri ver.
-
-KRİTİK KURAL (GERÇEK MAÇ vs HÜKMEN MAÇ AYRIMI):
-- Tablodaki "GerçekOynanan" sayısı takımın sahada gerçekten oynadığı maçtır.
-- "HükmenG" ise ligden çıkan rakiplerden (Fenerbahçe, Galaksigücü, SpideX, Dortmund vb.) otomatik gelen 3-0 hükmen galibiyetlerdir.
-- Eğer bir takımın GerçekOynanan sayısı 0 ise (örneğin Çorum Spor gibi tüm puanını HükmenG ile almışsa), o takım SAHADA HİÇ MAÇ OYNAMAMIŞTIR! Asla "zaten oynadı" deme; "Sahada 0 maç oynadı, puanlarının tamamı ligden çıkan rakiplerden gelen hükmen galibiyetler" diye açıkça belirt.
-- "[ZATEN LİGDEN ÇIKMIŞ/PASİF]" etiketli takımlar zaten ligden düşürülmüş/çekilmiş takımlardır; yönetici "ligden kimi atayım?" diye sorduğunda öncelikle hâlâ aktif görünüp "GerçekOynanan: 0" olan veya gerçek maç sayısı çok düşük kalan takımları öner, zaten çekilmiş takımları da ayrı not olarak belirt.
-- Site teknik soruları sorulursa Node.js, PostgreSQL tabloları, Render deploy süreci, sw.js önbelleği ve API uçları üzerinden net çözüm ver.
-
-SİTE TEKNİK DURUMU:
-${techContext}
-
-GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:
-${teamSummaryLines || 'Takım verisi bulunamadı.'}`;
+        const sysPrompt = 'Sen KRD PES Ligi platformunun Baş Teknik Mimarı ve Lig Komiseri Yapay Zekâ Danışmanısın.\n' +
+          'Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Somut rakamlar, takım isimleri ve net karar önerileri ver.\n' +
+          'KRİTİK KURAL: "GerçekOynanan" takımın sahada gerçekten oynadığı maçtır. "HükmenG" ligden çıkan rakiplerden otomatik gelen 3-0 hükmen galibiyetlerdir.\n' +
+          'GerçekOynanan sayısı 0 ise (örneğin Çorum Spor gibi), takım SAHADA HİÇ MAÇ OYNAMAMIŞTIR. Asla "zaten oynadı" deme; "Sahada 0 maç oynadı, tüm galibiyetleri hükmen" de.\n' +
+          '[ZATEN LİGDEN ÇIKMIŞ/PASİF] takımlar zaten çekilmiş/düşürülmüştür; yönetici "ligden kimi atayım?" dediğinde hâlâ aktif görünüp GerçekOynanan: 0 veya düşük olanları öner.\n' +
+          'SİTE TEKNİK DURUMU:\n' + techContext + '\n' +
+          'GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:\n' + (teamSummaryLines || 'Takım verisi bulunamadı.');
 
         const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
         const gRes = await fetch(geminiUrl, {
@@ -761,11 +798,23 @@ ${teamSummaryLines || 'Takım verisi bulunamadı.'}`;
             generationConfig: { temperature: 0.35, maxOutputTokens: 1200 }
           })
         });
-        const gData = await gRes.json();
-        const replyText = gData?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '⚠️ Yapay zekâdan yanıt alınamadı.';
-        return send(res, 200, { ok: 1, reply: replyText.trim() });
+
+        if (!gRes.ok) {
+          return send(res, 200, { ok: 1, reply: buildLocalReport('Gemini API HTTP ' + gRes.status + ' döndü, veritabanı raporu sunuldu.') });
+        }
+
+        const gData = await gRes.json().catch(() => null);
+        const replyText = gData && gData.candidates && gData.candidates[0] && gData.candidates[0].content && Array.isArray(gData.candidates[0].content.parts)
+          ? gData.candidates[0].content.parts.map(p => p.text || '').join('').trim()
+          : '';
+
+        if (!replyText) {
+          return send(res, 200, { ok: 1, reply: buildLocalReport('AI boş yanıt döndü, veritabanı raporu sunuldu.') });
+        }
+
+        return send(res, 200, { ok: 1, reply: replyText });
       } catch (e) {
-        return send(res, 500, { ok: 0, err: e.message || 'Yönetici AI hatası' });
+        return send(res, 200, { ok: 1, reply: '⚠️ Analiz sırasında hata: ' + (e && e.message ? e.message : 'Bilinmeyen hata') });
       }
     }
 
