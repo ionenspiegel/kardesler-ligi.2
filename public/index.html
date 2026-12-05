@@ -5350,9 +5350,24 @@ events.onmessage = async () => {
       return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    function getLeagueStateSafe() {
-      if (typeof S !== 'undefined' && S && Array.isArray(S.teams)) return S;
-      if (window.S && Array.isArray(window.S.teams)) return window.S;
+    async function fetchLiveLeagueState() {
+      try {
+        if (typeof S !== 'undefined' && S && Array.isArray(S.teams) && S.teams.length) return S;
+      } catch (_) {}
+      if (window.S && Array.isArray(window.S.teams) && window.S.teams.length) return window.S;
+
+      for (const url of ['/api/state?t=' + Date.now(), '/api/league?t=' + Date.now(), '/api/data?t=' + Date.now()]) {
+        try {
+          const r = await fetch(url, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const d = await r.json();
+          const st = d && (d.state || d.league || d);
+          if (st && Array.isArray(st.teams)) {
+            window.S = st;
+            return st;
+          }
+        } catch (_) {}
+      }
       return null;
     }
 
@@ -5361,59 +5376,70 @@ events.onmessage = async () => {
       if (box) box.remove();
     }
 
-    function getHostAfterTopBar(clickedBtn) {
-      const bar = clickedBtn.closest('div, nav, header') || clickedBtn.parentElement;
-      const appRoot = document.getElementById('app') || document.body;
+    function getMainPageContainer() {
       let box = document.getElementById('krdCustomTopTabContainer');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'krdCustomTopTabContainer';
-        box.style.cssText = 'max-width:1100px;margin:12px auto;padding:0 12px;';
-        if (bar && bar.parentElement) {
-          bar.insertAdjacentElement('afterend', box);
-        } else {
-          appRoot.prepend(box);
-        }
+      if (box) return box;
+
+      box = document.createElement('div');
+      box.id = 'krdCustomTopTabContainer';
+      box.style.cssText = 'position:relative;z-index:999;max-width:1120px;margin:14px auto;padding:0 12px;display:block;clear:both;';
+
+      // Yatay kaydırmalı sekme çubuğunun dışındaki ana kapsayıcıyı bul
+      const navBtn = Array.from(document.querySelectorAll('button, a, [role="tab"]')).find(b => /Puans*&s*İstatistik|Fikstürs*&s*H2H/i.test(b.textContent || ''));
+      let outerBar = navBtn ? navBtn.parentElement : null;
+      while (outerBar && outerBar.parentElement && outerBar.parentElement !== document.body && outerBar.clientHeight < 95) {
+        outerBar = outerBar.parentElement;
+      }
+
+      if (outerBar && outerBar.parentElement) {
+        outerBar.insertAdjacentElement('afterend', box);
+      } else {
+        const root = document.getElementById('app') || document.body;
+        root.prepend(box);
       }
       return box;
     }
 
-    function renderPublicScoreboardView(clickedBtn) {
-      const st = getLeagueStateSafe();
-      const box = getHostAfterTopBar(clickedBtn);
+    async function openScoreboardPanel() {
+      const box = getMainPageContainer();
+      box.innerHTML = '<div class="card" style="padding:18px;text-align:center;border:1px solid #38bdf8;background:#0f172a;color:#93c5fd;border-radius:14px;">⏳ Canlı stadyum skorbordu yükleniyor...</div>';
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      const st = await fetchLiveLeagueState();
       if (!st) {
-        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;">⏳ Lig verileri yükleniyor...</div>';
+        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;color:#f87171;">⚠️ Lig verileri şu an alınamadı, lütfen sayfayı yenileyin.</div>';
         return;
       }
+
       const teamsMap = {};
       (st.teams || []).forEach(t => { teamsMap[String(t.id)] = t; });
       const matches = Array.isArray(st.matches) ? st.matches : [];
       const liveMatches = matches.filter(m => !m.played && (Number(m.hs) > 0 || Number(m.aws) > 0 || m.live));
-      const playedMatches = [...matches].filter(m => m.played).reverse().slice(0, 14);
-      const upcomingMatches = matches.filter(m => !m.played).slice(0, 8);
+      const playedMatches = [...matches].filter(m => m.played).reverse().slice(0, 16);
+      const upcomingMatches = matches.filter(m => !m.played).slice(0, 10);
       const showcase = liveMatches[0] || playedMatches[0] || upcomingMatches[0];
 
-      const renderMatchRow = (m, badgeTxt, badgeColor) => {
-        const h = teamsMap[String(m.h)] || { name: 'Ev Sahibi', code: 'EV' };
-        const a = teamsMap[String(m.a)] || { name: 'Deplasman', code: 'DEP' };
-        const scoreTxt = (m.played || Number(m.hs) > 0 || Number(m.aws) > 0) ? (Number(m.hs || 0) + ' - ' + Number(m.aws || 0)) : 'VS';
+      const renderRow = (m, tag, bg) => {
+        const h = teamsMap[String(m.h)] || { name: 'Ev Sahibi' };
+        const a = teamsMap[String(m.a)] || { name: 'Deplasman' };
+        const sc = (m.played || Number(m.hs) > 0 || Number(m.aws) > 0) ? (Number(m.hs || 0) + ' - ' + Number(m.aws || 0)) : 'VS';
         return `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:11px;padding:10px 12px;margin-bottom:8px;">
             <div style="flex:1;text-align:right;font-weight:800;font-size:13px;color:#f8fafc;">${escNav(h.name)}</div>
-            <div style="min-width:86px;text-align:center;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:5px 8px;font-weight:900;font-size:14px;color:#38bdf8;">${escNav(scoreTxt)}</div>
+            <div style="min-width:84px;text-align:center;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;padding:5px 8px;font-weight:900;font-size:14px;color:#38bdf8;">${escNav(sc)}</div>
             <div style="flex:1;text-align:left;font-weight:800;font-size:13px;color:#f8fafc;">${escNav(a.name)}</div>
-            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${badgeColor};color:#fff;">${escNav(badgeTxt)}</span>
+            <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:${bg};color:#fff;">${escNav(tag)}</span>
           </div>
         `;
       };
 
-      let heroHtml = '';
+      let hero = '';
       if (showcase) {
         const hh = teamsMap[String(showcase.h)] || { name: 'Ev Sahibi' };
         const aa = teamsMap[String(showcase.a)] || { name: 'Deplasman' };
-        heroHtml = `
-          <div style="background:linear-gradient(135deg,#09152b,#111d3a);border:1px solid rgba(56,189,248,0.45);border-radius:14px;padding:18px;margin-bottom:14px;text-align:center;">
-            <div style="font-size:11px;font-weight:900;letter-spacing:1px;color:#38bdf8;margin-bottom:8px;">🏟️ KRD STADYUM SKORBORD EKRANI · HAFTA ${escNav(showcase.w || 1)}</div>
+        hero = `
+          <div style="background:linear-gradient(135deg,#071329,#102042);border:1px solid rgba(56,189,248,0.5);border-radius:14px;padding:18px;margin-bottom:14px;text-align:center;">
+            <div style="font-size:11px;font-weight:900;letter-spacing:1px;color:#38bdf8;margin-bottom:8px;">🏟️ KRD CANLI STADYUM SKORBORD EKRANI · HAFTA ${escNav(showcase.w || 1)}</div>
             <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
               <div style="font-size:17px;font-weight:900;color:#fff;min-width:120px;">${escNav(hh.name)}</div>
               <div style="font-size:28px;font-weight:900;background:#020617;border:2px solid #38bdf8;border-radius:12px;padding:6px 18px;color:#38bdf8;">${Number(showcase.hs || 0)} - ${Number(showcase.aws || 0)}</div>
@@ -5425,33 +5451,34 @@ events.onmessage = async () => {
       }
 
       box.innerHTML = `
-        <div class="card" style="border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.97);padding:16px;border-radius:14px;">
+        <div class="card" style="border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.98);padding:16px;border-radius:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
             <div style="font-weight:900;font-size:16px;color:#38bdf8;">🏟️ Canlı & Son Maçlar Skorbordu</div>
             <button type="button" class="xs" onclick="document.getElementById('krdCustomTopTabContainer')?.remove()">✖ Kapat</button>
           </div>
-          ${heroHtml}
-          ${liveMatches.length ? '<div style="font-weight:800;font-size:13px;color:#f87171;margin:8px 0;">🔴 Canlı Oynananlar</div>' + liveMatches.map(m => renderMatchRow(m, 'CANLI', '#dc2626')).join('') : ''}
+          ${hero}
+          ${liveMatches.length ? '<div style="font-weight:800;font-size:13px;color:#f87171;margin:8px 0;">🔴 Canlı Oynananlar</div>' + liveMatches.map(m => renderRow(m, 'CANLI', '#dc2626')).join('') : ''}
           <div style="font-weight:800;font-size:13px;color:#93c5fd;margin:10px 0 6px;">✅ Tamamlanan Son Maçlar</div>
-          ${playedMatches.length ? playedMatches.map(m => renderMatchRow(m, 'H' + (m.w || 1), '#1e293b')).join('') : '<div style="font-size:12.5px;color:#94a3b8;">Henüz tamamlanan maç yok.</div>'}
-          ${upcomingMatches.length ? '<div style="font-weight:800;font-size:13px;color:#fbbf24;margin:12px 0 6px;">⏳ Sıradaki Fikstür Maçları</div>' + upcomingMatches.map(m => renderMatchRow(m, 'H' + (m.w || 1), '#334155')).join('') : ''}
+          ${playedMatches.length ? playedMatches.map(m => renderRow(m, 'H' + (m.w || 1), '#1e293b')).join('') : '<div style="font-size:12.5px;color:#94a3b8;">Henüz tamamlanan maç yok.</div>'}
+          ${upcomingMatches.length ? '<div style="font-weight:800;font-size:13px;color:#fbbf24;margin:12px 0 6px;">⏳ Sıradaki Fikstür Maçları</div>' + upcomingMatches.map(m => renderRow(m, 'H' + (m.w || 1), '#334155')).join('') : ''}
         </div>
       `;
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function renderPublicChampionsLeagueView(clickedBtn) {
-      const st = getLeagueStateSafe();
-      const box = getHostAfterTopBar(clickedBtn);
+    async function openChampionsLeaguePanel() {
+      const box = getMainPageContainer();
+      box.innerHTML = '<div class="card" style="padding:18px;text-align:center;border:1px solid #facc15;background:#0f172a;color:#fde047;border-radius:14px;">⏳ KRD Şampiyonlar Ligi verileri yükleniyor...</div>';
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      const st = await fetchLiveLeagueState();
       if (!st) {
-        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;">⏳ Şampiyonlar Ligi verileri yükleniyor...</div>';
+        box.innerHTML = '<div class="card" style="padding:16px;text-align:center;color:#f87171;">⚠️ Şampiyonlar Ligi verileri alınamadı.</div>';
         return;
       }
 
-      // Puan durumunu hesapla ve ilk 8 takimi Sampiyonlar Ligi potasinda goster
       const stats = {};
       (st.teams || []).forEach(t => {
-        stats[String(t.id)] = { id: t.id, name: t.name, code: t.code || '', o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 };
+        stats[String(t.id)] = { id: t.id, name: t.name, o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 };
       });
       (st.matches || []).forEach(m => {
         if (!m.played) return;
@@ -5466,14 +5493,13 @@ events.onmessage = async () => {
 
       const ranked = Object.values(stats).sort((x, y) => (y.p - x.p) || ((y.ag - y.yg) - (x.ag - x.yg)) || (y.ag - x.ag));
       const uclTop8 = ranked.slice(0, 8);
-
       const uclData = st.ucl || st.championsLeague || null;
       const uclMatches = (uclData && Array.isArray(uclData.matches)) ? uclData.matches : [];
 
       let bracketHtml = '';
       if (uclMatches.length) {
         bracketHtml = uclMatches.map(m => `
-          <div style="display:flex;align-items:center;justify-content:space-between;background:#020617;border:1px solid rgba(250,204,21,0.35);border-radius:10px;padding:9px 12px;margin-bottom:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#020617;border:1px solid rgba(250,204,21,0.35);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
             <span style="font-weight:800;color:#fff;">${escNav(m.homeName || m.h)}</span>
             <span style="font-weight:900;color:#facc15;">${m.played ? (m.hs + ' - ' + m.aws) : 'VS'}</span>
             <span style="font-weight:800;color:#fff;">${escNav(m.awayName || m.a)}</span>
@@ -5488,7 +5514,7 @@ events.onmessage = async () => {
         ].filter(p => p[0] && p[1]);
 
         bracketHtml = pairs.map(([t1, t2, lbl]) => `
-          <div style="background:#020617;border:1px solid rgba(250,204,21,0.3);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+          <div style="background:#020617;border:1px solid rgba(250,204,21,0.35);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
             <div style="font-size:11px;font-weight:800;color:#facc15;margin-bottom:5px;">🌟 ${escNav(lbl)}</div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span style="font-weight:900;color:#f8fafc;">${escNav(t1.name)} (${t1.p} P)</span>
@@ -5500,12 +5526,12 @@ events.onmessage = async () => {
       }
 
       box.innerHTML = `
-        <div class="card" style="border:1px solid rgba(250,204,21,0.45);background:linear-gradient(180deg,#0b132b,#0f172a);padding:16px;border-radius:14px;">
+        <div class="card" style="border:1px solid rgba(250,204,21,0.5);background:linear-gradient(180deg,#0b132b,#0f172a);padding:16px;border-radius:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
             <div style="font-weight:900;font-size:16px;color:#facc15;">🌟 KRD Şampiyonlar Ligi Kupası & Eleme Eşleşmeleri</div>
             <button type="button" class="xs" onclick="document.getElementById('krdCustomTopTabContainer')?.remove()">✖ Kapat</button>
           </div>
-          <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">Anlık lig puan tablosuna göre ilk 8 sıradaki takımlar <b>KRD Şampiyonlar Ligi</b> eleme potasında yer alır.</div>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">Canlı puan durumuna göre ilk 8 sıradaki takımlar <b>KRD Şampiyonlar Ligi</b> eleme potasında yer alır.</div>
           ${bracketHtml || '<div style="font-size:12.5px;color:#94a3b8;">Henüz yeterli takım verisi oluşmadı.</div>'}
           <div style="margin-top:12px;font-weight:800;font-size:13px;color:#93c5fd;margin-bottom:6px;">🏆 Şampiyonlar Ligi Potasındaki İlk 8 Takım</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;">
@@ -5518,39 +5544,31 @@ events.onmessage = async () => {
           </div>
         </div>
       `;
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function bindTopNavFixes() {
-      document.querySelectorAll('button, a, [role="tab"]').forEach(btn => {
-        if (btn.dataset.krdNavPatched === '1') return;
-        const txt = (btn.textContent || '').trim();
+    // Global capture-phase tiklama dinleyicisi: ic ikonlara tiklansa bile kesin yakalar
+    document.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest('button, a, [role="tab"]');
+      if (!btn) return;
+      if (btn.closest('#krdCustomTopTabContainer') || btn.closest('#krdAiDrawer') || btn.closest('#krdAdminAiSeparateView')) return;
 
-        if (/^🏟️?s*Skorbord$/i.test(txt)) {
-          btn.dataset.krdNavPatched = '1';
-          btn.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            renderPublicScoreboardView(btn);
-          }, true);
-        } else if (/^🌟?s*Şampiyonlars*Ligi$/i.test(txt)) {
-          btn.dataset.krdNavPatched = '1';
-          btn.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            renderPublicChampionsLeagueView(btn);
-          }, true);
-        } else if (/^(🏠?s*Tümü|📊?s*Puan|📅?s*Fikstür|🎯?s*Tahmin|📜?s*Kurallar)/i.test(txt)) {
-          btn.dataset.krdNavPatched = '1';
-          btn.addEventListener('click', function () {
-            closeCustomTopViews();
-          }, true);
-        }
-      });
-    }
-
-    setInterval(bindTopNavFixes, 800);
-    document.addEventListener('DOMContentLoaded', bindTopNavFixes);
+      const cleanTxt = (btn.textContent || '').replace(/s+/g, ' ').trim();
+      if (/Skorbord$/i.test(cleanTxt) && cleanTxt.length <= 22) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openScoreboardPanel();
+        return;
+      }
+      if (/Şampiyonlars*Ligi$/i.test(cleanTxt) && cleanTxt.length <= 28) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openChampionsLeaguePanel();
+        return;
+      }
+      if (/^(🏠?s*Tümü|📊?s*Puan|📅?s*Fikstür|🎯?s*Tahmin|📜?s*Kurallar)/i.test(cleanTxt)) {
+        closeCustomTopViews();
+      }
+    }, true);
   })();
   
   /* KRD_AI_LOCKED_START: Bu bloga dokunma */
