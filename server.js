@@ -407,7 +407,7 @@ ${upcomingLines || 'Oynanmamış maç yok'}
 [TAKIM BAZLI KALAN MAÇ ÖZETİ]
 ${allUpcomingByTeam}`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
       let finalReply = '';
       let lastErr = '';
       for (const mdl of models) {
@@ -415,7 +415,7 @@ ${allUpcomingByTeam}`;
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(12000),
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: [{ role: 'user', parts: [{ text: userTask }] }],
@@ -504,7 +504,7 @@ Kurallar:
 - Haftanın öne çıkan galibiyetini, gol düellosunu ve liderlik yarışını 3 kısa paragrafta özetle.
 - Sadece verilen gerçek skorları kullan, asla skor uydurma.`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
       let bulletin = '', errStr = '';
       for (const mdl of models) {
         try {
