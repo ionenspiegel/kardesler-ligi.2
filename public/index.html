@@ -5345,6 +5345,9 @@ events.onmessage = async () => {
   
   
   
+  
+
+  
   ;(function () {
     if (window.__krdCleanMenuAndCl) return;
     window.__krdCleanMenuAndCl = true;
@@ -5356,13 +5359,11 @@ events.onmessage = async () => {
     }
 
     function applyMenuCleanup() {
-      // Yonetici panelindeyken dokunma
       if (location.hash.startsWith('#/yonetici')) return;
 
-      // A. Ust menuden 'Tahmin & Kupa' ve 'Skorbord' ile sag ustteki 'Stadyum' butonunu kaldir
+      // A. Üst menüden 'Tahmin & Kupa' ve 'Skorbord' ile sağ üstteki 'Stadyum' butonunu kaldır
       document.querySelectorAll('button, a, [role="tab"]').forEach(btn => {
         if (btn.closest('#admPanel') || btn.closest('#adminPanel')) return;
-        // Mac karti icindeki kucuk skorbord butonuna dokunma
         if (btn.classList.contains('krd-stadium-trigger') || (btn.getAttribute('onclick') || '').includes('openStadiumScoreboard(')) return;
 
         const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
@@ -5371,7 +5372,7 @@ events.onmessage = async () => {
         }
       });
 
-      // B. Sayfa icindeki Tahmin Krali ve Sampiyonluk Simulatoru bloklarini gizle
+      // B. Sayfa içindeki Tahmin Kralı, Şampiyonluk Simülatörü ve eski sıkışık Devler Ligi kutusunu gizle
       document.querySelectorAll('.card, section, div').forEach(el => {
         if (el.id === 'krdClCleanBox' || el.closest('#krdClCleanBox') || el.closest('#admPanel') || el.closest('#adminPanel')) return;
         const txt = (el.textContent || '').trim();
@@ -5382,7 +5383,6 @@ events.onmessage = async () => {
           if (/Canlı\s*Şampiyonluk\s*&\s*Averaj\s*Simülatörü/i.test(txt) && !txt.includes('Puan Durumu')) {
             el.style.setProperty('display', 'none', 'important');
           }
-          // En alttaki eski sikisik "1. Devler Ligi" kutusunu gizle
           if (/1\.\s*Devler\s*Ligi/i.test(txt) && /Şampiyonlar\s*Ligi\s*maçı|Kapat/i.test(txt) && txt.length < 250) {
             el.style.setProperty('display', 'none', 'important');
           }
