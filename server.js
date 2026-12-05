@@ -293,8 +293,20 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
-  if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
+  
+global.__krdAiConfig = global.__krdAiConfig || {
+  enabled: true,
+  rateLimitPerMin: 6,
+  customNote: '',
+  stats: { apiCalls: 0, cacheHits: 0, blocked: 0 }
+};
+
+    if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
     if (M === 'POST' && P === '/api/krd-ai') {
+      const aiCfg = global.__krdAiConfig;
+      if (!aiCfg.enabled) {
+        return send(res, 503, { error: '🤖 KRD AI şu anda yönetici tarafından geçici olarak kapatıldı.' });
+      }
       const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
       if (!apiKey) {
         return send(res, 503, { error: 'AI servisi henüz yapılandırılmadı (Render Environment içinde GEMINI_API_KEY eksik).' });
@@ -304,8 +316,10 @@ async function api(req, res, u) {
       global.__krdAiCache = global.__krdAiCache || new Map();
       const now = Date.now();
       const hits = (global.__krdAiRate.get(ip) || []).filter(t => now - t < 60000);
-      if (hits.length >= 6) {
-        return send(res, 429, { error: 'Çok hızlı soru sordunuz (dakikada en fazla 6 istek). Lütfen 30 saniye bekleyin.' });
+      const maxPerMin = Math.max(1, Math.min(60, Number(aiCfg.rateLimitPerMin) || 6));
+      if (hits.length >= maxPerMin) {
+        aiCfg.stats.blocked++;
+        return send(res, 429, { error: 'Çok hızlı soru sordunuz (dakikada en fazla ' + maxPerMin + ' istek). Lütfen biraz bekleyin.' });
       }
       hits.push(now);
       global.__krdAiRate.set(ip, hits);
@@ -332,7 +346,7 @@ async function api(req, res, u) {
       if (cacheKey && global.__krdAiCache.has(cacheKey)) {
         const cached = global.__krdAiCache.get(cacheKey);
         if (now - cached.t < 600000) {
-          return send(res, 200, { ok: 1, reply: cached.reply, cached: true });
+          aiCfg.stats.cacheHits++; return send(res, 200, { ok: 1, reply: cached.reply, cached: true });
         }
       }
 
@@ -381,7 +395,7 @@ Kurallar:
 - Türkçe, samimi, akıcı ve net spor yorumcusu diliyle kısa ve öz yanıt ver (en fazla 5-6 cümle).
 - Sadece Kardeşler Ligi, takımlar, fikstür, puan durumu ve futbol istatistikleri hakkında konuş; konu dışı soruları nazikçe lige yönlendir.
 
-[CANLI PUAN DURUMU]
+${aiCfg.customNote ? '[YÖNETİCİ ÖZEL TALİMATI]\n' + aiCfg.customNote + '\n\n' : ''}[CANLI PUAN DURUMU]
 ${tableLines || 'Henüz puan tablosu yok'}
 
 [SON OYNANAN MAÇLAR]
@@ -393,7 +407,7 @@ ${upcomingLines || 'Oynanmamış maç yok'}
 [TAKIM BAZLI KALAN MAÇ ÖZETİ]
 ${allUpcomingByTeam}`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
       let finalReply = '';
       let lastErr = '';
       for (const mdl of models) {
@@ -422,10 +436,41 @@ ${allUpcomingByTeam}`;
       if (!finalReply) {
         return send(res, 502, { error: 'AI şu an yanıt üretemedi (' + (lastErr || 'Yoğunluk') + '). Lütfen biraz sonra tekrar deneyin.' });
       }
+      aiCfg.stats.apiCalls++;
       if (cacheKey) {
         global.__krdAiCache.set(cacheKey, { t: now, reply: finalReply });
       }
       return send(res, 200, { ok: 1, reply: finalReply });
+    }
+
+    
+    if (M === 'GET' && P === '/api/admin/krd-ai-control') {
+      const cfg = global.__krdAiConfig;
+      return send(res, 200, {
+        ok: 1,
+        hasKey: !!String(process.env.GEMINI_API_KEY || '').trim(),
+        enabled: !!cfg.enabled,
+        rateLimitPerMin: cfg.rateLimitPerMin,
+        customNote: cfg.customNote || '',
+        cacheSize: global.__krdAiCache ? global.__krdAiCache.size : 0,
+        stats: cfg.stats
+      });
+    }
+    if (M === 'POST' && P === '/api/admin/krd-ai-control') {
+      const b = await body(req);
+      const cfg = global.__krdAiConfig;
+      if (b && b.clearCache) {
+        if (global.__krdAiCache) global.__krdAiCache.clear();
+        return send(res, 200, { ok: 1, cleared: true });
+      }
+      if (b && typeof b.enabled === 'boolean') cfg.enabled = b.enabled;
+      if (b && b.rateLimitPerMin !== undefined) {
+        cfg.rateLimitPerMin = Math.max(1, Math.min(60, Number(b.rateLimitPerMin) || 6));
+      }
+      if (b && typeof b.customNote === 'string') {
+        cfg.customNote = b.customNote.trim().slice(0, 400);
+      }
+      return send(res, 200, { ok: 1, enabled: cfg.enabled, rateLimitPerMin: cfg.rateLimitPerMin });
     }
 
     if (M === 'POST' && P === '/api/admin/krd-ai-bulletin') {
@@ -458,7 +503,7 @@ Kurallar:
 - Haftanın öne çıkan galibiyetini, gol düellosunu ve liderlik yarışını 3 kısa paragrafta özetle.
 - Sadece verilen gerçek skorları kullan, asla skor uydurma.`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
       let bulletin = '', errStr = '';
       for (const mdl of models) {
         try {

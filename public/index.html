@@ -5445,6 +5445,60 @@ events.onmessage = async () => {
     }
   };
 
+  
+  window.krdLoadAdminAiControl = async function () {
+    const statusEl = document.getElementById('krdAiCtrlStatus');
+    if (!statusEl) return;
+    try {
+      const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        statusEl.innerHTML = '<span style="color:#f87171;">Durum okunamadı</span>';
+        return;
+      }
+      const keyBadge = d.hasKey
+        ? '<span style="color:#34d399;font-weight:800;">🔑 API Anahtarı Bağlı</span>'
+        : '<span style="color:#f87171;font-weight:800;">⚠️ GEMINI_API_KEY Eksik</span>';
+      const stateBadge = d.enabled
+        ? '<span style="color:#34d399;font-weight:800;">🟢 AI Aktif</span>'
+        : '<span style="color:#fbbf24;font-weight:800;">⏸️ AI Duraklatıldı</span>';
+      statusEl.innerHTML = `${stateBadge} · ${keyBadge} · <span style="color:#93c5fd;">API İsteği: <b>${d.stats.apiCalls}</b> | Önbellek: <b>${d.stats.cacheHits}</b> (${d.cacheSize} kayıt) | Engellenen Spam: <b>${d.stats.blocked}</b></span>`;
+
+      const toggleChk = document.getElementById('krdAiEnabledChk');
+      const rateInp = document.getElementById('krdAiRateInp');
+      const noteInp = document.getElementById('krdAiNoteInp');
+      if (toggleChk) toggleChk.checked = !!d.enabled;
+      if (rateInp && document.activeElement !== rateInp) rateInp.value = d.rateLimitPerMin;
+      if (noteInp && document.activeElement !== noteInp) noteInp.value = d.customNote || '';
+    } catch (_) {}
+  };
+
+  window.krdSaveAdminAiControl = async function (clearCacheOnly) {
+    try {
+      const payload = clearCacheOnly
+        ? { clearCache: true }
+        : {
+            enabled: !!document.getElementById('krdAiEnabledChk')?.checked,
+            rateLimitPerMin: Number(document.getElementById('krdAiRateInp')?.value || 6),
+            customNote: String(document.getElementById('krdAiNoteInp')?.value || '')
+          };
+      const r = await fetch('/api/admin/krd-ai-control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        if (typeof toast === 'function') {
+          toast(clearCacheOnly ? '🧹 AI önbelleği temizlendi!' : '✅ KRD AI ayarları kaydedildi!');
+        }
+        window.krdLoadAdminAiControl();
+      }
+    } catch (e) {
+      if (typeof toast === 'function') toast('⚠️ Ayar kaydedilemedi: ' + e.message, 1);
+    }
+  };
+
   window.generateAdminAiBulletin = async function () {
     const out = document.getElementById('krdAdminBulletinOut');
     if (out) out.innerHTML = '<div style="color:#93c5fd;font-size:12.5px;">⏳ AI haftanın maçlarını ve tabloyu okuyup bülten hazırlıyor...</div>';
@@ -5572,13 +5626,33 @@ events.onmessage = async () => {
         c.className = 'card';
         c.style.cssText = 'margin-top:12px;border:1px solid rgba(167,139,250,0.4);background:rgba(15,23,42,0.9);padding:13px;border-radius:14px;';
         c.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div style="font-weight:900;font-size:14px;color:#c4b5fd;">📰 AI Haftalık Spor Bülteni & Manşet Üretici</div>
-            <button type="button" class="xs" onclick="window.generateAdminAiBulletin&&window.generateAdminAiBulletin()">✨ Haftalık Bülten Üret</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="font-weight:900;font-size:14.5px;color:#c4b5fd;">🤖 KRD AI Kontrol Merkezi & Haftalık Bülten</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="xs" onclick="window.krdLoadAdminAiControl&&window.krdLoadAdminAiControl()">🔄 Yenile</button>
+              <button type="button" class="xs" onclick="window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(true)">🧹 Önbelleği Sıfırla</button>
+              <button type="button" class="xs" onclick="window.generateAdminAiBulletin&&window.generateAdminAiBulletin()">✨ Haftalık Bülten Üret</button>
+            </div>
           </div>
-          <div id="krdAdminBulletinOut"><div style="font-size:12px;color:#94a3b8;margin-top:6px;">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div>
+          <div id="krdAiCtrlStatus" style="font-size:12px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1;">Durum yükleniyor...</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;align-items:center;">
+            <label style="display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:800;color:#f8fafc;cursor:pointer;">
+              <input type="checkbox" id="krdAiEnabledChk" checked onchange="window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)" />
+              <span>Site Genelinde AI Aktif</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:6px 10px;font-size:12px;color:#cbd5e1;">
+              <span>Dakika Limiti:</span>
+              <input type="number" id="krdAiRateInp" min="1" max="60" value="6" style="width:56px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-weight:800;" />
+              <button type="button" class="xs" onclick="window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)">Kaydet</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input type="text" id="krdAiNoteInp" maxlength="400" placeholder="AI için özel yorumcu kuralı (örn: Esprili spor spikeri diliyle konuş)..." style="flex:1;background:#020617;color:#fff;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;" />
+            <button type="button" class="xs" onclick="window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)">💾 Kuralı Kaydet</button>
+          </div>
+          <div id="krdAdminBulletinOut"><div style="font-size:12px;color:#94a3b8;margin-top:4px;">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div>
         `;
-        panelEl.appendChild(c);
+        panelEl.appendChild(c); if (typeof window.krdLoadAdminAiControl === "function") window.krdLoadAdminAiControl();
       }
     }
   }
