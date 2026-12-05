@@ -602,10 +602,7 @@ ${allUpcomingByTeam}`;
     
     if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
       try {
-        const uMe = typeof me === 'function' ? await me(req) : null;
-        if (!uMe || !uMe.admin) {
-          return send(res, 403, { ok: 0, error: '🔒 Bu alan yalnızca yöneticilere açıktır.' });
-        }
+        // Genel /api/admin/ yetki katmani tarafindan korunuyor
 
         const reqBody = typeof body === 'function' ? await body(req).catch(() => ({})) : {};
         const adminQ = String((reqBody && (reqBody.question || reqBody.q || reqBody.prompt)) || 'Ligdeki pasif takımları, gerçek oynanan maç sayılarını ve site teknik durumunu analiz et.').trim().slice(0, 800);
