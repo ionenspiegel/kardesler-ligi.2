@@ -50,11 +50,11 @@
   }
 
   function extractWeekNum(text) {
-    const m1 = text.match(/Bittis*•s*H(d+)/i);
+    const m1 = text.match(/Bitti\s*•\s*H(\d+)/i);
     if (m1) return m1[1];
-    const m2 = text.match(/Haftas*(d+)/i);
+    const m2 = text.match(/Hafta\s*(\d+)/i);
     if (m2) return m2[1];
-    const m3 = text.match(/H(d+)/i);
+    const m3 = text.match(/\bH(\d+)\b/i);
     if (m3) return m3[1];
     return '';
   }
@@ -66,16 +66,16 @@
     // Puan tablosu satirlarini veya tahmin siralamasini asla mac karti sanma
     if (t.includes('Tahmin Kralı') || t.includes('1v1 Tahmin') || t.includes('Puan Durumu')) return false;
 
-    const hasCardMarker = /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(t);
+    const hasCardMarker = /Bitti\s*•\s*H\d+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Hafta\s*\d+/i.test(t);
     if (!hasCardMarker) return false;
 
-    const hasScore = /d+s*-s*d+/.test(t);
+    const hasScore = /\d+\s*-\s*\d+/.test(t);
     if (!hasScore) return false;
 
     // En icteki tekil karti sec (birden fazla karti saran dis kapsayiciyi alma)
     const childHasCard = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
       const ct = (ch.textContent || '').trim();
-      return ct.length >= 20 && /d+s*-s*d+/.test(ct) && /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(ct);
+      return ct.length >= 20 && /\d+\s*-\s*\d+/.test(ct) && /Bitti\s*•\s*H\d+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Hafta\s*\d+/i.test(ct);
     });
     return !childHasCard;
   }
@@ -96,7 +96,7 @@
     let visibleCount = 0;
     cards.forEach(card => {
       const txt = (card.textContent || '');
-      const isPlayed = /Bittis*•s*Hd+|Hükmen|Maç Sonucu Afişi/i.test(txt);
+      const isPlayed = /Bitti\s*•\s*H\d+|Hükmen|Maç Sonucu Afişi/i.test(txt);
       const cardWeek = extractWeekNum(txt);
 
       const modeOk = (activeMode === 'played') ? isPlayed : !isPlayed;
