@@ -5597,84 +5597,7 @@ events.onmessage = async () => {
     };
   })();
   
-  ;(function () {
-    if (window.__krdDrawerStudioHook) return;
-    window.__krdDrawerStudioHook = true;
-
-    function cleanBrandLocal(s) {
-      return String(s || '')
-        .replace(/\b(Gemini|Google AI|ChatGPT|OpenAI|Claude|Anthropic)\b/gi, 'KRD AI')
-        .replace(/Kardeşler Ligi/gi, 'KRD PES Ligi');
-    }
-
-    function hookPublicKrdAiDrawer() {
-      const drawer = document.getElementById('krdAiDrawer');
-      const msgsBox = document.getElementById('krdAiMsgs');
-      if (!drawer || !msgsBox) return;
-
-      // 1. Ust kismina KRD AI Lite / Pro secici + Canli Grafik barini ekle
-      if (!document.getElementById('krdPubTierBar')) {
-        const isPro = (window.__krdAiTier || localStorage.getItem('krd_ai_tier') || 'lite') === 'pro';
-        const bar = document.createElement('div');
-        bar.id = 'krdPubTierBar';
-        bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#070d1f;border-bottom:1px solid #1e293b;';
-        bar.innerHTML =
-          '<div style="display:inline-flex;background:#0f172a;border:1px solid #334155;border-radius:9px;padding:2px;">' +
-            '<button type="button" id="krdPubTierLite" onclick="window.krdSetPublicTier && window.krdSetPublicTier(\'lite\')" style="border:none;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;background:' + (!isPro ? '#0284c7' : '#0f172a') + ';color:' + (!isPro ? '#fff' : '#94a3b8') + ';">⚡ KRD AI Lite</button>' +
-            '<button type="button" id="krdPubTierPro" onclick="window.krdSetPublicTier && window.krdSetPublicTier(\'pro\')" style="border:none;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;background:' + (isPro ? '#d97706' : '#0f172a') + ';color:' + (isPro ? '#fff' : '#94a3b8') + ';">💎 KRD AI Pro</button>' +
-          '</div>' +
-          '<button type="button" style="background:#1e293b;color:#38bdf8;border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;" onclick="window.krdRenderStandingsChart && window.krdRenderStandingsChart(\'krdPubChartSlot\')">📊 Puan Grafiği</button>';
-
-        msgsBox.parentElement.insertBefore(bar, msgsBox);
-
-        const chartSlot = document.createElement('div');
-        chartSlot.id = 'krdPubChartSlot';
-        chartSlot.style.cssText = 'display:none;padding:8px 10px;background:#020617;border-bottom:1px solid #1e293b;max-height:240px;overflow-y:auto;';
-        msgsBox.parentElement.insertBefore(chartSlot, msgsBox);
-      }
-
-      // 2. Mesaj balonlarina PNG Indir + Kopyala butonlari ekle ve marka temizligi yap
-      if (!msgsBox.dataset.krdObsAttached) {
-        msgsBox.dataset.krdObsAttached = '1';
-        const decorateMsgs = () => {
-          msgsBox.querySelectorAll('.krd-ai-msg.ai').forEach(el => {
-            if (el.dataset.krdDecorated === '1') return;
-            const raw = (el.textContent || '').trim();
-            if (!raw || /analiz ediliyor|yükleniyor/i.test(raw)) return;
-            el.dataset.krdDecorated = '1';
-
-            const cleaned = cleanBrandLocal(raw);
-            el.textContent = cleaned;
-
-            const act = document.createElement('div');
-            act.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.16);';
-
-            const bImg = document.createElement('button');
-            bImg.type = 'button';
-            bImg.textContent = '🖼️ Gönderi Resmi İndir';
-            bImg.style.cssText = 'background:#1e293b;color:#fde047;border:1px solid rgba(250,204,21,0.4);border-radius:7px;padding:2px 7px;font-size:10.5px;font-weight:800;cursor:pointer;';
-            bImg.onclick = () => window.krdDownloadAiPostImage && window.krdDownloadAiPostImage(cleaned, 'KRD PES LİGİ AI ANALİZİ');
-
-            const bCpy = document.createElement('button');
-            bCpy.type = 'button';
-            bCpy.textContent = '📋 Kopyala';
-            bCpy.style.cssText = 'background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:7px;padding:2px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-            bCpy.onclick = () => window.krdCopyTextSafe && window.krdCopyTextSafe(cleaned, bCpy);
-
-            act.appendChild(bImg);
-            act.appendChild(bCpy);
-            el.appendChild(act);
-          });
-        };
-        decorateMsgs();
-        const mo = new MutationObserver(decorateMsgs);
-        mo.observe(msgsBox, { childList: true, subtree: true });
-      }
-    }
-
-    setInterval(hookPublicKrdAiDrawer, 450);
-    document.addEventListener('DOMContentLoaded', hookPublicKrdAiDrawer);
-  })();
+  
 
   /* KRD_AI_LOCKED_START: Bu bloga dokunma */
   if (window.__krdAiUiLoaded) return;
@@ -11136,7 +11059,7 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', injectNavButtons);
 })();
 </script>
-<script src="/js/krd-ai-studio.js?v=202612064"></script>
+<script src="/js/krd-ai-studio.js?v=202612065"></script>
 </body></html>
 
 

@@ -1,6 +1,6 @@
 ﻿(function () {
-  if (window.__krdUltraAiMaster) return;
-  window.__krdUltraAiMaster = true;
+  if (window.__krdUltraAiCleanV3) return;
+  window.__krdUltraAiCleanV3 = true;
 
   window.__krdAiTier = localStorage.getItem('krd_ai_tier') || 'lite';
   window.__krdAdminTier = localStorage.getItem('krd_admin_tier') || 'pro';
@@ -15,8 +15,14 @@
 
   function cleanBrand(s) {
     return String(s || '')
+      .replace(/🖼️\s*Gönderi Resmi İndir/g, '')
+      .replace(/📋\s*Kopyala/g, '')
+      .replace(/✅\s*Kopyalandı!?/g, '')
+      .replace(/✅\s*PNG İndirildi!?/g, '')
       .replace(/\b(Gemini|Google AI|ChatGPT|OpenAI|Claude|Anthropic)\b/gi, 'KRD AI')
-      .replace(/Kardeşler Ligi/gi, 'KRD PES Ligi');
+      .replace(/Kardeşler Ligi/gi, 'KRD PES Ligi')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
   }
 
   function formatAiRichHtml(raw) {
@@ -74,7 +80,7 @@
   }
 
   window.krdCopyTextSafe = function (txt, btnEl) {
-    const cleaned = cleanBrand(txt).trim();
+    const cleaned = cleanBrand(txt);
     const done = function () {
       if (btnEl) {
         const old = btnEl.textContent;
@@ -260,6 +266,7 @@
   function syncAllUi() {
     injectMasterStyles();
 
+    // 1. Aurora Acilis Butonu
     const fab = document.getElementById('krdAiFab');
     if (fab && !fab.querySelector('.krd-fab-shell')) {
       fab.innerHTML =
@@ -276,6 +283,19 @@
         '</div>';
     }
 
+    // 2. Cekmece ust basligini "Kardeşler Ligi AI" yerine "KRD AI" yap
+    const drawer = document.getElementById('krdAiDrawer');
+    if (drawer) {
+      const headTitle = drawer.querySelector('.krd-ai-head > div');
+      if (headTitle && headTitle.textContent.includes('Kardeşler Ligi')) {
+        headTitle.innerHTML = '✦ <span style="background:linear-gradient(90deg,#fff,#7dd3fc,#fde047);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900;">KRD AI</span>';
+      }
+      // Eski kopya bari varsa temizle (sadece tek ust bar kalsin)
+      const dupBar = document.getElementById('krdPubTierBar');
+      if (dupBar) dupBar.remove();
+    }
+
+    // 3. Ana Menu Tek ve Duzenli Ust Kontrol Bari
     const msgsBox = document.getElementById('krdAiMsgs');
     if (msgsBox) {
       if (!document.getElementById('krdPubStudioBar')) {
@@ -297,29 +317,33 @@
         syncTierButtons();
       }
 
-      if (msgsBox.children.length === 0) {
-        const welcome = document.createElement('div');
-        welcome.style.cssText = 'background:linear-gradient(135deg,rgba(14,165,233,0.16),rgba(245,158,11,0.09));border:1px solid rgba(56,189,248,0.36);border-radius:14px;padding:11px 13px;margin-bottom:8px;animation:krdMsgAppear 0.35s ease forwards;';
-        welcome.innerHTML = '<div style="font-weight:900;font-size:13px;color:#38bdf8;margin-bottom:3px;">✨ KRD AI Aktif • KRD PES Ligi</div><div style="font-size:12px;color:#cbd5e1;">Puan durumu, maç önü analizleri veya fikstür sorabilir; üstten <b>Lite</b> veya <b>Pro</b> seçebilirsin.</div>';
-        msgsBox.appendChild(welcome);
-      }
-
+      // Mesaj balonlarini duzenle (karsilama mesajina buton koyma, gercek AI yanitlarina temiz buton koy)
       msgsBox.querySelectorAll('.krd-ai-msg.ai').forEach(function (el) {
-        if (el.querySelector('.krd-msg-actions')) return;
+        if (el.dataset.krdCleanDone === '1') return;
         const raw = (el.textContent || '').trim();
         if (!raw || /analiz ediliyor|yükleniyor/i.test(raw)) return;
-        const cleaned = cleanBrand(raw);
+        el.dataset.krdCleanDone = '1';
+
+        const cleaned = cleanBrand(raw).replace(/^✦\s*KRD AI\s*•\s*(⚡\s*Lite|💎\s*Pro)\s*/i, '').trim();
+        const isWelcome = /Merhaba!\s*Ben KRD PES Ligi AI Asistanı/i.test(cleaned);
         el.setAttribute('data-krd-msg-text', cleaned);
-        el.innerHTML =
+
+        let htmlOut =
           '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:5px;">✦ KRD AI • ' + ((window.__krdAiTier || 'lite') === 'pro' ? '💎 Pro' : '⚡ Lite') + '</div>' +
-          '<div>' + formatAiRichHtml(cleaned) + '</div>' +
-          '<div class="krd-msg-actions">' +
-            '<button type="button" class="krd-act-btn gold" data-krd-act="dl-msg">🖼️ Gönderi Resmi İndir</button>' +
-            '<button type="button" class="krd-act-btn" data-krd-act="copy-msg">📋 Kopyala</button>' +
-          '</div>';
+          '<div>' + formatAiRichHtml(cleaned) + '</div>';
+
+        if (!isWelcome) {
+          htmlOut +=
+            '<div class="krd-msg-actions">' +
+              '<button type="button" class="krd-act-btn gold" data-krd-act="dl-msg">🖼️ Gönderi Resmi İndir</button>' +
+              '<button type="button" class="krd-act-btn" data-krd-act="copy-msg">📋 Kopyala</button>' +
+            '</div>';
+        }
+        el.innerHTML = htmlOut;
       });
     }
 
+    // 4. Yonetici Paneli Tek Ust Bar
     const admPanel = document.getElementById('krdAdminAdvisorPanel');
     if (admPanel && !admPanel.querySelector('[data-krd-act="adm-lite"]')) {
       const firstDiv = admPanel.querySelector('div');
