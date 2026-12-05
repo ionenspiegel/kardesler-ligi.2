@@ -5341,6 +5341,116 @@ events.onmessage = async () => {
     document.addEventListener('DOMContentLoaded', removeDuplicateInlineFormBadges);
   })();
   
+  
+  ;(function () {
+    if (window.__krdFixTopNavTabs) return;
+    window.__krdFixTopNavTabs = true;
+
+    function openScoreboardFromTopNav() {
+      // 1. Varsa once sayfa icindeki Skorbord/Stadyum bolumunu veya modalini bul
+      const sbModal = document.getElementById('stadiumScoreboardModal') || document.getElementById('scoreboardModal');
+      if (sbModal) {
+        sbModal.style.setProperty('display', 'flex', 'important');
+        return true;
+      }
+
+      // 2. openStadiumScoreboard fonksiyonu varsa canli veya son macin ID'si ile ac
+      if (typeof window.openStadiumScoreboard === 'function') {
+        let targetId = 0;
+        if (typeof S !== 'undefined' && S && Array.isArray(S.matches) && S.matches.length) {
+          const liveM = S.matches.find(m => !m.played && (Number(m.hs) > 0 || Number(m.aws) > 0 || m.live));
+          const nextM = S.matches.find(m => !m.played);
+          const lastM = [...S.matches].reverse().find(m => m.played);
+          const pick = liveM || nextM || lastM || S.matches[0];
+          if (pick) targetId = Number(pick.id);
+        }
+        if (!targetId) {
+          const anySbBtn = document.querySelector('button[onclick*="openStadiumScoreboard("]');
+          const m = anySbBtn && (anySbBtn.getAttribute('onclick') || '').match(/openStadiumScoreboard((d+))/);
+          if (m) targetId = Number(m[1]);
+        }
+        if (targetId) {
+          window.openStadiumScoreboard(targetId);
+          return true;
+        }
+      }
+
+      // 3. Fiksturdeki ilk Skorbord butonunu tetikle
+      const fallbackBtn = document.querySelector('button[onclick*="openStadiumScoreboard("]');
+      if (fallbackBtn) {
+        fallbackBtn.click();
+        return true;
+      }
+      if (typeof toast === 'function') toast('🏟️ Skorbord için henüz kayıtlı maç bulunamadı.');
+      return false;
+    }
+
+    function openChampionsLeagueFromTopNav() {
+      // 1. Varsa yerlesik tab fonksiyonunu dene
+      if (typeof window.setTab === 'function') {
+        try { window.setTab('ucl'); } catch (_) {}
+        try { window.setTab('cl'); } catch (_) {}
+        try { window.setTab('champions'); } catch (_) {}
+      }
+
+      // 2. DOM icindeki Sampiyonlar Ligi bolumunu/kartini bul, gorunur yap ve kaydir
+      const candidates = Array.from(document.querySelectorAll('section, .card, div[id]')).filter(el => {
+        if (el.closest('#krdAiDrawer') || el.closest('#krdAdminAiSeparateView')) return false;
+        const idStr = (el.id || '').toLowerCase();
+        if (idStr.includes('ucl') || idStr.includes('champ') || idStr === 'clsec' || idStr === 'clcard') return true;
+        const h = el.querySelector('h1, h2, h3, h4, .sec-title, .card-title');
+        return h && /Şampiyonlars*Ligi/i.test(h.textContent || '') && el.textContent.length > 40;
+      });
+
+      if (candidates.length) {
+        candidates.forEach(sec => {
+          sec.style.setProperty('display', 'block', 'important');
+          sec.hidden = false;
+          sec.classList.remove('hidden', 'hide');
+        });
+        candidates[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+      }
+
+      // 3. KRD Sampiyonlar Ligi butonu veya acilir penceresi varsa tetikle
+      const clTrigger = Array.from(document.querySelectorAll('button, a')).find(b =>
+        !b.dataset.krdNavPatched && /KRDs*Şampiyonlars*Ligi/i.test(b.textContent || '')
+      );
+      if (clTrigger) {
+        clTrigger.click();
+        return true;
+      }
+      if (typeof toast === 'function') toast('🌟 Şampiyonlar Ligi bölümü yükleniyor...');
+      return false;
+    }
+
+    function bindTopNavFixes() {
+      document.querySelectorAll('button, a, [role="tab"]').forEach(btn => {
+        if (btn.dataset.krdNavPatched === '1') return;
+        const txt = (btn.textContent || '').trim();
+
+        if (/^🏟️?s*Skorbord$/i.test(txt)) {
+          btn.dataset.krdNavPatched = '1';
+          btn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openScoreboardFromTopNav();
+          }, true);
+        } else if (/^🌟?s*Şampiyonlars*Ligi$/i.test(txt)) {
+          btn.dataset.krdNavPatched = '1';
+          btn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openChampionsLeagueFromTopNav();
+          }, true);
+        }
+      });
+    }
+
+    setInterval(bindTopNavFixes, 800);
+    document.addEventListener('DOMContentLoaded', bindTopNavFixes);
+  })();
+  
   /* KRD_AI_LOCKED_START: Bu bloga dokunma */
   if (window.__krdAiUiLoaded) return;
   window.__krdAiUiLoaded = true;
