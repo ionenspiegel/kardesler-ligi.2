@@ -402,4 +402,303 @@
   setInterval(syncAllUi, 350);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAllUi);
   else syncAllUi();
+
+  // =========================================================
+  // YONETICI EKRANI UST DUZEY KOMUTA MERKEZI (KRD AI COMMAND)
+  // =========================================================
+  window.__krdAdminChatHistory = JSON.parse(localStorage.getItem('krd_adm_chat_v4') || '[]');
+  window.__krdAdminChartMode = 'pts';
+
+  function saveAdminChat() {
+    try {
+      localStorage.setItem('krd_adm_chat_v4', JSON.stringify(window.__krdAdminChatHistory.slice(-20)));
+    } catch (_) {}
+  }
+
+  function injectAdminCommandCss() {
+    if (document.getElementById('krdAdminCommandCss')) return;
+    const st = document.createElement('style');
+    st.id = 'krdAdminCommandCss';
+    st.textContent = [
+      '@keyframes krdCmdBorderFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }',
+      '#krdAdminAdvisorPanel { position: relative !important; background: linear-gradient(145deg, #040818 0%, #0a1432 55%, #060c22 100%) !important; border: 1px solid rgba(56, 189, 248, 0.45) !important; border-radius: 18px !important; padding: 16px !important; margin-bottom: 18px !important; box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.06) !important; overflow: hidden !important; }',
+      '#krdAdminAdvisorPanel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #38bdf8, #facc15, #a855f7, #38bdf8); background-size: 300% 100%; animation: krdCmdBorderFlow 6s ease infinite; }',
+      '.krd-cmd-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 11px 0; }',
+      '.krd-cmd-kpi { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 12px; padding: 9px 11px; }',
+      '.krd-cmd-kpi-lbl { font-size: 10.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; }',
+      '.krd-cmd-kpi-val { font-size: 15px; font-weight: 900; color: #f8fafc; margin-top: 2px; }',
+      '.krd-cmd-kpi-sub { font-size: 10.5px; color: #38bdf8; margin-top: 1px; font-weight: 700; }',
+      '.krd-cmd-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }',
+      '.krd-cmd-chip { background: #0f1c3f; color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all 0.18s ease; }',
+      '.krd-cmd-chip:hover { background: #1a2f66; border-color: #38bdf8; color: #fff; transform: translateY(-1px); }',
+      '.krd-cmd-chip.danger { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }',
+      '.krd-cmd-chip.gold { border-color: rgba(250, 204, 21, 0.45); color: #fde047; }',
+      '#krdAdminChatStream { max-height: 460px; overflow-y: auto; background: #020617; border: 1px solid #1e293b; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }',
+      '.krd-adm-msg-user { align-self: flex-end; max-width: 84%; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; padding: 9px 13px; border-radius: 15px 15px 4px 15px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32); }',
+      '.krd-adm-msg-ai { align-self: flex-start; width: 100%; background: linear-gradient(145deg, #0b132b, #0f1b3d); border: 1px solid rgba(56, 189, 248, 0.34); color: #f1f5f9; padding: 12px 14px; border-radius: 15px 15px 15px 4px; font-size: 13px; line-height: 1.58; }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  window.krdRefreshAdminTelemetry = async function (autoBulletinType) {
+    const kpiBox = document.getElementById('krdCmdKpiGrid');
+    try {
+      const res = await fetch('/api/league?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+      const table = Array.isArray(res.table) ? res.table : [];
+      const fixtures = Array.isArray(res.fixtures) ? res.fixtures : [];
+      const activeTeams = table.filter(function (t) { return !t.inactive && !t.withdrawn; });
+
+      let realPlayedMatches = 0;
+      let forfeitMatches = 0;
+      let pendingMatches = 0;
+      const realCountByTeam = {};
+      activeTeams.forEach(function (t) { realCountByTeam[t.name] = 0; });
+
+      fixtures.forEach(function (m) {
+        if (m.played) {
+          const isForfeit = !!(m.forfeit || m.hukmen || /hükmen/i.test(String(m.note || '')));
+          if (isForfeit) forfeitMatches++;
+          else {
+            realPlayedMatches++;
+            if (realCountByTeam[m.home] != null) realCountByTeam[m.home]++;
+            if (realCountByTeam[m.away] != null) realCountByTeam[m.away]++;
+          }
+        } else {
+          pendingMatches++;
+        }
+      });
+
+      const zeroMatchTeams = activeTeams.filter(function (t) { return (realCountByTeam[t.name] || 0) === 0; });
+      const leader = activeTeams[0];
+
+      if (kpiBox) {
+        kpiBox.innerHTML =
+          '<div class="krd-cmd-kpi">' +
+            '<div class="krd-cmd-kpi-lbl">⚽ Gerçek / Hükmen</div>' +
+            '<div class="krd-cmd-kpi-val">' + realPlayedMatches + ' <span style="color:#64748b;font-size:12px;">/ ' + forfeitMatches + ' Hükmen</span></div>' +
+            '<div class="krd-cmd-kpi-sub">Sahada oynanan net maç</div>' +
+          '</div>' +
+          '<div class="krd-cmd-kpi">' +
+            '<div class="krd-cmd-kpi-lbl">🚨 İhraç / Uyarı Riski</div>' +
+            '<div class="krd-cmd-kpi-val" style="color:' + (zeroMatchTeams.length ? '#f87171' : '#4ade80') + ';">' + zeroMatchTeams.length + ' Takım</div>' +
+            '<div class="krd-cmd-kpi-sub">' + (zeroMatchTeams.length ? zeroMatchTeams.map(function (x) { return x.name; }).slice(0, 2).join(', ') : 'Tüm aktifler sahada') + '</div>' +
+          '</div>' +
+          '<div class="krd-cmd-kpi">' +
+            '<div class="krd-cmd-kpi-lbl">⏳ Kalan Fikstür</div>' +
+            '<div class="krd-cmd-kpi-val">' + pendingMatches + ' Maç</div>' +
+            '<div class="krd-cmd-kpi-sub">' + activeTeams.length + ' aktif kulüp</div>' +
+          '</div>' +
+          '<div class="krd-cmd-kpi">' +
+            '<div class="krd-cmd-kpi-lbl">👑 Lider Koltuğu</div>' +
+            '<div class="krd-cmd-kpi-val" style="color:#fde047;">' + (leader ? escH(leader.name) : '-') + '</div>' +
+            '<div class="krd-cmd-kpi-sub">' + (leader ? (leader.pts + ' Puan • AV ' + (leader.gd > 0 ? '+' + leader.gd : leader.gd)) : 'Veri bekleniyor') + '</div>' +
+          '</div>';
+      }
+
+      if (autoBulletinType === 'discipline') {
+        const listStr = zeroMatchTeams.length
+          ? zeroMatchTeams.map(function (t) { return '• ' + t.name + ' (Sahada 0 gerçek maç, ' + t.pts + ' hükmen puan)'; }).join('\n')
+          : '• Tüm aktif takımlar sahaya çıkmıştır.';
+        const msg =
+          '🚨 KRD PES LİGİ DİSİPLİN & AKTİVİTE DUYURUSU\n\n' +
+          'Lig yönetimi tarafından yapılan canlı veritabanı denetiminde sahada hiç gerçek maç oynamayan takımlar tespit edilmiştir:\n\n' +
+          listStr + '\n\n' +
+          '📌 Komiser Kararı: İlgili takımlara 48 saat ek süre tanınmıştır. Süre sonunda maça çıkmayan kulüpler pasif statüye alınacaktır.';
+        window.__krdAdminChatHistory.push({ role: 'ai', text: msg, tier: 'zero-token' });
+        saveAdminChat();
+        renderAdminCommandChat();
+      } else if (autoBulletinType === 'activity-chart') {
+        const slot = document.getElementById('krdAdminChartSlot');
+        if (slot) {
+          slot.style.display = 'block';
+          const sorted = activeTeams.slice().sort(function (a, b) { return (realCountByTeam[b.name] || 0) - (realCountByTeam[a.name] || 0); });
+          const maxReal = Math.max(1, ...sorted.map(function (t) { return realCountByTeam[t.name] || 0; }));
+          const rows = sorted.map(function (t) {
+            const rc = realCountByTeam[t.name] || 0;
+            const pct = rc === 0 ? 6 : Math.max(12, Math.round((rc / maxReal) * 100));
+            const col = rc === 0 ? 'linear-gradient(90deg,#dc2626,#f87171)' : 'linear-gradient(90deg,#059669,#34d399)';
+            return '<div style="margin-bottom:7px;padding:6px 8px;background:rgba(15,23,42,0.85);border:1px solid rgba(51,65,85,0.65);border-radius:9px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">' +
+                '<span style="font-weight:800;color:#f8fafc;">' + escH(t.name) + '</span>' +
+                '<span style="font-weight:900;color:' + (rc === 0 ? '#f87171' : '#34d399') + ';">' + rc + ' Gerçek Maç <span style="color:#94a3b8;font-weight:600;">(' + t.pts + ' P)</span></span>' +
+              '</div>' +
+              '<div style="width:100%;height:8px;background:#020617;border-radius:999px;overflow:hidden;">' +
+                '<div style="width:' + pct + '%;height:100%;background:' + col + ';border-radius:999px;"></div>' +
+              '</div></div>';
+          }).join('');
+          const sumTxt = 'KRD PES LİGİ GERÇEK MAÇ AKTİVİTE RAPORU\n\n' + sorted.map(function (t) { return '• ' + t.name + ': ' + (realCountByTeam[t.name] || 0) + ' Gerçek Maç (' + t.pts + ' Puan)'; }).join('\n');
+          slot.dataset.loaded = '1';
+          slot.dataset.chartText = sumTxt;
+          slot.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">' +
+              '<span style="font-size:12px;font-weight:900;color:#34d399;">📈 Gerçek Sahada Oynanan Maç Aktivite Grafiği</span>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button type="button" class="krd-act-btn gold" data-krd-act="dl-chart" data-target="krdAdminChartSlot">🖼️ Grafiği İndir</button>' +
+                '<button type="button" class="krd-act-btn" data-krd-act="close-chart" data-target="krdAdminChartSlot">✕ Kapat</button>' +
+              '</div>' +
+            '</div>' + rows;
+        }
+      }
+    } catch (_) {}
+  };
+
+  function renderAdminCommandChat() {
+    const stream = document.getElementById('krdAdminChatStream');
+    if (!stream) return;
+    stream.innerHTML = '';
+
+    if (!window.__krdAdminChatHistory.length) {
+      const welcome = document.createElement('div');
+      welcome.className = 'krd-adm-msg-ai';
+      welcome.innerHTML =
+        '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:4px;">✦ KRD AI KOMUTA MERKEZİ • HAZIR</div>' +
+        '<div style="color:#cbd5e1;">Tüm aktif/pasif takımlar, gerçek maç vs. hükmen kayıtları, Şampiyonlar Ligi ve site teknik mimarisi bağlı. Yukarıdaki hazır komutları kullanabilir veya doğrudan soru sorabilirsin.</div>';
+      stream.appendChild(welcome);
+      return;
+    }
+
+    window.__krdAdminChatHistory.forEach(function (msg) {
+      if (msg.role === 'user') {
+        const u = document.createElement('div');
+        u.className = 'krd-adm-msg-user';
+        u.textContent = msg.text;
+        stream.appendChild(u);
+        return;
+      }
+      const cleaned = cleanBrand(msg.text);
+      const a = document.createElement('div');
+      a.className = 'krd-adm-msg-ai';
+      a.setAttribute('data-krd-msg-text', cleaned);
+      const badge = msg.tier === 'zero-token' ? '⚡ Anlık Veri Motoru (0 Token)' : (msg.tier === 'lite' ? '⚡ KRD AI Lite' : '💎 KRD AI Pro');
+      a.innerHTML =
+        '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:5px;">✦ ' + badge + ' • Yönetici Raporu</div>' +
+        '<div>' + formatAiRichHtml(cleaned) + '</div>' +
+        '<div class="krd-msg-actions">' +
+          '<button type="button" class="krd-act-btn gold" data-krd-act="dl-msg">🖼️ Gönderi Resmi İndir (PNG)</button>' +
+          '<button type="button" class="krd-act-btn" data-krd-act="copy-msg">📋 Metni Kopyala</button>' +
+        '</div>';
+      stream.appendChild(a);
+    });
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  window.krdAskAdminAdvisor = async function (presetQ) {
+    const inp = document.getElementById('krdAdminAdvisorInp');
+    const stream = document.getElementById('krdAdminChatStream');
+    const btn = document.getElementById('krdAdminAdvisorBtn');
+    if (!inp || !stream) return;
+
+    const q = (typeof presetQ === 'string' && presetQ.trim()) ? presetQ.trim() : inp.value.trim();
+    if (!q) { inp.focus(); return; }
+    inp.value = '';
+
+    const activeTier = window.__krdAdminTier || 'pro';
+    window.__krdAdminChatHistory.push({ role: 'user', text: q });
+    saveAdminChat();
+    renderAdminCommandChat();
+
+    if (btn) btn.disabled = true;
+    const typing = document.createElement('div');
+    typing.style.cssText = 'color:#38bdf8;font-size:12.5px;font-weight:800;padding:6px 10px;';
+    typing.textContent = '✦ ' + (activeTier === 'pro' ? 'KRD AI Pro tüm veritabanını ve gerçek maç kayıtlarını analiz ediyor...' : 'KRD AI Lite hızlı rapor hazırlıyor...');
+    stream.appendChild(typing);
+    stream.scrollTop = stream.scrollHeight;
+
+    try {
+      let d = null;
+      if (typeof apiReq === 'function') {
+        d = await apiReq('POST', '/api/admin/krd-ai-advisor', { question: q, tier: activeTier });
+      } else {
+        const r = await fetch('/api/admin/krd-ai-advisor', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, tier: activeTier })
+        });
+        d = await r.json();
+      }
+      typing.remove();
+      const reply = (d && d.reply) ? cleanBrand(d.reply) : ('⚠️ Hata: ' + ((d && (d.err || d.error)) || 'Yanıt alınamadı'));
+      window.__krdAdminChatHistory.push({ role: 'ai', text: reply, tier: activeTier });
+      saveAdminChat();
+      renderAdminCommandChat();
+    } catch (e) {
+      typing.remove();
+      window.__krdAdminChatHistory.push({ role: 'ai', text: '⚠️ Bağlantı hatası: ' + (e.message || e), tier: activeTier });
+      saveAdminChat();
+      renderAdminCommandChat();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  function mountAdminCommandCenter() {
+    injectAdminCommandCss();
+    const panel = document.getElementById('krdAdminAdvisorPanel');
+    if (!panel || panel.dataset.cmdCenterV4 === '1') return;
+    panel.dataset.cmdCenterV4 = '1';
+
+    const isPro = (window.__krdAdminTier || 'pro') === 'pro';
+    panel.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<div style="font-weight:900;font-size:16px;background:linear-gradient(90deg,#fff,#7dd3fc,#fde047);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">✦ KRD AI Yönetici Komuta Merkezi</div>' +
+          '<div style="font-size:11.5px;color:#94a3b8;">Canlı Lig Telemetrisi • Komiser Karar Motoru • Tek Tıkla Gönderi Görseli Stüdyosu</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+          '<div class="krd-tier-pill-group">' +
+            '<button type="button" id="krdAdmBtnLite" class="krd-tier-btn' + (!isPro ? ' active-lite' : '') + '" data-krd-act="adm-lite">⚡ KRD AI Lite</button>' +
+            '<button type="button" id="krdAdmBtnPro" class="krd-tier-btn' + (isPro ? ' active-pro' : '') + '" data-krd-act="adm-pro">💎 KRD AI Pro</button>' +
+          '</div>' +
+          '<button type="button" class="krd-act-btn" id="krdAdmClearBtn">🧹 Geçmişi Temizle</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="krdCmdKpiGrid" class="krd-cmd-kpi-grid">' +
+        '<div class="krd-cmd-kpi"><div class="krd-cmd-kpi-lbl">Telemetri</div><div class="krd-cmd-kpi-val">Yükleniyor...</div></div>' +
+      '</div>' +
+      '<div class="krd-cmd-chips">' +
+        '<button type="button" class="krd-cmd-chip danger" id="krdCmdBtnKick">🚨 Ligden kimi atayım?</button>' +
+        '<button type="button" class="krd-cmd-chip gold" id="krdCmdBtnBulletin">📢 Disiplin Bülteni Oluştur (0 Token)</button>' +
+        '<button type="button" class="krd-cmd-chip" data-krd-act="adm-chart">📊 Puan Grafiği (0 Token)</button>' +
+        '<button type="button" class="krd-cmd-chip" id="krdCmdBtnActChart">📈 Gerçek Maç Grafiği (0 Token)</button>' +
+        '<button type="button" class="krd-cmd-chip" id="krdCmdBtnTech">🛠️ Teknik Mimari & ŞL</button>' +
+      '</div>' +
+      '<div id="krdAdminChartSlot" style="display:none;margin-bottom:10px;background:#030712;border:1px solid #1e293b;border-radius:12px;padding:10px;"></div>' +
+      '<div id="krdAdminChatStream"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<input type="text" id="krdAdminAdvisorInp" placeholder="Komiser AI ile sohbet et (Örn: Ligden kimi atayım? veya Haftalık özet yaz)..." style="flex:1;min-width:220px;background:#020617;color:#fff;border:1px solid #334155;border-radius:11px;padding:10px 13px;font-size:13px;" />' +
+        '<button type="button" id="krdAdminAdvisorBtn" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;font-weight:900;padding:10px 18px;font-size:13px;border-radius:11px;cursor:pointer;">Gönder ➤</button>' +
+      '</div>';
+
+    document.getElementById('krdAdmClearBtn').addEventListener('click', function () {
+      window.__krdAdminChatHistory = [];
+      saveAdminChat();
+      renderAdminCommandChat();
+    });
+    document.getElementById('krdCmdBtnKick').addEventListener('click', function () {
+      window.krdAskAdminAdvisor('Ligdeki tüm takımların gerçek oynadığı maç sayılarını ve hükmen mağlubiyetlerini incele. Ligden kimi atmalıyım, kimlere uyarı vermeliyim?');
+    });
+    document.getElementById('krdCmdBtnBulletin').addEventListener('click', function () {
+      window.krdRefreshAdminTelemetry('discipline');
+    });
+    document.getElementById('krdCmdBtnActChart').addEventListener('click', function () {
+      window.krdRefreshAdminTelemetry('activity-chart');
+    });
+    document.getElementById('krdCmdBtnTech').addEventListener('click', function () {
+      window.krdAskAdminAdvisor('Sitenin teknik mimarisini, PostgreSQL tablolarını, Şampiyonlar Ligi modülünü ve iyileştirme önerilerini özetle.');
+    });
+    document.getElementById('krdAdminAdvisorInp').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); window.krdAskAdminAdvisor(); }
+    });
+    document.getElementById('krdAdminAdvisorBtn').addEventListener('click', function () {
+      window.krdAskAdminAdvisor();
+    });
+
+    renderAdminCommandChat();
+    window.krdRefreshAdminTelemetry();
+  }
+
+  setInterval(mountAdminCommandCenter, 400);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAdminCommandCenter);
+  else mountAdminCommandCenter();
 })();
