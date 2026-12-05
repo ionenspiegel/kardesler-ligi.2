@@ -631,22 +631,24 @@ ${allUpcomingByTeam}`;
           } catch (_) {}
         }
 
-        // Takim bazli aktivite, hukmen maglubiyet ve pasiflik analizi
+        // Takim bazli GERCEK mac, hukmen galibiyet/maglubiyet ve ligden cikis analizi
         const tMap = {};
         teams.forEach(t => {
           tMap[String(t.id)] = {
             id: t.id,
             name: t.name,
             code: t.code || '',
-            played: 0,
+            realPlayed: 0,
             unplayed: 0,
-            wins: 0,
-            draws: 0,
-            losses: 0,
+            realWins: 0,
+            realDraws: 0,
+            realLosses: 0,
+            forfeitWins: 0,
+            forfeitLosses: 0,
             gf: 0,
             ga: 0,
             pts: 0,
-            forfeitLosses: 0,
+            withdrawn: false,
             notes: []
           };
         });
@@ -656,23 +658,43 @@ ${allUpcomingByTeam}`;
           const a = tMap[String(m.away_id)];
           const noteStr = String(m.note || '');
           const isForfeit = /hükmen|çekildi/i.test(noteStr);
+
           if (m.played) {
             const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
-            if (h) {
-              h.played++; h.gf += hs; h.ga += aws;
-              if (hs > aws) { h.wins++; h.pts += 3; }
-              else if (hs < aws) {
-                h.losses++;
-                if (isForfeit && hs === 0 && aws === 3) { h.forfeitLosses++; if (noteStr) h.notes.push(noteStr); }
-              } else { h.draws++; h.pts += 1; }
-            }
-            if (a) {
-              a.played++; a.gf += aws; a.ga += hs;
-              if (aws > hs) { a.wins++; a.pts += 3; }
-              else if (aws < hs) {
-                a.losses++;
-                if (isForfeit && aws === 0 && hs === 3) { a.forfeitLosses++; if (noteStr) a.notes.push(noteStr); }
-              } else { a.draws++; a.pts += 1; }
+            if (isForfeit) {
+              // Hukmen maclari GERCEK oynanan mac sayisina (realPlayed) EKLEME!
+              if (h) {
+                h.gf += hs; h.ga += aws;
+                if (hs > aws) { h.forfeitWins++; h.pts += 3; }
+                else if (hs < aws) {
+                  h.forfeitLosses++;
+                  if (noteStr) h.notes.push(noteStr);
+                  if (noteStr.toLowerCase().includes((h.name || '').toLowerCase()) && /çekildi/i.test(noteStr)) h.withdrawn = true;
+                }
+              }
+              if (a) {
+                a.gf += aws; a.ga += hs;
+                if (aws > hs) { a.forfeitWins++; a.pts += 3; }
+                else if (aws < hs) {
+                  a.forfeitLosses++;
+                  if (noteStr) a.notes.push(noteStr);
+                  if (noteStr.toLowerCase().includes((a.name || '').toLowerCase()) && /çekildi/i.test(noteStr)) a.withdrawn = true;
+                }
+              }
+            } else {
+              // Gercek sahada oynanan mac
+              if (h) {
+                h.realPlayed++; h.gf += hs; h.ga += aws;
+                if (hs > aws) { h.realWins++; h.pts += 3; }
+                else if (hs < aws) { h.realLosses++; }
+                else { h.realDraws++; h.pts += 1; }
+              }
+              if (a) {
+                a.realPlayed++; a.gf += aws; a.ga += hs;
+                if (aws > hs) { a.realWins++; a.pts += 3; }
+                else if (aws < hs) { a.realLosses++; }
+                else { a.realDraws++; a.pts += 1; }
+              }
             }
           } else {
             if (h) h.unplayed++;
@@ -680,12 +702,20 @@ ${allUpcomingByTeam}`;
           }
         });
 
+        // Eger bir takimin hic gercek maci yoksa ve 5+ hukmen maglubiyeti varsa o da ligden cikmis sayilir
+        Object.values(tMap).forEach(t => {
+          if (t.realPlayed === 0 && t.forfeitLosses >= 5) t.withdrawn = true;
+        });
+
         const teamList = Object.values(tMap).sort((x, y) => (y.pts - x.pts) || ((y.gf - y.ga) - (x.gf - x.ga)));
-        const maxPlayed = teamList.reduce((mx, t) => Math.max(mx, t.played), 0);
+        const maxPlayed = teamList.reduce((mx, t) => Math.max(mx, t.realPlayed), 0);
 
         const teamSummaryLines = teamList.map((t, idx) => {
           const uniqueNotes = [...new Set(t.notes)].slice(0, 2).join('; ');
-          return `#${idx + 1} ${t.name} (${t.code}) | Oynanan:${t.played}, Kalan:${t.unplayed} | G:${t.wins} B:${t.draws} M:${t.losses} | AV:${t.gf - t.ga} | P:${t.pts} | HükmenM:${t.forfeitLosses}${uniqueNotes ? ' | Not:' + uniqueNotes : ''}`;
+          const statusTag = t.withdrawn
+            ? '[ZATEN LİGDEN ÇIKMIŞ/PASİF]'
+            : (t.realPlayed === 0 ? '[⚠️ HİÇ GERÇEK MAÇ OYNAMADI - SADECE HÜKMEN]' : '[AKTİF]');
+          return `#${idx + 1} ${t.name} (${t.code}) ${statusTag} | GerçekOynanan:${t.realPlayed} (G:${t.realWins} B:${t.realDraws} M:${t.realLosses}) | HükmenG:${t.forfeitWins} HükmenM:${t.forfeitLosses} | KalanMaç:${t.unplayed} | AV:${t.gf - t.ga} | P:${t.pts}${uniqueNotes ? ' | Not:' + uniqueNotes : ''}`;
         }).join('\n');
 
         const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
@@ -700,28 +730,25 @@ ${allUpcomingByTeam}`;
           'Mimari: Node.js HTTP Sunucusu + PostgreSQL (Neon/Render) + Vanilla JS SPA (public/index.html) + Service Worker (public/sw.js).',
           'Veritabanı Tabloları: teams, matches, settings, chat_messages, predictions, krd_ai_settings, krd_ai_logs.',
           'Aktif Modüller: Puan Durumu, Fikstür & H2H, Maç Kartı Stadyum Skorbordu, KRD Şampiyonlar Ligi (/api/krd-cl), Canlı Kura Çekilişi (draw.js), Ziyaretçi KRD AI (/api/krd-ai) ve Yönetici KRD AI (/api/admin/krd-ai-advisor).',
-          `Genel İstatistik: Toplam ${teams.length} takım, toplam ${matches.length} fikstür maçı (en çok maç oynayan takım ${maxPlayed} maçta).`,
+          `Genel İstatistik: Toplam ${teams.length} takım, toplam ${matches.length} fikstür maçı (sahada en çok gerçek maç oynayan takım ${maxPlayed} maçta).`,
           `Şampiyonlar Ligi Durumu: Aktif=${!!clState.active}, Sezon="${clState.season || '1. Devler Ligi'}", Mod="${clState.mode || 'hybrid'}", Katılımcı Sayısı=${Array.isArray(clState.teamIds) ? clState.teamIds.length : 0}, CL Maç Sayısı=${Array.isArray(clState.matches) ? clState.matches.length : 0}.`,
           `Son Ziyaretçi AI Soruları: ${recentLogs.map(l => '[' + l.team + '] ' + l.question).join(' | ') || 'Henüz yok'}`
         ].join('\n');
 
         const sysPrompt = `Sen KRD PES Ligi platformunun Baş Teknik Mimarı ve Lig Komiseri Yapay Zekâ Danışmanısın.
-Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Ana menüdeki ziyaretçi botu gibi yüzeysel konuşma; doğrudan somut rakamlar, takım isimleri, teknik dosya/tablo adları ve uygulanabilir karar önerileri ver.
+Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Somut rakamlar, takım isimleri ve net karar önerileri ver.
 
-GÖREV KURALLARI:
-1. "Ligden kimi atayım?" veya pasiflik sorulursa:
-   - Oynadığı maç sayısı lig ortalamasının/liderlerin çok gerisinde kalanları,
-   - Çok sayıda 3-0 hükmen mağlubiyeti (HükmenM) olanları,
-   - Ligden çekildiği not düşülmüş takımları
-   isim isim, rakamlarıyla ve net gerekçeleriyle (1. Derece Çıkarılmalı / 2. Derece Uyarı Verilmeli şeklinde) listele.
-2. Site ve teknik sorular sorulursa:
-   - Node.js, PostgreSQL tabloları, Render deploy süreci, Service Worker önbelleği (sw.js), API uçları ve performans/güvenlik iyileştirmeleri hakkında net, anlaşılır ve uygulanabilir teknik çözüm ver.
-3. Yanıtların düzenli madde işaretli, net ve doğrudan karar almaya yönelik olsun. Gereksiz selamlama yapma.
+KRİTİK KURAL (GERÇEK MAÇ vs HÜKMEN MAÇ AYRIMI):
+- Tablodaki "GerçekOynanan" sayısı takımın sahada gerçekten oynadığı maçtır.
+- "HükmenG" ise ligden çıkan rakiplerden (Fenerbahçe, Galaksigücü, SpideX, Dortmund vb.) otomatik gelen 3-0 hükmen galibiyetlerdir.
+- Eğer bir takımın GerçekOynanan sayısı 0 ise (örneğin Çorum Spor gibi tüm puanını HükmenG ile almışsa), o takım SAHADA HİÇ MAÇ OYNAMAMIŞTIR! Asla "zaten oynadı" deme; "Sahada 0 maç oynadı, puanlarının tamamı ligden çıkan rakiplerden gelen hükmen galibiyetler" diye açıkça belirt.
+- "[ZATEN LİGDEN ÇIKMIŞ/PASİF]" etiketli takımlar zaten ligden düşürülmüş/çekilmiş takımlardır; yönetici "ligden kimi atayım?" diye sorduğunda öncelikle hâlâ aktif görünüp "GerçekOynanan: 0" olan veya gerçek maç sayısı çok düşük kalan takımları öner, zaten çekilmiş takımları da ayrı not olarak belirt.
+- Site teknik soruları sorulursa Node.js, PostgreSQL tabloları, Render deploy süreci, sw.js önbelleği ve API uçları üzerinden net çözüm ver.
 
 SİTE TEKNİK DURUMU:
 ${techContext}
 
-GÜNCEL TAKIM & AKTİVİTE TABLOSU:
+GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:
 ${teamSummaryLines || 'Takım verisi bulunamadı.'}`;
 
         const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
