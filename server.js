@@ -602,8 +602,6 @@ ${allUpcomingByTeam}`;
     
     if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
       try {
-        // Genel /api/admin/ yetki katmani tarafindan korunuyor
-
         const reqBody = typeof body === 'function' ? await body(req).catch(() => ({})) : {};
         const adminQ = String((reqBody && (reqBody.question || reqBody.q || reqBody.prompt)) || 'Ligdeki pasif takımları, gerçek oynanan maç sayılarını ve site teknik durumunu analiz et.').trim().slice(0, 800);
 
@@ -614,7 +612,6 @@ ${allUpcomingByTeam}`;
           ? (typeof lg.settings.krd_cl_state === 'string' ? JSON.parse(lg.settings.krd_cl_state) : lg.settings.krd_cl_state)
           : (lg.cl || {});
 
-        // Gercek sahada oynanan mac vs hukmen galibiyet/maglubiyet ayrimi
         const tMap = {};
         teams.forEach(t => {
           tMap[String(t.id)] = {
@@ -708,7 +705,6 @@ ${allUpcomingByTeam}`;
           const activeZeroReal = teamList.filter(t => !t.withdrawn && t.realPlayed === 0);
           const lowReal = teamList.filter(t => !t.withdrawn && t.realPlayed > 0 && t.realPlayed < Math.max(3, Math.floor(maxPlayed * 0.5)));
           const withdrawnTeams = teamList.filter(t => t.withdrawn);
-
           const lines = [];
           if (reasonNote) lines.push('ℹ️ Not: ' + reasonNote + '\n');
           lines.push('📊 GERÇEK SAHADA OYNANAN MAÇ ANALİZİ (Hükmen Skorlar Hariç):');
@@ -716,27 +712,21 @@ ${allUpcomingByTeam}`;
           lines.push('');
           lines.push('🚨 Sahada 0 Gerçek Maç Oynayıp Ligde Görünenler (Hükmen Skorlarla Puan Alanlar Dahil):');
           if (activeZeroReal.length) {
-            activeZeroReal.forEach(t => {
-              lines.push('  - ' + t.name + ': Gerçek maç = 0, HükmenG = ' + t.forfeitWins + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts);
-            });
+            activeZeroReal.forEach(t => lines.push('  - ' + t.name + ': Gerçek maç = 0, HükmenG = ' + t.forfeitWins + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts));
           } else {
             lines.push('  - Sahada 0 gerçek maç oynayan aktif takım bulunmuyor.');
           }
           lines.push('');
           lines.push('⏳ Gerçek Maç Sayısı Düşük / Fikstür Gerisinde Kalanlar:');
           if (lowReal.length) {
-            lowReal.forEach(t => {
-              lines.push('  - ' + t.name + ': Gerçek maç = ' + t.realPlayed + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts);
-            });
+            lowReal.forEach(t => lines.push('  - ' + t.name + ': Gerçek maç = ' + t.realPlayed + ', Kalan = ' + t.unplayed + ', Puan = ' + t.pts));
           } else {
             lines.push('  - Kritik seviyede geride kalan aktif takım yok.');
           }
           lines.push('');
           lines.push('🏳️ Zaten Ligden Çıkmış / Pasif Sayılan Takımlar:');
           if (withdrawnTeams.length) {
-            withdrawnTeams.forEach(t => {
-              lines.push('  - ' + t.name + ' (HükmenM: ' + t.forfeitLosses + ')');
-            });
+            withdrawnTeams.forEach(t => lines.push('  - ' + t.name + ' (HükmenM: ' + t.forfeitLosses + ')'));
           } else {
             lines.push('  - Kayıtlı çekilme yok.');
           }
@@ -764,31 +754,38 @@ ${allUpcomingByTeam}`;
           'SİTE TEKNİK DURUMU:\n' + techContext + '\n' +
           'GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:\n' + (teamSummaryLines || 'Takım verisi bulunamadı.');
 
-        const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}' + encodeURIComponent(apiKey);
-        const gRes = await fetch(geminiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: adminQ }] }],
-            generationConfig: { temperature: 0.35, maxOutputTokens: 1200 }
-          })
-        });
-
-        if (!gRes.ok) {
-          return send(res, 200, { ok: 1, reply: buildLocalReport('Gemini API HTTP ' + gRes.status + ' döndü, veritabanı raporu sunuldu.') });
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+        let finalReply = '';
+        let lastErr = '';
+        for (const mdl of models) {
+          try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout(15000),
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: sysPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: adminQ }] }],
+                generationConfig: { temperature: 0.35, maxOutputTokens: 1200 }
+              })
+            });
+            const data = await resp.json();
+            if (resp.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content) {
+              finalReply = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
+              if (finalReply) break;
+            } else {
+              lastErr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+            }
+          } catch (e) {
+            lastErr = e.message || 'Bağlantı hatası';
+          }
         }
 
-        const gData = await gRes.json().catch(() => null);
-        const replyText = gData && gData.candidates && gData.candidates[0] && gData.candidates[0].content && Array.isArray(gData.candidates[0].content.parts)
-          ? gData.candidates[0].content.parts.map(p => p.text || '').join('').trim()
-          : '';
-
-        if (!replyText) {
-          return send(res, 200, { ok: 1, reply: buildLocalReport('AI boş yanıt döndü, veritabanı raporu sunuldu.') });
+        if (!finalReply) {
+          return send(res, 200, { ok: 1, reply: buildLocalReport((lastErr || 'Gemini yanıt vermedi') + ' — veritabanı raporu sunuldu.') });
         }
 
-        return send(res, 200, { ok: 1, reply: replyText });
+        return send(res, 200, { ok: 1, reply: finalReply });
       } catch (e) {
         return send(res, 200, { ok: 1, reply: '⚠️ Analiz sırasında hata: ' + (e && e.message ? e.message : 'Bilinmeyen hata') });
       }
