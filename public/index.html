@@ -5402,11 +5402,15 @@ events.onmessage = async () => {
     busy = true;
     renderChatBody();
     try {
+      const ctrl = new AbortController();
+      const tmr = setTimeout(() => ctrl.abort(), 14000);
       const r = await fetch('/api/krd-ai', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'chat', question: q, myTeam })
       });
+      clearTimeout(tmr);
       const d = await r.json();
       if (!r.ok || !d.ok) {
         messages.push({ role: 'ai', text: '⚠️ ' + (d.error || 'Yanıt alınamadı.') });
@@ -5430,11 +5434,15 @@ events.onmessage = async () => {
     busy = true;
     renderChatBody();
     try {
+      const ctrl = new AbortController();
+      const tmr = setTimeout(() => ctrl.abort(), 14000);
       const r = await fetch('/api/krd-ai', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'match', matchId: Number(mid) })
       });
+      clearTimeout(tmr);
       const d = await r.json();
       messages.push({ role: 'ai', text: (r.ok && d.ok) ? d.reply : ('⚠️ ' + (d.error || 'Analiz alınamadı.')) });
     } catch (_) {
