@@ -403,16 +403,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAllUi);
   else syncAllUi();
 
+  
   // =========================================================
   // YONETICI EKRANI UST DUZEY KOMUTA MERKEZI (KRD AI COMMAND)
   // =========================================================
-  window.__krdAdminChatHistory = JSON.parse(localStorage.getItem('krd_adm_chat_v4') || '[]');
-  window.__krdAdminChartMode = 'pts';
+  window.__krdAdminChatHistory = JSON.parse(localStorage.getItem('krd_adm_chat_v5') || '[]');
+  window.__krdAdminTelemetryLoaded = false;
 
   function saveAdminChat() {
-    try {
-      localStorage.setItem('krd_adm_chat_v4', JSON.stringify(window.__krdAdminChatHistory.slice(-20)));
-    } catch (_) {}
+    try { localStorage.setItem('krd_adm_chat_v5', JSON.stringify(window.__krdAdminChatHistory.slice(-20))); } catch (_) {}
   }
 
   function injectAdminCommandCss() {
@@ -421,18 +420,18 @@
     st.id = 'krdAdminCommandCss';
     st.textContent = [
       '@keyframes krdCmdBorderFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }',
-      '#krdAdminAdvisorPanel { position: relative !important; background: linear-gradient(145deg, #040818 0%, #0a1432 55%, #060c22 100%) !important; border: 1px solid rgba(56, 189, 248, 0.45) !important; border-radius: 18px !important; padding: 16px !important; margin-bottom: 18px !important; box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.06) !important; overflow: hidden !important; }',
-      '#krdAdminAdvisorPanel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #38bdf8, #facc15, #a855f7, #38bdf8); background-size: 300% 100%; animation: krdCmdBorderFlow 6s ease infinite; }',
+      '.krd-cmd-card-shell { position: relative !important; background: linear-gradient(145deg, #040818 0%, #0a1432 55%, #060c22 100%) !important; border: 1px solid rgba(56, 189, 248, 0.48) !important; border-radius: 18px !important; padding: 16px !important; margin-bottom: 18px !important; box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.06) !important; overflow: hidden !important; }',
+      '.krd-cmd-card-shell::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #38bdf8, #facc15, #a855f7, #38bdf8); background-size: 300% 100%; animation: krdCmdBorderFlow 6s ease infinite; }',
       '.krd-cmd-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 11px 0; }',
-      '.krd-cmd-kpi { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 12px; padding: 9px 11px; }',
+      '.krd-cmd-kpi { background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 9px 11px; }',
       '.krd-cmd-kpi-lbl { font-size: 10.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; }',
       '.krd-cmd-kpi-val { font-size: 15px; font-weight: 900; color: #f8fafc; margin-top: 2px; }',
       '.krd-cmd-kpi-sub { font-size: 10.5px; color: #38bdf8; margin-top: 1px; font-weight: 700; }',
       '.krd-cmd-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }',
-      '.krd-cmd-chip { background: #0f1c3f; color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all 0.18s ease; }',
+      '.krd-cmd-chip { background: #0f1c3f; color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all 0.18s ease; pointer-events: auto !important; }',
       '.krd-cmd-chip:hover { background: #1a2f66; border-color: #38bdf8; color: #fff; transform: translateY(-1px); }',
-      '.krd-cmd-chip.danger { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }',
-      '.krd-cmd-chip.gold { border-color: rgba(250, 204, 21, 0.45); color: #fde047; }',
+      '.krd-cmd-chip.danger { border-color: rgba(248, 113, 113, 0.48); color: #fca5a5; }',
+      '.krd-cmd-chip.gold { border-color: rgba(250, 204, 21, 0.48); color: #fde047; }',
       '#krdAdminChatStream { max-height: 460px; overflow-y: auto; background: #020617; border: 1px solid #1e293b; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }',
       '.krd-adm-msg-user { align-self: flex-end; max-width: 84%; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; padding: 9px 13px; border-radius: 15px 15px 4px 15px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32); }',
       '.krd-adm-msg-ai { align-self: flex-start; width: 100%; background: linear-gradient(145deg, #0b132b, #0f1b3d); border: 1px solid rgba(56, 189, 248, 0.34); color: #f1f5f9; padding: 12px 14px; border-radius: 15px 15px 15px 4px; font-size: 13px; line-height: 1.58; }'
@@ -586,7 +585,7 @@
     const inp = document.getElementById('krdAdminAdvisorInp');
     const stream = document.getElementById('krdAdminChatStream');
     const btn = document.getElementById('krdAdminAdvisorBtn');
-    if (!inp || !stream) return;
+    if (!inp) return;
 
     const q = (typeof presetQ === 'string' && presetQ.trim()) ? presetQ.trim() : inp.value.trim();
     if (!q) { inp.focus(); return; }
@@ -595,14 +594,13 @@
     const activeTier = window.__krdAdminTier || 'pro';
     window.__krdAdminChatHistory.push({ role: 'user', text: q });
     saveAdminChat();
-    renderAdminCommandChat();
+    if (stream) renderAdminCommandChat();
 
     if (btn) btn.disabled = true;
     const typing = document.createElement('div');
     typing.style.cssText = 'color:#38bdf8;font-size:12.5px;font-weight:800;padding:6px 10px;';
     typing.textContent = '✦ ' + (activeTier === 'pro' ? 'KRD AI Pro tüm veritabanını ve gerçek maç kayıtlarını analiz ediyor...' : 'KRD AI Lite hızlı rapor hazırlıyor...');
-    stream.appendChild(typing);
-    stream.scrollTop = stream.scrollHeight;
+    if (stream) { stream.appendChild(typing); stream.scrollTop = stream.scrollHeight; }
 
     try {
       let d = null;
@@ -617,29 +615,32 @@
         });
         d = await r.json();
       }
-      typing.remove();
+      if (typing.parentNode) typing.remove();
       const reply = (d && d.reply) ? cleanBrand(d.reply) : ('⚠️ Hata: ' + ((d && (d.err || d.error)) || 'Yanıt alınamadı'));
       window.__krdAdminChatHistory.push({ role: 'ai', text: reply, tier: activeTier });
       saveAdminChat();
-      renderAdminCommandChat();
+      if (stream) renderAdminCommandChat();
     } catch (e) {
-      typing.remove();
+      if (typing.parentNode) typing.remove();
       window.__krdAdminChatHistory.push({ role: 'ai', text: '⚠️ Bağlantı hatası: ' + (e.message || e), tier: activeTier });
       saveAdminChat();
-      renderAdminCommandChat();
+      if (stream) renderAdminCommandChat();
     } finally {
       if (btn) btn.disabled = false;
     }
   };
 
   function mountAdminCommandCenter() {
+    const inp = document.getElementById('krdAdminAdvisorInp');
+    if (!inp) return;
+    const card = inp.closest('.card') || inp.parentElement.parentElement;
+    if (!card || card.dataset.cmdCenterV5 === '1') return;
+    card.dataset.cmdCenterV5 = '1';
+    card.classList.add('krd-cmd-card-shell');
     injectAdminCommandCss();
-    const panel = document.getElementById('krdAdminAdvisorPanel');
-    if (!panel || panel.dataset.cmdCenterV4 === '1') return;
-    panel.dataset.cmdCenterV4 = '1';
 
     const isPro = (window.__krdAdminTier || 'pro') === 'pro';
-    panel.innerHTML =
+    card.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
         '<div>' +
           '<div style="font-weight:900;font-size:16px;background:linear-gradient(90deg,#fff,#7dd3fc,#fde047);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">✦ KRD AI Yönetici Komuta Merkezi</div>' +
@@ -654,7 +655,7 @@
         '</div>' +
       '</div>' +
       '<div id="krdCmdKpiGrid" class="krd-cmd-kpi-grid">' +
-        '<div class="krd-cmd-kpi"><div class="krd-cmd-kpi-lbl">Telemetri</div><div class="krd-cmd-kpi-val">Yükleniyor...</div></div>' +
+        '<div class="krd-cmd-kpi"><div class="krd-cmd-kpi-lbl">Telemetri</div><div class="krd-cmd-kpi-val">Hazırlanıyor...</div></div>' +
       '</div>' +
       '<div class="krd-cmd-chips">' +
         '<button type="button" class="krd-cmd-chip danger" id="krdCmdBtnKick">🚨 Ligden kimi atayım?</button>' +
@@ -698,7 +699,7 @@
     window.krdRefreshAdminTelemetry();
   }
 
-  setInterval(mountAdminCommandCenter, 400);
+  setInterval(mountAdminCommandCenter, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAdminCommandCenter);
   else mountAdminCommandCenter();
 })();
