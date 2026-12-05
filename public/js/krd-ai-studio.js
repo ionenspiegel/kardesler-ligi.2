@@ -1,15 +1,89 @@
-﻿
+﻿(function () {
+  if (window.__krdUltraAiMaster) return;
+  window.__krdUltraAiMaster = true;
+
+  window.__krdAiTier = localStorage.getItem('krd_ai_tier') || 'lite';
+  window.__krdAdminTier = localStorage.getItem('krd_admin_tier') || 'pro';
+
+  function escH(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function cleanBrand(s) {
+    return String(s || '')
+      .replace(/\b(Gemini|Google AI|ChatGPT|OpenAI|Claude|Anthropic)\b/gi, 'KRD AI')
+      .replace(/Kardeşler Ligi/gi, 'KRD PES Ligi');
+  }
+
+  function formatAiRichHtml(raw) {
+    let safe = escH(cleanBrand(raw));
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fde047;font-weight:800;">$1</strong>');
+    safe = safe.replace(/^###\s*(.+)$/gm, '<div style="font-size:13.5px;font-weight:900;color:#38bdf8;margin:8px 0 4px 0;">$1</div>');
+    safe = safe.replace(/^[-•]\s+(.+)$/gm, '<div style="padding-left:12px;position:relative;margin:3px 0;"><span style="position:absolute;left:0;color:#38bdf8;">•</span>$1</div>');
+    return safe;
+  }
+
+  function injectMasterStyles() {
+    let st = document.getElementById('krdUltraMasterCss');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'krdUltraMasterCss';
+      st.textContent = [
+        '@keyframes krdAuroraSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }',
+        '@keyframes krdFabGlow { 0%, 100% { box-shadow: 0 10px 30px rgba(14,165,233,0.55), 0 0 0 1px rgba(56,189,248,0.6); } 50% { box-shadow: 0 14px 42px rgba(250,204,21,0.58), 0 0 0 2px rgba(250,204,21,0.8); } }',
+        '@keyframes krdDrawerOpenSpring { 0% { opacity: 0; transform: translateY(28px) scale(0.92); } 65% { opacity: 1; transform: translateY(-4px) scale(1.01); } 100% { opacity: 1; transform: translateY(0) scale(1); } }',
+        '@keyframes krdMsgAppear { 0% { opacity: 0; transform: translateY(10px) scale(0.97); } 100% { opacity: 1; transform: translateY(0) scale(1); } }',
+        '@keyframes krdOrbPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 14px rgba(56,189,248,0.85); } 50% { transform: scale(1.08); box-shadow: 0 0 22px rgba(250,204,21,0.95); } }',
+        'html body button#krdAiFab { position: fixed !important; right: 18px !important; bottom: 18px !important; z-index: 2147483640 !important; background: transparent !important; border: none !important; border-radius: 999px !important; padding: 0 !important; cursor: pointer !important; animation: krdFabGlow 3.4s ease-in-out infinite !important; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important; }',
+        'html body button#krdAiFab:hover { transform: translateY(-3px) scale(1.04) !important; }',
+        'html body button#krdAiFab:active { transform: scale(0.96) !important; }',
+        '.krd-fab-shell { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 11px; border-radius: 999px; background: #04091a; overflow: hidden; }',
+        '.krd-fab-shell::before { content: ""; position: absolute; inset: -70%; background: conic-gradient(from 0deg, transparent 0deg, #38bdf8 90deg, #facc15 180deg, #a855f7 270deg, transparent 360deg); animation: krdAuroraSpin 4s linear infinite; z-index: 0; }',
+        '.krd-fab-shell::after { content: ""; position: absolute; inset: 2px; border-radius: 999px; background: linear-gradient(135deg, #050b1f 0%, #0d1d42 100%); z-index: 1; }',
+        '.krd-fab-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; }',
+        '.krd-fab-orb { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #bae6fd, #0284c7 60%, #1e1b4b 100%); display: flex; align-items: center; justify-content: center; animation: krdOrbPulse 2.8s ease-in-out infinite; }',
+        '.krd-fab-title { font-size: 13.5px; font-weight: 900; letter-spacing: 0.4px; background: linear-gradient(90deg, #ffffff, #7dd3fc, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }',
+        '.krd-fab-sub { font-size: 10px; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 4px; }',
+        '.krd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; display: inline-block; }',
+        'html body div#krdAiDrawer { background: rgba(5, 10, 26, 0.97) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; border: 1px solid rgba(56, 189, 248, 0.48) !important; box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(250, 204, 21, 0.18) !important; border-radius: 20px !important; z-index: 2147483645 !important; }',
+        'html body div#krdAiDrawer.open { animation: krdDrawerOpenSpring 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }',
+        'html body div#krdAiDrawer .krd-ai-head { background: linear-gradient(90deg, #060d24, #102048) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important; }',
+        '.krd-studio-topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 8px 11px; background: linear-gradient(90deg, #070e24, #0d193a); border-bottom: 1px solid rgba(56, 189, 248, 0.25); position: relative; z-index: 100; }',
+        '.krd-tier-pill-group { display: inline-flex; background: #030712; border: 1px solid #1e293b; border-radius: 10px; padding: 2px; gap: 2px; }',
+        '.krd-tier-btn { border: none; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: transparent; color: #94a3b8; transition: all 0.2s ease; pointer-events: auto !important; }',
+        '.krd-tier-btn.active-lite { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,0.5); }',
+        '.krd-tier-btn.active-pro { background: linear-gradient(135deg, #d97706, #f59e0b); color: #050816; box-shadow: 0 2px 10px rgba(245,158,11,0.5); }',
+        '.krd-chart-trigger-btn { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.48); border-radius: 9px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; pointer-events: auto !important; }',
+        '.krd-chart-trigger-btn:hover { background: rgba(14, 165, 233, 0.32); color: #fff; }',
+        'html body #krdAiMsgs .krd-ai-msg { animation: krdMsgAppear 0.28s ease forwards !important; border-radius: 15px !important; line-height: 1.55 !important; font-size: 13px !important; }',
+        'html body #krdAiMsgs .krd-ai-msg.user { background: linear-gradient(135deg, #1d4ed8, #2563eb) !important; color: #fff !important; border-bottom-right-radius: 4px !important; }',
+        'html body #krdAiMsgs .krd-ai-msg.ai { background: linear-gradient(145deg, #0b132b, #0f1b3d) !important; border: 1px solid rgba(56,189,248,0.32) !important; color: #f1f5f9 !important; border-bottom-left-radius: 4px !important; }',
+        '.krd-msg-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.18); position: relative; z-index: 100; }',
+        '.krd-act-btn { background: #131f42; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.34); border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer; pointer-events: auto !important; }',
+        '.krd-act-btn:hover { background: #1e3268; border-color: #38bdf8; color: #fff; }',
+        '.krd-act-btn.gold { color: #fde047; border-color: rgba(250,204,21,0.48); }'
+      ].join('\n');
+      document.head.appendChild(st);
+    } else if (document.head.lastElementChild !== st) {
+      document.head.appendChild(st);
+    }
+  }
+
   window.krdCopyTextSafe = function (txt, btnEl) {
     const cleaned = cleanBrand(txt).trim();
-    const done = () => {
+    const done = function () {
       if (btnEl) {
         const old = btnEl.textContent;
         btnEl.textContent = '✅ Kopyalandı!';
-        setTimeout(() => { btnEl.textContent = old; }, 1500);
+        setTimeout(function () { btnEl.textContent = old; }, 1500);
       }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(cleaned).then(done).catch(() => {
+      navigator.clipboard.writeText(cleaned).then(done).catch(function () {
         const ta = document.createElement('textarea');
         ta.value = cleaned; ta.style.position = 'fixed'; ta.style.left = '-9999px';
         document.body.appendChild(ta); ta.select();
@@ -34,11 +108,11 @@
     ctx.font = '500 28px system-ui, -apple-system, Segoe UI, sans-serif';
     const maxTextW = W - 150;
     const lines = [];
-    cleanTxt.split(/\r?\n/).forEach(p => {
+    cleanTxt.split(/\r?\n/).forEach(function (p) {
       const t = p.trim();
       if (!t) { lines.push(''); return; }
       let cur = '';
-      t.split(/\s+/).forEach(w => {
+      t.split(/\s+/).forEach(function (w) {
         const test = cur ? (cur + ' ' + w) : w;
         if (ctx.measureText(test).width > maxTextW) { if (cur) lines.push(cur); cur = w; }
         else cur = test;
@@ -74,7 +148,7 @@
     ctx.beginPath(); ctx.moveTo(75, 180); ctx.lineTo(W - 75, 180); ctx.stroke();
 
     let y = 238;
-    vis.forEach(ln => {
+    vis.forEach(function (ln) {
       if (!ln) { y += 18; return; }
       const isH = /^(1\.|2\.|3\.|📊|🚨|⏳|🏳️|🏆|•)/.test(ln);
       ctx.fillStyle = isH ? '#fde047' : '#f1f5f9';
@@ -93,7 +167,7 @@
     if (btnEl) {
       const old = btnEl.textContent;
       btnEl.textContent = '✅ PNG İndirildi!';
-      setTimeout(() => { btnEl.textContent = old; }, 1500);
+      setTimeout(function () { btnEl.textContent = old; }, 1500);
     }
   };
 
@@ -107,11 +181,11 @@
     box.style.display = 'block';
     box.innerHTML = '<div style="color:#38bdf8;font-size:12px;font-weight:800;padding:6px;">📊 Canlı puan & averaj grafiği çiziliyor...</div>';
     try {
-      const res = await fetch('/api/league?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+      const res = await fetch('/api/league?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
       const table = Array.isArray(res.table) ? res.table.slice(0, 10) : [];
       if (!table.length) { box.innerHTML = '<div style="color:#f87171;font-size:12px;">Henüz puan verisi yok.</div>'; return; }
-      const maxPts = Math.max(1, ...table.map(r => Number(r.pts || 0)));
-      const rows = table.map((r, i) => {
+      const maxPts = Math.max(1, ...table.map(function (r) { return Number(r.pts || 0); }));
+      const rows = table.map(function (r, i) {
         const pts = Number(r.pts || 0), gd = Number(r.gd || 0);
         const pct = Math.max(10, Math.round((pts / maxPts) * 100));
         const bg = i === 0 ? 'linear-gradient(90deg,#f59e0b,#fde047)' : (i < 4 ? 'linear-gradient(90deg,#0284c7,#38bdf8)' : 'linear-gradient(90deg,#334155,#64748b)');
@@ -124,7 +198,7 @@
             '<div style="width:' + pct + '%;height:100%;background:' + bg + ';border-radius:999px;"></div>' +
           '</div></div>';
       }).join('');
-      const sumTxt = 'KRD PES LİGİ PUAN TABLOSU GRAFİĞİ\n\n' + table.map((r, i) => (i + 1) + '. ' + r.name + ' — ' + r.pts + ' Puan (AV: ' + (r.gd > 0 ? '+' + r.gd : r.gd) + ')').join('\n');
+      const sumTxt = 'KRD PES LİGİ PUAN TABLOSU GRAFİĞİ\n\n' + table.map(function (r, i) { return (i + 1) + '. ' + r.name + ' — ' + r.pts + ' Puan (AV: ' + (r.gd > 0 ? '+' + r.gd : r.gd) + ')'; }).join('\n');
       box.dataset.loaded = '1';
       box.dataset.chartText = sumTxt;
       box.innerHTML =
@@ -230,7 +304,7 @@
         msgsBox.appendChild(welcome);
       }
 
-      msgsBox.querySelectorAll('.krd-ai-msg.ai').forEach(el => {
+      msgsBox.querySelectorAll('.krd-ai-msg.ai').forEach(function (el) {
         if (el.querySelector('.krd-msg-actions')) return;
         const raw = (el.textContent || '').trim();
         if (!raw || /analiz ediliyor|yükleniyor/i.test(raw)) return;
