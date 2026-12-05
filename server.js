@@ -294,6 +294,194 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
+    if (M === 'POST' && P === '/api/krd-ai') {
+      const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+      if (!apiKey) {
+        return send(res, 503, { error: 'AI servisi henüz yapılandırılmadı (Render Environment içinde GEMINI_API_KEY eksik).' });
+      }
+      const ip = String((req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon')).split(',')[0].trim();
+      global.__krdAiRate = global.__krdAiRate || new Map();
+      global.__krdAiCache = global.__krdAiCache || new Map();
+      const now = Date.now();
+      const hits = (global.__krdAiRate.get(ip) || []).filter(t => now - t < 60000);
+      if (hits.length >= 6) {
+        return send(res, 429, { error: 'Çok hızlı soru sordunuz (dakikada en fazla 6 istek). Lütfen 30 saniye bekleyin.' });
+      }
+      hits.push(now);
+      global.__krdAiRate.set(ip, hits);
+
+      const b = await body(req);
+      const mode = String((b && b.mode) || 'chat');
+      const question = String((b && b.question) || '').trim().slice(0, 320);
+      const myTeam = String((b && b.myTeam) || '').trim().slice(0, 60);
+      const matchId = Number((b && b.matchId) || 0);
+
+      const lg = await league();
+      const teams = Array.isArray(lg.teams) ? lg.teams : [];
+      const matches = Array.isArray(lg.matches) ? lg.matches : [];
+      const table = Array.isArray(lg.table) ? lg.table : [];
+      const goals = Array.isArray(lg.goals) ? lg.goals : [];
+
+      const teamMap = new Map(teams.map(t => [Number(t.id), t.name + (t.short ? ' (' + t.short + ')' : '')]));
+      const playedMatches = matches.filter(m => m.played);
+      const upcomingMatches = matches.filter(m => !m.played);
+
+      // Veri imzasi (skor girilince onbellek otomatik yenilensin)
+      const dataSig = playedMatches.length + ':' + playedMatches.reduce((a, m) => a + Number(m.hs || 0) + Number(m.aws || 0), 0);
+      const cacheKey = mode === 'match' ? ('match:' + matchId + ':' + dataSig) : (mode === 'chat' && !myTeam ? ('chat:' + question.toLowerCase() + ':' + dataSig) : '');
+      if (cacheKey && global.__krdAiCache.has(cacheKey)) {
+        const cached = global.__krdAiCache.get(cacheKey);
+        if (now - cached.t < 600000) {
+          return send(res, 200, { ok: 1, reply: cached.reply, cached: true });
+        }
+      }
+
+      const tableLines = table.map((r, i) =>
+        `${i + 1}. ${r.name} | O:${r.p} G:${r.w} B:${r.d} M:${r.l} AG:${r.gf} YG:${r.ga} AV:${r.gd} P:${r.pts}`
+      ).join('\n');
+
+      const recentLines = playedMatches.slice(-16).map(m =>
+        `Hafta ${m.week}: ${teamMap.get(Number(m.home_id)) || m.home_id} ${m.hs}-${m.aws} ${teamMap.get(Number(m.away_id)) || m.away_id}`
+      ).join('\n');
+
+      const nextWeeks = [...new Set(upcomingMatches.map(m => Number(m.week)))].sort((a, b) => a - b).slice(0, 3);
+      const upcomingLines = upcomingMatches.filter(m => nextWeeks.includes(Number(m.week))).map(m =>
+        `Hafta ${m.week}: ${teamMap.get(Number(m.home_id)) || m.home_id} vs ${teamMap.get(Number(m.away_id)) || m.away_id}`
+      ).join('\n');
+
+      const allUpcomingByTeam = teams.map(t => {
+        const rem = upcomingMatches.filter(m => Number(m.home_id) === Number(t.id) || Number(m.away_id) === Number(t.id));
+        const nextM = rem[0];
+        const nextStr = nextM
+          ? `Hafta ${nextM.week} (${Number(nextM.home_id) === Number(t.id) ? 'Ev vs ' + (teamMap.get(Number(nextM.away_id)) || '') : 'Dep vs ' + (teamMap.get(Number(nextM.home_id)) || '')})`
+          : 'Kalan maç yok';
+        return `- ${t.name}: Kalan ${rem.length} maç | Sıradaki: ${nextStr}`;
+      }).join('\n');
+
+      let userTask = '';
+      if (mode === 'match' && matchId) {
+        const targetM = matches.find(m => Number(m.id) === matchId);
+        if (!targetM) return send(res, 404, { error: 'Analiz edilecek maç bulunamadı.' });
+        const hName = teamMap.get(Number(targetM.home_id)) || 'Ev Sahibi';
+        const aName = teamMap.get(Number(targetM.away_id)) || 'Deplasman';
+        userTask = `Hafta ${targetM.week} kapsamındaki "${hName} vs ${aName}" maçı için maç önü analizi yap. Format:
+1) Kazanma İhtimalleri: Ev %XX - Beraberlik %XX - Deplasman %XX
+2) Form & Gol Analizi (2-3 kısa cümle, gerçek AG/YG ve son maçlara dayalı)
+3) Skor Tahmini: X-X`;
+      } else {
+        if (!question) return send(res, 400, { error: 'Lütfen bir soru yazın.' });
+        userTask = `Kullanıcının Seçili Takımı: ${myTeam || 'Belirtilmedi'}
+Kullanıcı Sorusu: "${question}"
+Not: Kullanıcı "benim maçım", "kaç gol yedim", "averajım", "rakibim kim" gibi birinci tekil şahıs sorusu soruyorsa ve Seçili Takımı belirtilmişse doğrudan o takımın verilerini söyle; seçili takımı yoksa ve sorudan da anlaşılmıyorsa kısaca hangi takımı yönettiğini sor.`;
+      }
+
+      const systemPrompt = `Sen "Kardeşler Ligi" resmi yapay zeka spor analisti ve asistanısın.
+Kurallar:
+- Sadece aşağıdaki gerçek lig verilerine dayan; ASLA skor, maç veya istatistik uydurma.
+- Türkçe, samimi, akıcı ve net spor yorumcusu diliyle kısa ve öz yanıt ver (en fazla 5-6 cümle).
+- Sadece Kardeşler Ligi, takımlar, fikstür, puan durumu ve futbol istatistikleri hakkında konuş; konu dışı soruları nazikçe lige yönlendir.
+
+[CANLI PUAN DURUMU]
+${tableLines || 'Henüz puan tablosu yok'}
+
+[SON OYNANAN MAÇLAR]
+${recentLines || 'Henüz oynanan maç yok'}
+
+[SIRADAKİ FİKSTÜR]
+${upcomingLines || 'Oynanmamış maç yok'}
+
+[TAKIM BAZLI KALAN MAÇ ÖZETİ]
+${allUpcomingByTeam}`;
+
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      let finalReply = '';
+      let lastErr = '';
+      for (const mdl of models) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userTask }] }],
+              generationConfig: { temperature: 0.45, maxOutputTokens: 420 }
+            })
+          });
+          const data = await resp.json();
+          if (resp.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content) {
+            finalReply = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
+            if (finalReply) break;
+          } else {
+            lastErr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+          }
+        } catch (e) {
+          lastErr = e.message || 'Bağlantı hatası';
+        }
+      }
+
+      if (!finalReply) {
+        return send(res, 502, { error: 'AI şu an yanıt üretemedi (' + (lastErr || 'Yoğunluk') + '). Lütfen biraz sonra tekrar deneyin.' });
+      }
+      if (cacheKey) {
+        global.__krdAiCache.set(cacheKey, { t: now, reply: finalReply });
+      }
+      return send(res, 200, { ok: 1, reply: finalReply });
+    }
+
+    if (M === 'POST' && P === '/api/admin/krd-ai-bulletin') {
+      const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+      if (!apiKey) {
+        return send(res, 503, { error: 'GEMINI_API_KEY tanımlı değil.' });
+      }
+      const b = await body(req);
+      const lg = await league();
+      const teams = Array.isArray(lg.teams) ? lg.teams : [];
+      const matches = Array.isArray(lg.matches) ? lg.matches : [];
+      const table = Array.isArray(lg.table) ? lg.table : [];
+      const teamMap = new Map(teams.map(t => [Number(t.id), t.name]));
+
+      const playedWeeks = [...new Set(matches.filter(m => m.played).map(m => Number(m.week)))].sort((a, b) => a - b);
+      const targetWeek = Number((b && b.week) || (playedWeeks.length ? playedWeeks[playedWeeks.length - 1] : 1));
+      const weekMatches = matches.filter(m => Number(m.week) === targetWeek);
+
+      const wLines = weekMatches.map(m =>
+        `${teamMap.get(Number(m.home_id)) || m.home_id} ${m.played ? (m.hs + '-' + m.aws) : 'vs'} ${teamMap.get(Number(m.away_id)) || m.away_id}`
+      ).join('\n');
+      const top5 = table.slice(0, 6).map((r, i) => `${i + 1}. ${r.name} (${r.pts}P, AV:${r.gd})`).join(' | ');
+
+      const prompt = `Kardeşler Ligi ${targetWeek}. Hafta resmi spor gazetesi bültenini yaz.
+Haftanın Maçları:
+${wLines || 'Bu hafta maç kaydı yok'}
+Zirve Durumu: ${top5}
+Kurallar:
+- Çarpıcı bir gazete manşetiyle başla.
+- Haftanın öne çıkan galibiyetini, gol düellosunu ve liderlik yarışını 3 kısa paragrafta özetle.
+- Sadece verilen gerçek skorları kullan, asla skor uydurma.`;
+
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      let bulletin = '', errStr = '';
+      for (const mdl of models) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.55, maxOutputTokens: 650 }
+            })
+          });
+          const data = await resp.json();
+          if (resp.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content) {
+            bulletin = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
+            if (bulletin) break;
+          } else {
+            errStr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+          }
+        } catch (e) { errStr = e.message; }
+      }
+      if (!bulletin) return send(res, 502, { error: 'Bülten üretilemedi: ' + errStr });
+      return send(res, 200, { ok: 1, week: targetWeek, bulletin });
+    }
 
   
   

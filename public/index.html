@@ -5300,6 +5300,292 @@ events.onmessage = async () => {
   };
 })();
 
+
+
+;(function () {
+  if (window.__krdAiUiLoaded) return;
+  window.__krdAiUiLoaded = true;
+
+  let chatOpen = false;
+  let busy = false;
+  let myTeam = localStorage.getItem('krd_ai_my_team') || '';
+  const messages = [
+    { role: 'ai', text: '👋 Merhaba! Ben Kardeşler Ligi AI Asistanı. Yukarıdan takımını seçip "Benim maçım var mı?", "Kaç gol yedim?" veya "Şampiyonluk şansı kimde?" diye sorabilirsin.' }
+  ];
+
+  function escAi(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function ensureAiStyles() {
+    if (document.getElementById('krdAiStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'krdAiStyles';
+    st.textContent = `
+      #krdAiFab {
+        position: fixed !important; right: 16px !important; bottom: 18px !important; z-index: 99980 !important;
+        background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
+        color: #fff !important; border: 1px solid rgba(147,197,253,0.55) !important;
+        border-radius: 999px !important; padding: 11px 16px !important;
+        font-weight: 900 !important; font-size: 13.5px !important;
+        box-shadow: 0 12px 30px rgba(37,99,235,0.45) !important;
+        cursor: pointer !important; display: flex !important; align-items: center !important; gap: 7px !important;
+      }
+      #krdAiDrawer {
+        position: fixed !important; right: 16px !important; bottom: 72px !important; z-index: 99985 !important;
+        width: min(390px, calc(100vw - 28px)) !important; max-height: 76vh !important;
+        background: #0b1120 !important; border: 1px solid rgba(96,165,250,0.45) !important;
+        border-radius: 18px !important; box-shadow: 0 24px 60px rgba(0,0,0,0.8) !important;
+        display: none; flex-direction: column; overflow: hidden; color: #f8fafc;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #krdAiDrawer.open { display: flex !important; }
+      .krd-ai-head {
+        background: linear-gradient(135deg, #1e293b, #0f172a); padding: 11px 13px;
+        border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .krd-ai-teamrow {
+        padding: 7px 12px; background: #0f172a; border-bottom: 1px solid #1e293b;
+        display: flex; align-items: center; gap: 6px; font-size: 12px;
+      }
+      .krd-ai-teamrow select {
+        flex: 1; background: #020617; color: #f8fafc; border: 1px solid #334155;
+        border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700;
+      }
+      .krd-ai-msgs {
+        padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px;
+        max-height: 320px;
+      }
+      .krd-ai-msg {
+        padding: 9px 12px; border-radius: 13px; font-size: 13px; line-height: 1.45;
+        white-space: pre-wrap; word-break: break-word; max-width: 90%;
+      }
+      .krd-ai-msg.ai { background: #1e293b; color: #f1f5f9; align-self: flex-start; border-bottom-left-radius: 4px; }
+      .krd-ai-msg.user { background: #2563eb; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+      .krd-ai-chips {
+        padding: 6px 10px; display: flex; gap: 6px; overflow-x: auto; border-top: 1px solid #1e293b; background: #080d1a;
+      }
+      .krd-ai-chip {
+        background: #1e293b; color: #93c5fd; border: 1px solid #334155; border-radius: 999px;
+        padding: 4px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+      }
+      .krd-ai-form {
+        display: flex; gap: 6px; padding: 9px 10px; background: #0f172a; border-top: 1px solid #1e293b;
+      }
+      .krd-ai-form input {
+        flex: 1; background: #020617; color: #fff; border: 1px solid #334155;
+        border-radius: 10px; padding: 8px 10px; font-size: 13px;
+      }
+      .krd-ai-form button {
+        background: #2563eb; color: #fff; border: none; border-radius: 10px;
+        padding: 0 14px; font-weight: 800; font-size: 13px; cursor: pointer;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function renderChatBody() {
+    const box = document.getElementById('krdAiMsgs');
+    if (!box) return;
+    box.innerHTML = messages.map(m =>
+      `<div class="krd-ai-msg ${m.role}">${escAi(m.text)}</div>`
+    ).join('') + (busy ? '<div class="krd-ai-msg ai" style="color:#93c5fd;">⏳ Lig verileri analiz ediliyor...</div>' : '');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function askAi(text) {
+    const q = String(text || '').trim();
+    if (!q || busy) return;
+    messages.push({ role: 'user', text: q });
+    busy = true;
+    renderChatBody();
+    try {
+      const r = await fetch('/api/krd-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'chat', question: q, myTeam })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        messages.push({ role: 'ai', text: '⚠️ ' + (d.error || 'Yanıt alınamadı.') });
+      } else {
+        messages.push({ role: 'ai', text: d.reply });
+      }
+    } catch (_) {
+      messages.push({ role: 'ai', text: '⚠️ Sunucuya bağlanılamadı.' });
+    } finally {
+      busy = false;
+      renderChatBody();
+    }
+  }
+
+  window.openMatchAiAnalysis = async function (mid) {
+    chatOpen = true;
+    mountAiWidgets();
+    const drawer = document.getElementById('krdAiDrawer');
+    if (drawer) drawer.classList.add('open');
+    messages.push({ role: 'user', text: '🔮 Maç #' + mid + ' için maç önü AI analizi yap' });
+    busy = true;
+    renderChatBody();
+    try {
+      const r = await fetch('/api/krd-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'match', matchId: Number(mid) })
+      });
+      const d = await r.json();
+      messages.push({ role: 'ai', text: (r.ok && d.ok) ? d.reply : ('⚠️ ' + (d.error || 'Analiz alınamadı.')) });
+    } catch (_) {
+      messages.push({ role: 'ai', text: '⚠️ Bağlantı hatası.' });
+    } finally {
+      busy = false;
+      renderChatBody();
+    }
+  };
+
+  window.generateAdminAiBulletin = async function () {
+    const out = document.getElementById('krdAdminBulletinOut');
+    if (out) out.innerHTML = '<div style="color:#93c5fd;font-size:12.5px;">⏳ AI haftanın maçlarını ve tabloyu okuyup bülten hazırlıyor...</div>';
+    try {
+      const r = await fetch('/api/admin/krd-ai-bulletin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        if (out) out.innerHTML = '<div style="color:#f87171;font-size:12.5px;">⚠️ ' + escAi(d.error || 'Bülten üretilemedi') + '</div>';
+        return;
+      }
+      if (out) {
+        out.innerHTML = `
+          <div style="background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:#f1f5f9;">${escAi(d.bulletin)}</div>
+          <button type="button" class="xs" style="margin-top:6px;" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.previousElementSibling.textContent);typeof toast==='function'&&toast('📋 Bülten panoya kopyalandı!')">📋 Bülteni Kopyala</button>
+        `;
+      }
+    } catch (e) {
+      if (out) out.innerHTML = '<div style="color:#f87171;font-size:12.5px;">Hata: ' + escAi(e.message) + '</div>';
+    }
+  };
+
+  function mountAiWidgets() {
+    ensureAiStyles();
+    if (!document.getElementById('krdAiFab')) {
+      const fab = document.createElement('button');
+      fab.id = 'krdAiFab';
+      fab.type = 'button';
+      fab.innerHTML = '🤖 KRD AI';
+      fab.onclick = () => {
+        chatOpen = !chatOpen;
+        const dr = document.getElementById('krdAiDrawer');
+        if (dr) dr.classList.toggle('open', chatOpen);
+        if (chatOpen) renderChatBody();
+      };
+      document.body.appendChild(fab);
+    }
+
+    if (!document.getElementById('krdAiDrawer')) {
+      const dr = document.createElement('div');
+      dr.id = 'krdAiDrawer';
+      dr.innerHTML = `
+        <div class="krd-ai-head">
+          <div style="font-weight:900;font-size:13.5px;">🤖 Kardeşler Ligi AI Analist</div>
+          <button type="button" id="krdAiClose" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
+        </div>
+        <div class="krd-ai-teamrow">
+          <span style="color:#94a3b8;font-weight:700;">Takımım:</span>
+          <select id="krdAiTeamSelect"><option value="">Seçilmedi (Genel)</option></select>
+        </div>
+        <div class="krd-ai-msgs" id="krdAiMsgs"></div>
+        <div class="krd-ai-chips">
+          <button type="button" class="krd-ai-chip" data-q="Benim maçım var mı?">📅 Maçım var mı?</button>
+          <button type="button" class="krd-ai-chip" data-q="Kaç gol yedim, averajım kaç?">⚽ Gol & Averajım</button>
+          <button type="button" class="krd-ai-chip" data-q="Şampiyonluk şansı en yüksek kim?">🏆 Şampiyonluk</button>
+          <button type="button" class="krd-ai-chip" data-q="Bu hafta en kritik maç hangisi?">🔥 Haftanın Maçı</button>
+        </div>
+        <form class="krd-ai-form" id="krdAiForm">
+          <input type="text" id="krdAiInput" maxlength="280" placeholder="Sorunu yaz (örn: Rakibim kim?)..." autocomplete="off" />
+          <button type="submit">Sor</button>
+        </form>
+      `;
+      document.body.appendChild(dr);
+
+      dr.querySelector('#krdAiClose').onclick = () => {
+        chatOpen = false;
+        dr.classList.remove('open');
+      };
+      dr.querySelector('#krdAiTeamSelect').onchange = e => {
+        myTeam = e.target.value;
+        localStorage.setItem('krd_ai_my_team', myTeam);
+      };
+      dr.querySelectorAll('.krd-ai-chip').forEach(btn => {
+        btn.onclick = () => askAi(btn.getAttribute('data-q'));
+      });
+      dr.querySelector('#krdAiForm').onsubmit = e => {
+        e.preventDefault();
+        const inp = dr.querySelector('#krdAiInput');
+        const val = inp.value;
+        inp.value = '';
+        askAi(val);
+      };
+      renderChatBody();
+    }
+
+    // Takim listesini seciciye doldur
+    const sel = document.getElementById('krdAiTeamSelect');
+    const teams = (typeof S !== 'undefined' && S && Array.isArray(S.teams)) ? S.teams : [];
+    if (sel && teams.length && sel.options.length <= 1) {
+      teams.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.name;
+        opt.textContent = t.name;
+        if (t.name === myTeam) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    // Fikstur kartlarina 🔮 AI Analiz butonu enjekte et (Stadyum butonunun yanina)
+    document.querySelectorAll('button[onclick*="openStadiumScoreboard("]').forEach(stBtn => {
+      if (stBtn.parentElement && !stBtn.parentElement.querySelector('.krd-ai-match-btn')) {
+        const oc = stBtn.getAttribute('onclick') || '';
+        const m = oc.match(/openStadiumScoreboard((d+))/);
+        if (m) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'xs krd-ai-match-btn';
+          b.style.cssText = 'margin-left:4px;background:rgba(124,58,237,0.18);border:1px solid rgba(167,139,250,0.45);color:#ddd6fe;';
+          b.textContent = '🔮 AI Analiz';
+          b.onclick = () => window.openMatchAiAnalysis(Number(m[1]));
+          stBtn.insertAdjacentElement('afterend', b);
+        }
+      }
+    });
+
+    // Yonetici paneline Haftalik AI Spor Bulteni karti ekle
+    if (typeof ME !== 'undefined' && ME && ME.admin && !window.__krdIsTyping) {
+      const panelEl = document.querySelector('.panel');
+      if (panelEl && !document.getElementById('krdAdminAiBulletinCard')) {
+        const c = document.createElement('div');
+        c.id = 'krdAdminAiBulletinCard';
+        c.className = 'card';
+        c.style.cssText = 'margin-top:12px;border:1px solid rgba(167,139,250,0.4);background:rgba(15,23,42,0.9);padding:13px;border-radius:14px;';
+        c.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:900;font-size:14px;color:#c4b5fd;">📰 AI Haftalık Spor Bülteni & Manşet Üretici</div>
+            <button type="button" class="xs" onclick="window.generateAdminAiBulletin&&window.generateAdminAiBulletin()">✨ Haftalık Bülten Üret</button>
+          </div>
+          <div id="krdAdminBulletinOut"><div style="font-size:12px;color:#94a3b8;margin-top:6px;">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div>
+        `;
+        panelEl.appendChild(c);
+      }
+    }
+  }
+
+  setInterval(mountAiWidgets, 1100);
+})();
+
 </script>
 <style>
   .krd-push-btn {
