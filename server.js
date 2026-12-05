@@ -303,6 +303,8 @@ global.__krdAiConfig = global.__krdAiConfig || {
 
     if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
     if (M === 'POST' && P === '/api/krd-ai') {
+      // KRD_AI_SAFE_WRAPPER
+      try {
       const aiCfg = global.__krdAiConfig;
       if (!aiCfg.enabled) {
         return send(res, 503, { error: '🤖 KRD AI şu anda yönetici tarafından geçici olarak kapatıldı.' });
@@ -442,6 +444,9 @@ ${allUpcomingByTeam}`;
         global.__krdAiCache.set(cacheKey, { t: now, reply: finalReply });
       }
       return send(res, 200, { ok: 1, reply: finalReply });
+      } catch (aiFatalErr) {
+        return send(res, 200, { ok: 0, error: 'AI geçici olarak yoğun (' + (aiFatalErr && aiFatalErr.message ? aiFatalErr.message : 'Hata') + '). Lütfen tekrar deneyin.' });
+      }
     }
 
     

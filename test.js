@@ -54,3 +54,41 @@ assert.ok(!/rejectUnauthorized\s*:\s*false/.test(srvCode), 'server.js icinde rej
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
+
+
+// /* KRD_AI_PROTECTION_LOCK */
+(function verifyKrdAiProtection() {
+  const fsCheck = require('fs');
+  const sCode = fsCheck.readFileSync('server.js', 'utf8');
+  const hCode = fsCheck.readFileSync('public/index.html', 'utf8');
+
+  const requiredServerTokens = [
+    '/api/krd-ai',
+    '/api/admin/krd-ai-control',
+    '/api/admin/krd-ai-bulletin',
+    'gemini-3.5-flash-lite',
+    'global.__krdAiConfig'
+  ];
+  for (const tok of requiredServerTokens) {
+    if (!sCode.includes(tok)) {
+      throw new Error('KRD AI KORUMA KILIDI: server.js icinde "' + tok + '" eksik! Degisiklik durduruldu.');
+    }
+  }
+  if (sCode.includes('gemini-2.0-flash') || sCode.includes('gemini-2.5-flash-lite')) {
+    throw new Error('KRD AI KORUMA KILIDI: server.js icinde kapatilmis eski Gemini modeli tespit edildi!');
+  }
+
+  const requiredHtmlTokens = [
+    'krdAiFab',
+    'krdAiDrawer',
+    'krdAiSeparateTabBtn',
+    'krdLoadAdminAiControl',
+    'generateAdminAiBulletin'
+  ];
+  for (const tok of requiredHtmlTokens) {
+    if (!hCode.includes(tok)) {
+      throw new Error('KRD AI KORUMA KILIDI: public/index.html icinde "' + tok + '" eksik! Degisiklik durduruldu.');
+    }
+  }
+  console.log('OK: KRD AI Koruma Kilidi dogrulandi (server.js + public/index.html).');
+})();
