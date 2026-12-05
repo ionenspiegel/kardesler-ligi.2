@@ -5457,11 +5457,13 @@ events.onmessage = async () => {
   
   
   
+  
   let krdAiTabActive = false;
 
   function ensureSeparateAiAdminTab() {
     if (window.__krdIsTyping) return;
     if (!(typeof ME !== 'undefined' && ME && ME.admin)) return;
+    if (document.getElementById('krdAiSeparateTabBtn')) return;
 
     const allBtns = Array.from(document.querySelectorAll('button, [role="tab"]'));
     const yetkiTabBtn = allBtns.find(el =>
@@ -5472,32 +5474,26 @@ events.onmessage = async () => {
 
     const tabBar = yetkiTabBtn.parentElement;
 
-    let aiTabBtn = document.getElementById('krdAiSeparateTabBtn');
-    if (!aiTabBtn) {
-      aiTabBtn = document.createElement('button');
-      aiTabBtn.id = 'krdAiSeparateTabBtn';
-      aiTabBtn.type = 'button';
-      aiTabBtn.className = yetkiTabBtn.className;
-      aiTabBtn.innerHTML = '🤖 KRD AI';
-      aiTabBtn.onclick = function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        krdAiTabActive = true;
+    const aiTabBtn = document.createElement('button');
+    aiTabBtn.id = 'krdAiSeparateTabBtn';
+    aiTabBtn.type = 'button';
+    aiTabBtn.className = yetkiTabBtn.className;
+    aiTabBtn.innerHTML = '🤖 KRD AI';
+    aiTabBtn.onclick = function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      krdAiTabActive = true;
+      renderSeparateAiTab();
+    };
+    tabBar.appendChild(aiTabBtn);
+
+    tabBar.addEventListener('click', function (ev) {
+      const clicked = ev.target && ev.target.closest('button, [role="tab"]');
+      if (clicked && clicked.id !== 'krdAiSeparateTabBtn' && krdAiTabActive) {
+        krdAiTabActive = false;
         renderSeparateAiTab();
-      };
-      tabBar.appendChild(aiTabBtn);
-
-      // Diger sekmelerden herhangi birine tiklaninca KRD AI sekmesini kapat ve normal icerigi geri getir
-      tabBar.addEventListener('click', function (ev) {
-        const clicked = ev.target && ev.target.closest('button, [role="tab"]');
-        if (clicked && clicked.id !== 'krdAiSeparateTabBtn') {
-          krdAiTabActive = false;
-          renderSeparateAiTab();
-        }
-      }, true);
-    }
-
-    renderSeparateAiTab();
+      }
+    }, true);
   }
 
   function renderSeparateAiTab() {
@@ -5505,7 +5501,6 @@ events.onmessage = async () => {
     if (!aiTabBtn) return;
 
     const tabBar = aiTabBtn.parentElement;
-    // Sekme cubugunun icinde bulundugu ana sekme icerik kapsayicisini bul
     const sectionRoot = tabBar.parentElement || document.querySelector('.panel') || document.getElementById('app');
     if (!sectionRoot) return;
 
@@ -5523,12 +5518,10 @@ events.onmessage = async () => {
       return;
     }
 
-    // KRD AI sekmesi acik: diger sekmelerin aktiflik sinifini kaldir
     siblingTabs.forEach(b => b.classList.remove('active', 'on'));
     aiTabBtn.classList.add('active', 'on');
     aiTabBtn.style.outline = '1px solid rgba(167,139,250,0.75)';
 
-    // Yalnizca sekme cubugundan SONRA gelen kardes icerik elemanlarini gecici gizle (ust basliklari ve diger kartlari bozma)
     let passedTabBar = false;
     Array.from(sectionRoot.children).forEach(ch => {
       if (ch === tabBar || ch.contains(tabBar)) {
@@ -5559,7 +5552,8 @@ events.onmessage = async () => {
     }
   }
 
-  setInterval(ensureSeparateAiAdminTab, 800);
+  setInterval(ensureSeparateAiAdminTab, 1200);
+
 
 
 
