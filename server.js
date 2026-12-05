@@ -360,6 +360,46 @@ async function saveKrdAiSettingsToDb() {
 }
 setTimeout(() => { loadKrdAiSettingsFromDb(); }, 1200);
 
+global.__krdAiRecentLogs = global.__krdAiRecentLogs || [];
+
+async function logKrdAiInteraction(entry) {
+  try {
+    const rec = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      created_at: new Date().toISOString(),
+      team: String(entry.team || 'Belirtilmedi').slice(0, 80),
+      mode: String(entry.mode || 'chat').slice(0, 20),
+      question: String(entry.question || '').slice(0, 400),
+      reply: String(entry.reply || '').slice(0, 1200),
+      cached: !!entry.cached,
+      ip: String(entry.ip || '').slice(0, 45)
+    };
+    global.__krdAiRecentLogs.unshift(rec);
+    if (global.__krdAiRecentLogs.length > 80) global.__krdAiRecentLogs.length = 80;
+
+    const runSql = typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null;
+    if (runSql) {
+      await runSql(`
+        CREATE TABLE IF NOT EXISTS krd_ai_logs (
+          id SERIAL PRIMARY KEY,
+          team TEXT,
+          mode TEXT,
+          question TEXT,
+          reply TEXT,
+          cached BOOLEAN DEFAULT FALSE,
+          ip TEXT,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        )
+      `);
+      await runSql(
+        'INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6)',
+        [rec.team, rec.mode, rec.question, rec.reply, rec.cached, rec.ip]
+      );
+    }
+  } catch (_) {}
+}
+
+
 
     if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
     
@@ -439,7 +479,16 @@ setTimeout(() => { loadKrdAiSettingsFromDb(); }, 1200);
       if (cacheKey && global.__krdAiCache.has(cacheKey)) {
         const cached = global.__krdAiCache.get(cacheKey);
         if (now - cached.t < 600000) {
-          aiCfg.stats.cacheHits++; return send(res, 200, { ok: 1, reply: cached.reply, cached: true });
+          aiCfg.stats.cacheHits++;
+          await logKrdAiInteraction({
+            team: myTeam || 'Genel',
+            mode,
+            question: mode === 'match' ? ('Maç #' + matchId + ' Önü AI Analiz') : question,
+            reply: cached.reply,
+            cached: true,
+            ip
+          });
+          return send(res, 200, { ok: 1, reply: cached.reply, cached: true });
         }
       }
 
@@ -534,6 +583,14 @@ ${allUpcomingByTeam}`;
       if (cacheKey) {
         global.__krdAiCache.set(cacheKey, { t: now, reply: finalReply });
       }
+      await logKrdAiInteraction({
+        team: myTeam || 'Genel',
+        mode,
+        question: mode === 'match' ? ('Maç #' + matchId + ' Önü AI Analiz') : question,
+        reply: finalReply,
+        cached: false,
+        ip
+      });
       return send(res, 200, { ok: 1, reply: finalReply });
       } catch (aiFatalErr) {
         return send(res, 200, { ok: 0, error: 'AI geçici olarak yoğun (' + (aiFatalErr && aiFatalErr.message ? aiFatalErr.message : 'Hata') + '). Lütfen tekrar deneyin.' });
@@ -541,6 +598,42 @@ ${allUpcomingByTeam}`;
     }
 
     
+    
+    if (M === 'GET' && P === '/api/admin/krd-ai-logs') {
+      let rows = [];
+      try {
+        const runSql = typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null;
+        if (runSql) {
+          await runSql(`
+            CREATE TABLE IF NOT EXISTS krd_ai_logs (
+              id SERIAL PRIMARY KEY,
+              team TEXT,
+              mode TEXT,
+              question TEXT,
+              reply TEXT,
+              cached BOOLEAN DEFAULT FALSE,
+              ip TEXT,
+              created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+          `);
+          const r = await runSql('SELECT id, team, mode, question, reply, cached, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 60');
+          rows = r.rows || [];
+        }
+      } catch (_) {}
+      if (!rows.length && Array.isArray(global.__krdAiRecentLogs)) {
+        rows = global.__krdAiRecentLogs;
+      }
+      return send(res, 200, { ok: 1, logs: rows });
+    }
+    if (M === 'POST' && P === '/api/admin/krd-ai-logs-clear') {
+      global.__krdAiRecentLogs = [];
+      try {
+        const runSql = typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null;
+        if (runSql) await runSql('DELETE FROM krd_ai_logs');
+      } catch (_) {}
+      return send(res, 200, { ok: 1 });
+    }
+
     if (M === 'GET' && P === '/api/admin/krd-ai-control') {
       await loadKrdAiSettingsFromDb();
       const cfg = global.__krdAiConfig;
