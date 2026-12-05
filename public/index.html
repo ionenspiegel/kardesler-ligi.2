@@ -5455,67 +5455,106 @@ events.onmessage = async () => {
 
   
   
-  function mountAiControlInYetkiLog() {
+  
+  let krdAiTabActive = false;
+
+  function ensureSeparateAiAdminTab() {
     if (window.__krdIsTyping) return;
     if (!(typeof ME !== 'undefined' && ME && ME.admin)) return;
 
-    const existing = document.getElementById('krdAdminAiBulletinCard');
-    const allEls = Array.from(document.querySelectorAll('button, [role="tab"], h2, h3, h4, .card, section, div'));
-
-    // 🛡️ Yetki & Log sekme butonunu bul
-    const yetkiTabBtn = allEls.find(el =>
-      (el.tagName === 'BUTTON' || el.getAttribute('role') === 'tab') &&
+    const allBtns = Array.from(document.querySelectorAll('button, [role="tab"]'));
+    const yetkiTabBtn = allBtns.find(el =>
+      el.id !== 'krdAiSeparateTabBtn' &&
       /Yetki\s*&\s*Log/i.test(el.textContent || '')
     );
+    if (!yetkiTabBtn || !yetkiTabBtn.parentElement) return;
 
-    if (yetkiTabBtn) {
-      const isSelected =
-        yetkiTabBtn.classList.contains('active') ||
-        yetkiTabBtn.classList.contains('on') ||
-        yetkiTabBtn.getAttribute('aria-selected') === 'true' ||
-        /primary|blue|active|selected/i.test(yetkiTabBtn.className || '');
-      if (!isSelected) {
-        if (existing) existing.style.display = 'none';
-        return;
-      }
+    const tabBar = yetkiTabBtn.parentElement;
+
+    // 1. Sekme cubuguna ayri "🤖 KRD AI" butonu ekle
+    let aiTabBtn = document.getElementById('krdAiSeparateTabBtn');
+    if (!aiTabBtn) {
+      aiTabBtn = document.createElement('button');
+      aiTabBtn.id = 'krdAiSeparateTabBtn';
+      aiTabBtn.type = 'button';
+      aiTabBtn.className = yetkiTabBtn.className;
+      aiTabBtn.innerHTML = '🤖 KRD AI';
+      aiTabBtn.style.marginLeft = '4px';
+      aiTabBtn.onclick = function () {
+        krdAiTabActive = true;
+        renderSeparateAiTab();
+      };
+      tabBar.appendChild(aiTabBtn);
+
+      // Diger herhangi bir sekmeye tiklaninca KRD AI sekmesini kapat
+      tabBar.addEventListener('click', function (ev) {
+        const clicked = ev.target && ev.target.closest('button, [role="tab"]');
+        if (clicked && clicked.id !== 'krdAiSeparateTabBtn' && krdAiTabActive) {
+          krdAiTabActive = false;
+          renderSeparateAiTab();
+        }
+      }, true);
     }
 
-    // 🛡️ Yetki & Log basliginin bulundugu kapsayiciyi bul
-    const yetkiHeader = allEls.find(el =>
-      el.id !== 'krdAdminAiBulletinCard' &&
-      !el.closest('#krdAdminAiBulletinCard') &&
-      el.id !== 'krdInfraMonitorCard' &&
-      !el.closest('#krdInfraMonitorCard') &&
-      /🛡️\s*Yetki\s*&\s*Log/i.test(el.textContent || '') &&
-      (el.classList.contains('card') || el.tagName === 'SECTION' || el.tagName === 'DIV')
-    );
+    renderSeparateAiTab();
+  }
 
-    const targetContainer = yetkiHeader
-      ? (yetkiHeader.closest('.card') || yetkiHeader.parentElement)
-      : (document.querySelector('.panel') || document.getElementById('app'));
+  function renderSeparateAiTab() {
+    const aiTabBtn = document.getElementById('krdAiSeparateTabBtn');
+    const panelEl = document.querySelector('.panel') || document.getElementById('app');
+    if (!aiTabBtn || !panelEl) return;
 
-    if (!targetContainer) return;
+    const tabBar = aiTabBtn.parentElement;
+    const siblingTabs = Array.from(tabBar.querySelectorAll('button, [role="tab"]')).filter(b => b.id !== 'krdAiSeparateTabBtn');
 
-    if (existing) {
-      existing.style.display = 'block';
-      if (existing.parentElement !== targetContainer) {
-        targetContainer.appendChild(existing);
-      }
+    let aiView = document.getElementById('krdAdminAiSeparateView');
+
+    if (!krdAiTabActive) {
+      aiTabBtn.classList.remove('active', 'on');
+      aiTabBtn.style.outline = '';
+      if (aiView) aiView.style.display = 'none';
+      // Gizlenen normal panel iceriklerini geri goster
+      Array.from(panelEl.children).forEach(ch => {
+        if (ch.dataset && ch.dataset.krdHiddenByAiTab === '1') {
+          ch.style.display = '';
+          delete ch.dataset.krdHiddenByAiTab;
+        }
+      });
       return;
     }
 
-    const wrap = document.createElement('div');
-    wrap.innerHTML = "<div id=\"krdAdminAiBulletinCard\" class=\"card\" style=\"margin-top:14px;border:1px solid rgba(167,139,250,0.45);background:rgba(15,23,42,0.92);padding:14px;border-radius:14px;\"><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;\"><div style=\"font-weight:900;font-size:14.5px;color:#c4b5fd;\">🤖 KRD AI Kontrol Merkezi & Haftalık Bülten</div><div style=\"display:flex;gap:6px;flex-wrap:wrap;\"><button type=\"button\" class=\"xs\" onclick=\"window.krdLoadAdminAiControl&&window.krdLoadAdminAiControl()\">🔄 Durumu Yenile</button><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(true)\">🧹 Önbelleği Sıfırla</button><button type=\"button\" class=\"xs\" onclick=\"window.generateAdminAiBulletin&&window.generateAdminAiBulletin()\">✨ Haftalık Bülten Üret</button></div></div><div id=\"krdAiCtrlStatus\" style=\"font-size:12px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1;\">Canlı istatistikleri görmek için <b>🔄 Durumu Yenile</b> butonuna basın.</div><div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;align-items:center;\"><label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:800;color:#f8fafc;cursor:pointer;\"><input type=\"checkbox\" id=\"krdAiEnabledChk\" checked onchange=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\" /><span>Site Genelinde AI Aktif</span></label><div style=\"display:flex;align-items:center;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:6px 10px;font-size:12px;color:#cbd5e1;\"><span>Dakika Limiti:</span><input type=\"number\" id=\"krdAiRateInp\" min=\"1\" max=\"60\" value=\"6\" style=\"width:56px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-weight:800;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">Kaydet</button></div></div><div style=\"display:flex;gap:6px;margin-bottom:8px;\"><input type=\"text\" id=\"krdAiNoteInp\" maxlength=\"400\" placeholder=\"AI için özel yorumcu kuralı (örn: Esprili spor spikeri diliyle konuş)...\" style=\"flex:1;background:#020617;color:#fff;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">💾 Kuralı Kaydet</button></div><div id=\"krdAdminBulletinOut\"><div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div></div>";
-    const cardEl = wrap.firstElementChild;
-    if (cardEl) {
-      targetContainer.appendChild(cardEl);
+    // KRD AI sekmesi secili: diger sekme butonlarinin aktiflik gorunumunu kaldir
+    siblingTabs.forEach(b => b.classList.remove('active', 'on'));
+    aiTabBtn.classList.add('active', 'on');
+    aiTabBtn.style.outline = '1px solid rgba(167,139,250,0.7)';
+
+    // Paneldeki diger sekme iceriklerini gecici gizle (sekme cubugu haric)
+    Array.from(panelEl.children).forEach(ch => {
+      if (ch.id === 'krdAdminAiSeparateView') return;
+      if (ch.contains(aiTabBtn)) return;
+      if (ch.style.display !== 'none') {
+        ch.dataset.krdHiddenByAiTab = '1';
+        ch.style.display = 'none';
+      }
+    });
+
+    if (!aiView) {
+      aiView = document.createElement('div');
+      aiView.id = 'krdAdminAiSeparateView';
+      aiView.innerHTML = "<div id=\"krdAdminAiBulletinCard\" class=\"card\" style=\"margin-top:14px;border:1px solid rgba(167,139,250,0.45);background:rgba(15,23,42,0.92);padding:14px;border-radius:14px;\"><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;\"><div style=\"font-weight:900;font-size:14.5px;color:#c4b5fd;\">🤖 KRD AI Kontrol Merkezi & Haftalık Bülten</div><div style=\"display:flex;gap:6px;flex-wrap:wrap;\"><button type=\"button\" class=\"xs\" onclick=\"window.krdLoadAdminAiControl&&window.krdLoadAdminAiControl()\">🔄 Durumu Yenile</button><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(true)\">🧹 Önbelleği Sıfırla</button><button type=\"button\" class=\"xs\" onclick=\"window.generateAdminAiBulletin&&window.generateAdminAiBulletin()\">✨ Haftalık Bülten Üret</button></div></div><div id=\"krdAiCtrlStatus\" style=\"font-size:12px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1;\">Canlı istatistikleri görmek için <b>🔄 Durumu Yenile</b> butonuna basın.</div><div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;align-items:center;\"><label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:800;color:#f8fafc;cursor:pointer;\"><input type=\"checkbox\" id=\"krdAiEnabledChk\" checked onchange=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\" /><span>Site Genelinde AI Aktif</span></label><div style=\"display:flex;align-items:center;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:6px 10px;font-size:12px;color:#cbd5e1;\"><span>Dakika Limiti:</span><input type=\"number\" id=\"krdAiRateInp\" min=\"1\" max=\"60\" value=\"6\" style=\"width:56px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-weight:800;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">Kaydet</button></div></div><div style=\"display:flex;gap:6px;margin-bottom:8px;\"><input type=\"text\" id=\"krdAiNoteInp\" maxlength=\"400\" placeholder=\"AI için özel yorumcu kuralı (örn: Esprili spor spikeri diliyle konuş)...\" style=\"flex:1;background:#020617;color:#fff;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">💾 Kuralı Kaydet</button></div><div id=\"krdAdminBulletinOut\"><div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div></div>";
+      const innerCard = aiView.firstElementChild;
+      if (innerCard) innerCard.style.display = 'block';
+      panelEl.appendChild(aiView);
       if (typeof window.krdLoadAdminAiControl === 'function') {
         window.krdLoadAdminAiControl();
       }
+    } else {
+      aiView.style.display = 'block';
     }
   }
 
-  setInterval(mountAiControlInYetkiLog, 950);
+  setInterval(ensureSeparateAiAdminTab, 800);
+
 
   window.krdLoadAdminAiControl = async function () {
     const statusEl = document.getElementById('krdAiCtrlStatus');
