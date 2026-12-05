@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261205-cl-sb';
+﻿const CACHE = 'krd-cache-20261205-cl-sb';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
