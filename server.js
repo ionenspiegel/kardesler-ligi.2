@@ -601,52 +601,29 @@ ${allUpcomingByTeam}`;
     
     
     if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
-      const body = (req && req.body && typeof req.body === 'object')
-        ? req.body
-        : (typeof readBody === 'function' ? await readBody(req).catch(() => ({})) : {});
-      const adminQ = String((body && (body.question || body.q || body.prompt)) || 'Ligdeki pasif takımları, gerçek maç sayılarını ve site teknik durumunu özetle.').trim().slice(0, 800);
-
       try {
-        let teams = [];
-        let matches = [];
-        let clState = {};
-        let recentLogs = [];
-
-        // 1. pool veya getKrdAiSqlRunner uzerinden guvenli veri cek
-        const queryFn = (typeof pool !== 'undefined' && pool && typeof pool.query === 'function')
-          ? (sql, params) => pool.query(sql, params)
-          : (typeof getKrdAiSqlRunner === 'function' ? getKrdAiSqlRunner() : null);
-
-        if (queryFn) {
-          try {
-            const tr = await queryFn('SELECT id, name, code FROM teams ORDER BY id ASC');
-            teams = (tr && tr.rows) || [];
-          } catch (_) {}
-
-          try {
-            const mr = await queryFn('SELECT id, week, home_id, away_id, hs, aws, played, note FROM matches ORDER BY id ASC');
-            matches = (mr && mr.rows) || [];
-          } catch (_) {}
-
-          try {
-            const sr = await queryFn("SELECT key, value FROM settings WHERE key = 'krd_cl_state' LIMIT 1");
-            const rawVal = sr && sr.rows && sr.rows[0] && sr.rows[0].value;
-            if (rawVal) clState = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
-          } catch (_) {}
-
-          try {
-            const lr = await queryFn('SELECT team, mode, question, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 10');
-            recentLogs = (lr && lr.rows) || [];
-          } catch (_) {}
+        const uMe = typeof me === 'function' ? await me(req) : null;
+        if (!uMe || !uMe.admin) {
+          return send(res, 403, { ok: 0, error: '🔒 Bu alan yalnızca yöneticilere açıktır.' });
         }
 
-        // 2. Gercek sahada oynanan mac vs hukmen mac ayrimi
+        const reqBody = typeof body === 'function' ? await body(req).catch(() => ({})) : {};
+        const adminQ = String((reqBody && (reqBody.question || reqBody.q || reqBody.prompt)) || 'Ligdeki pasif takımları, gerçek oynanan maç sayılarını ve site teknik durumunu analiz et.').trim().slice(0, 800);
+
+        const lg = typeof league === 'function' ? await league() : {};
+        const teams = Array.isArray(lg.teams) ? lg.teams : [];
+        const matches = Array.isArray(lg.matches) ? lg.matches : [];
+        const clState = (lg.settings && lg.settings.krd_cl_state)
+          ? (typeof lg.settings.krd_cl_state === 'string' ? JSON.parse(lg.settings.krd_cl_state) : lg.settings.krd_cl_state)
+          : (lg.cl || {});
+
+        // Gercek sahada oynanan mac vs hukmen galibiyet/maglubiyet ayrimi
         const tMap = {};
         teams.forEach(t => {
           tMap[String(t.id)] = {
             id: t.id,
             name: t.name,
-            code: t.code || '',
+            code: t.short || t.code || '',
             realPlayed: 0,
             unplayed: 0,
             realWins: 0,
@@ -663,13 +640,15 @@ ${allUpcomingByTeam}`;
         });
 
         matches.forEach(m => {
-          const h = tMap[String(m.home_id)];
-          const a = tMap[String(m.away_id)];
+          const hid = m.home_id ?? m.h;
+          const aid = m.away_id ?? m.a;
+          const h = tMap[String(hid)];
+          const a = tMap[String(aid)];
           const noteStr = String(m.note || '');
           const isForfeit = /hükmen|çekildi/i.test(noteStr);
 
           if (m.played) {
-            const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+            const hs = Number(m.hs ?? 0), aws = Number(m.aws ?? 0);
             if (isForfeit) {
               if (h) {
                 h.gf += hs; h.ga += aws;
@@ -710,7 +689,7 @@ ${allUpcomingByTeam}`;
         });
 
         Object.values(tMap).forEach(t => {
-          if (t.realPlayed === 0 && t.forfeitLosses >= 5) t.withdrawn = true;
+          if (t.realPlayed === 0 && t.forfeitLosses >= 4) t.withdrawn = true;
         });
 
         const teamList = Object.values(tMap).sort((x, y) => (y.pts - x.pts) || ((y.gf - y.ga) - (x.gf - x.ga)));
@@ -728,7 +707,6 @@ ${allUpcomingByTeam}`;
             (uniqueNotes ? ' | Not:' + uniqueNotes : '');
         }).join('\n');
 
-        // Yerel fallback analiz (API anahtari yoksa veya dis servis yanit vermezse)
         const buildLocalReport = (reasonNote) => {
           const activeZeroReal = teamList.filter(t => !t.withdrawn && t.realPlayed === 0);
           const lowReal = teamList.filter(t => !t.withdrawn && t.realPlayed > 0 && t.realPlayed < Math.max(3, Math.floor(maxPlayed * 0.5)));
@@ -768,7 +746,7 @@ ${allUpcomingByTeam}`;
           return lines.join('\n');
         };
 
-        const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+        const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
         if (!apiKey) {
           return send(res, 200, { ok: 1, reply: buildLocalReport('GEMINI_API_KEY tanımlı değil, doğrudan veritabanı analizi gösteriliyor.') });
         }
@@ -789,7 +767,7 @@ ${allUpcomingByTeam}`;
           'SİTE TEKNİK DURUMU:\n' + techContext + '\n' +
           'GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:\n' + (teamSummaryLines || 'Takım verisi bulunamadı.');
 
-        const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+        const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}' + encodeURIComponent(apiKey);
         const gRes = await fetch(geminiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
