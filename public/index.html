@@ -5387,6 +5387,41 @@ events.onmessage = async () => {
     document.head.appendChild(st);
   }
 
+  
+  window.__krdAiPublicCfg = window.__krdAiPublicCfg || {
+    enabled: true,
+    hideChatFab: false,
+    allowMatchAnalysis: true,
+    adminOnly: false,
+    publicRules: ''
+  };
+
+  window.krdSyncPublicAiConfig = async function () {
+    try {
+      const r = await fetch('/api/krd-ai-public?t=' + Date.now(), { cache: 'no-store' });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        window.__krdAiPublicCfg = d;
+        const isAdmin = typeof ME !== 'undefined' && ME && ME.admin;
+        const fab = document.getElementById('krdAiFab');
+        if (fab) {
+          const shouldHide = (!d.enabled && !isAdmin) || (d.hideChatFab && !isAdmin) || (d.adminOnly && !isAdmin);
+          fab.style.setProperty('display', shouldHide ? 'none' : 'flex', 'important');
+        }
+        document.querySelectorAll('.krd-ai-match-btn').forEach(btn => {
+          const hideMatchBtn = (!d.enabled && !isAdmin) || (d.allowMatchAnalysis === false && !isAdmin) || (d.adminOnly && !isAdmin);
+          btn.style.display = hideMatchBtn ? 'none' : '';
+        });
+        const rulesBox = document.getElementById('krdAiPublicRulesPanel');
+        if (rulesBox) {
+          rulesBox.textContent = d.publicRules || 'Henüz özel kural girilmedi.';
+        }
+      }
+    } catch (_) {}
+  };
+  setTimeout(() => { window.krdSyncPublicAiConfig(); }, 900);
+  setInterval(() => { window.krdSyncPublicAiConfig(); }, 25000);
+
   function renderChatBody() {
     const box = document.getElementById('krdAiMsgs');
     if (!box) return;
@@ -5541,7 +5576,7 @@ events.onmessage = async () => {
       aiView = document.createElement('div');
       aiView.id = 'krdAdminAiSeparateView';
       aiView.style.marginTop = '10px';
-      aiView.innerHTML = "<div id=\"krdAdminAiBulletinCard\" class=\"card\" style=\"margin-top:14px;border:1px solid rgba(167,139,250,0.45);background:rgba(15,23,42,0.92);padding:14px;border-radius:14px;\"><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;\"><div style=\"font-weight:900;font-size:14.5px;color:#c4b5fd;\">🤖 KRD AI Kontrol Merkezi & Haftalık Bülten</div><div style=\"display:flex;gap:6px;flex-wrap:wrap;\"><button type=\"button\" class=\"xs\" onclick=\"window.krdLoadAdminAiControl&&window.krdLoadAdminAiControl()\">🔄 Durumu Yenile</button><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(true)\">🧹 Önbelleği Sıfırla</button><button type=\"button\" class=\"xs\" onclick=\"window.generateAdminAiBulletin&&window.generateAdminAiBulletin()\">✨ Haftalık Bülten Üret</button></div></div><div id=\"krdAiCtrlStatus\" style=\"font-size:12px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1;\">Canlı istatistikleri görmek için <b>🔄 Durumu Yenile</b> butonuna basın.</div><div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px;align-items:center;\"><label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:800;color:#f8fafc;cursor:pointer;\"><input type=\"checkbox\" id=\"krdAiEnabledChk\" checked onchange=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\" /><span>Site Genelinde AI Aktif</span></label><div style=\"display:flex;align-items:center;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:6px 10px;font-size:12px;color:#cbd5e1;\"><span>Dakika Limiti:</span><input type=\"number\" id=\"krdAiRateInp\" min=\"1\" max=\"60\" value=\"6\" style=\"width:56px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-weight:800;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">Kaydet</button></div></div><div style=\"display:flex;gap:6px;margin-bottom:8px;\"><input type=\"text\" id=\"krdAiNoteInp\" maxlength=\"400\" placeholder=\"AI için özel yorumcu kuralı (örn: Esprili spor spikeri diliyle konuş)...\" style=\"flex:1;background:#020617;color:#fff;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;\" /><button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">💾 Kuralı Kaydet</button></div><div id=\"krdAdminBulletinOut\"><div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div></div>";
+      aiView.innerHTML = "<div id=\"krdAdminAiBulletinCard\" class=\"card\" style=\"border:1px solid rgba(167,139,250,0.45);background:rgba(15,23,42,0.95);padding:14px;border-radius:14px;\">\n  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;\">\n    <div style=\"font-weight:900;font-size:14.5px;color:#c4b5fd;\">🤖 KRD AI Gelişmiş Kontrol Merkezi</div>\n    <div style=\"display:flex;gap:6px;flex-wrap:wrap;\">\n      <button type=\"button\" class=\"xs\" onclick=\"window.krdLoadAdminAiControl&&window.krdLoadAdminAiControl()\">🔄 Yenile</button>\n      <button type=\"button\" class=\"xs\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(true)\">🧹 Önbelleği Sıfırla</button>\n      <button type=\"button\" class=\"xs\" onclick=\"window.generateAdminAiBulletin&&window.generateAdminAiBulletin()\">✨ Haftalık Bülten Üret</button>\n    </div>\n  </div>\n  <div id=\"krdAiCtrlStatus\" style=\"font-size:12px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1;\">Durum yükleniyor...</div>\n\n  <div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;\">\n    <label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;color:#f8fafc;cursor:pointer;\">\n      <input type=\"checkbox\" id=\"krdAiEnabledChk\" checked />\n      <span>🟢 AI Sistemini Aç / Kapat</span>\n    </label>\n    <label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;color:#f8fafc;cursor:pointer;\">\n      <input type=\"checkbox\" id=\"krdAiHideFabChk\" />\n      <span>🙈 Sağ Alt Sohbet Balonunu Gizle</span>\n    </label>\n    <label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;color:#f8fafc;cursor:pointer;\">\n      <input type=\"checkbox\" id=\"krdAiMatchBtnChk\" checked />\n      <span>🔮 Maç Önü AI Analiz Butonları</span>\n    </label>\n    <label style=\"display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;color:#fbbf24;cursor:pointer;\">\n      <input type=\"checkbox\" id=\"krdAiAdminOnlyChk\" />\n      <span>🔐 Sadece Yöneticilere Açık (Kısıtla)</span>\n    </label>\n  </div>\n\n  <div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;\">\n    <div style=\"display:flex;align-items:center;justify-content:space-between;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;color:#cbd5e1;\">\n      <span>⏱️ Dakika Başı Soru Limiti:</span>\n      <input type=\"number\" id=\"krdAiRateInp\" min=\"1\" max=\"60\" value=\"6\" style=\"width:60px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-weight:800;\" />\n    </div>\n    <div style=\"display:flex;align-items:center;justify-content:space-between;gap:6px;background:#020617;border:1px solid #1e293b;border-radius:9px;padding:7px 10px;font-size:12px;color:#cbd5e1;\">\n      <span>🎙️ AI Yorumcu Üslubu:</span>\n      <select id=\"krdAiStyleSel\" style=\"background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;\">\n        <option value=\"analist\">📊 Resmi Spor Analisti</option>\n        <option value=\"spiker\">🔥 Esprili Spor Spikeri</option>\n        <option value=\"kisa\">⚡ Kısa & İstatistik Odaklı</option>\n      </select>\n    </div>\n  </div>\n\n  <div style=\"margin-bottom:8px;\">\n    <div style=\"font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:4px;\">📋 Herkese Görünür KRD AI Kullanım Kuralları (Sohbet içindeki \"Kurallar\" butonunda görünür):</div>\n    <textarea id=\"krdAiPublicRulesInp\" rows=\"4\" maxlength=\"1200\" placeholder=\"Oyuncuların göreceği AI kurallarını buraya yazın...\" style=\"width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.45;\"></textarea>\n  </div>\n\n  <div style=\"margin-bottom:10px;\">\n    <div style=\"font-size:12px;font-weight:800;color:#c4b5fd;margin-bottom:4px;\">🧠 AI Arka Plan Özel Talimatı (Sadece yapay zekaya gizli kural):</div>\n    <input type=\"text\" id=\"krdAiNoteInp\" maxlength=\"500\" placeholder=\"Örn: Şampiyonluk yarışında averaj farkını mutlaka vurgula...\" style=\"width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:9px;padding:8px 10px;font-size:12px;\" />\n  </div>\n\n  <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;\">\n    <button type=\"button\" class=\"xs\" style=\"background:#2563eb;color:#fff;font-weight:900;padding:7px 14px;\" onclick=\"window.krdSaveAdminAiControl&&window.krdSaveAdminAiControl(false)\">💾 Tüm AI Ayarlarını & Kuralları Kaydet</button>\n    <span id=\"krdAiSaveFeedback\" style=\"font-size:12px;\"></span>\n  </div>\n\n  <div id=\"krdAdminBulletinOut\"><div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">Son oynanan haftanın skorlarını ve liderlik yarışını tek tıkla haber bültenine dönüştürün.</div></div>\n</div>";
       const innerCard = aiView.firstElementChild;
       if (innerCard) innerCard.style.display = 'block';
       tabBar.insertAdjacentElement('afterend', aiView);
@@ -5566,33 +5601,48 @@ events.onmessage = async () => {
       const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { cache: 'no-store' });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        statusEl.innerHTML = '<span style="color:#f87171;">Durum okunamadı</span>';
+        statusEl.innerHTML = '<span style="color:#f87171;">Durum okunamadı (' + r.status + ')</span>';
         return;
       }
       const keyBadge = d.hasKey
-        ? '<span style="color:#34d399;font-weight:800;">🔑 API Anahtarı Bağlı</span>'
-        : '<span style="color:#f87171;font-weight:800;">⚠️ GEMINI_API_KEY Eksik</span>';
+        ? '<span style="color:#34d399;font-weight:800;">🔑 API Bağlı</span>'
+        : '<span style="color:#f87171;font-weight:800;">⚠️ API Key Eksik</span>';
       const stateBadge = d.enabled
-        ? '<span style="color:#34d399;font-weight:800;">🟢 AI Aktif</span>'
-        : '<span style="color:#fbbf24;font-weight:800;">⏸️ AI Duraklatıldı</span>';
-      statusEl.innerHTML = `${stateBadge} · ${keyBadge} · <span style="color:#93c5fd;">API İsteği: <b>${d.stats.apiCalls}</b> | Önbellek: <b>${d.stats.cacheHits}</b> (${d.cacheSize} kayıt) | Engellenen Spam: <b>${d.stats.blocked}</b></span>`;
+        ? '<span style="color:#34d399;font-weight:800;">🟢 AI Açık</span>'
+        : '<span style="color:#fbbf24;font-weight:800;">⛔ AI Kapalı</span>';
+      statusEl.innerHTML = `${stateBadge} · ${keyBadge} · <span style="color:#93c5fd;">API: <b>${d.stats.apiCalls}</b> | Önbellek: <b>${d.stats.cacheHits}</b> | Engel: <b>${d.stats.blocked}</b></span>`;
 
-      const toggleChk = document.getElementById('krdAiEnabledChk');
+      const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+      setChk('krdAiEnabledChk', d.enabled);
+      setChk('krdAiHideFabChk', d.hideChatFab);
+      setChk('krdAiMatchBtnChk', d.allowMatchAnalysis !== false);
+      setChk('krdAiAdminOnlyChk', d.adminOnly);
+
       const rateInp = document.getElementById('krdAiRateInp');
+      const styleSel = document.getElementById('krdAiStyleSel');
+      const pubRulesInp = document.getElementById('krdAiPublicRulesInp');
       const noteInp = document.getElementById('krdAiNoteInp');
-      if (toggleChk) toggleChk.checked = !!d.enabled;
       if (rateInp && document.activeElement !== rateInp) rateInp.value = d.rateLimitPerMin;
+      if (styleSel && document.activeElement !== styleSel) styleSel.value = d.personaStyle || 'analist';
+      if (pubRulesInp && document.activeElement !== pubRulesInp) pubRulesInp.value = d.publicRules || '';
       if (noteInp && document.activeElement !== noteInp) noteInp.value = d.customNote || '';
     } catch (_) {}
   };
 
   window.krdSaveAdminAiControl = async function (clearCacheOnly) {
+    const saveFeedback = document.getElementById('krdAiSaveFeedback');
+    if (saveFeedback) saveFeedback.textContent = '⏳ Kaydediliyor...';
     try {
       const payload = clearCacheOnly
         ? { clearCache: true }
         : {
             enabled: !!document.getElementById('krdAiEnabledChk')?.checked,
+            hideChatFab: !!document.getElementById('krdAiHideFabChk')?.checked,
+            allowMatchAnalysis: !!document.getElementById('krdAiMatchBtnChk')?.checked,
+            adminOnly: !!document.getElementById('krdAiAdminOnlyChk')?.checked,
             rateLimitPerMin: Number(document.getElementById('krdAiRateInp')?.value || 6),
+            personaStyle: String(document.getElementById('krdAiStyleSel')?.value || 'analist'),
+            publicRules: String(document.getElementById('krdAiPublicRulesInp')?.value || ''),
             customNote: String(document.getElementById('krdAiNoteInp')?.value || '')
           };
       const r = await fetch('/api/admin/krd-ai-control', {
@@ -5602,12 +5652,16 @@ events.onmessage = async () => {
       });
       const d = await r.json();
       if (r.ok && d.ok) {
-        if (typeof toast === 'function') {
-          toast(clearCacheOnly ? '🧹 AI önbelleği temizlendi!' : '✅ KRD AI ayarları kaydedildi!');
-        }
-        window.krdLoadAdminAiControl();
+        const msg = clearCacheOnly ? '🧹 Önbellek temizlendi!' : '✅ Veritabanına kaydedildi ve siteye yansıtıldı!';
+        if (saveFeedback) saveFeedback.innerHTML = '<span style="color:#34d399;font-weight:800;">' + msg + '</span>';
+        if (typeof toast === 'function') toast(msg);
+        await window.krdLoadAdminAiControl();
+        if (typeof window.krdSyncPublicAiConfig === 'function') await window.krdSyncPublicAiConfig();
+      } else {
+        if (saveFeedback) saveFeedback.innerHTML = '<span style="color:#f87171;">⚠️ Kayıt hatası</span>';
       }
     } catch (e) {
+      if (saveFeedback) saveFeedback.innerHTML = '<span style="color:#f87171;">⚠️ Bağlantı hatası: ' + e.message + '</span>';
       if (typeof toast === 'function') toast('⚠️ Ayar kaydedilemedi: ' + e.message, 1);
     }
   };
@@ -5658,13 +5712,17 @@ events.onmessage = async () => {
       dr.id = 'krdAiDrawer';
       dr.innerHTML = `
         <div class="krd-ai-head">
-          <div style="font-weight:900;font-size:13.5px;">🤖 Kardeşler Ligi AI Analist</div>
+          <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:6px;">
+            <span>🤖 Kardeşler Ligi AI</span>
+            <button type="button" id="krdAiRulesToggleBtn" style="background:rgba(59,130,246,0.2);border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;cursor:pointer;">📋 Kurallar</button>
+          </div>
           <button type="button" id="krdAiClose" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
         </div>
         <div class="krd-ai-teamrow">
           <span style="color:#94a3b8;font-weight:700;">Takımım:</span>
           <select id="krdAiTeamSelect"><option value="">Seçilmedi (Genel)</option></select>
         </div>
+        <div id="krdAiPublicRulesPanel" style="display:none;background:#081024;border-bottom:1px solid #1e293b;padding:9px 12px;font-size:11.5px;line-height:1.45;color:#cbd5e1;white-space:pre-wrap;max-height:140px;overflow-y:auto;">Kurallar yükleniyor...</div>
         <div class="krd-ai-msgs" id="krdAiMsgs"></div>
         <div class="krd-ai-chips">
           <button type="button" class="krd-ai-chip" data-q="Benim maçım var mı?">📅 Maçım var mı?</button>
@@ -5679,6 +5737,16 @@ events.onmessage = async () => {
       `;
       document.body.appendChild(dr);
 
+      const rToggle = dr.querySelector('#krdAiRulesToggleBtn');
+      if (rToggle) {
+        rToggle.onclick = () => {
+          const rp = dr.querySelector('#krdAiPublicRulesPanel');
+          if (rp) {
+            rp.style.display = rp.style.display === 'none' ? 'block' : 'none';
+            if (typeof window.krdSyncPublicAiConfig === 'function') window.krdSyncPublicAiConfig();
+          }
+        };
+      }
       dr.querySelector('#krdAiClose').onclick = () => {
         chatOpen = false;
         dr.classList.remove('open');

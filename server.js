@@ -294,18 +294,89 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   
-global.__krdAiConfig = global.__krdAiConfig || {
+
+global.__krdAiConfig = Object.assign({
   enabled: true,
+  hideChatFab: false,
+  allowMatchAnalysis: true,
+  adminOnly: false,
   rateLimitPerMin: 6,
+  personaStyle: 'analist',
+  publicRules: '1. KRD AI yalnızca Kardeşler Ligi fikstürü, puan durumu ve maç istatistikleri hakkında yanıt verir.\n2. Tüm veriler canlı lig tablosundan okunur.\n3. Kişisel istatistikler için üstten Takımım seçilmelidir.\n4. Dakikada en fazla 6 soru sorulabilir.',
   customNote: '',
   stats: { apiCalls: 0, cacheHits: 0, blocked: 0 }
-};
+}, global.__krdAiConfig || {});
+
+async function ensureKrdAiDbTable() {
+  if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS krd_ai_settings (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        cfg JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+  }
+}
+
+async function loadKrdAiSettingsFromDb() {
+  try {
+    await ensureKrdAiDbTable();
+    if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
+      const r = await pool.query('SELECT cfg FROM krd_ai_settings WHERE id = 1');
+      if (r.rows && r.rows[0] && r.rows[0].cfg) {
+        const saved = r.rows[0].cfg;
+        Object.assign(global.__krdAiConfig, saved, {
+          stats: global.__krdAiConfig.stats
+        });
+      }
+    }
+  } catch (_) {}
+}
+
+async function saveKrdAiSettingsToDb() {
+  try {
+    await ensureKrdAiDbTable();
+    if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
+      const { stats, ...persistable } = global.__krdAiConfig;
+      await pool.query(`
+        INSERT INTO krd_ai_settings (id, cfg, updated_at)
+        VALUES (1, $1::jsonb, NOW())
+        ON CONFLICT (id) DO UPDATE SET cfg = EXCLUDED.cfg, updated_at = NOW()
+      `, [JSON.stringify(persistable)]);
+    }
+  } catch (_) {}
+}
+setTimeout(() => { loadKrdAiSettingsFromDb(); }, 1500);
+
 
     if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
+    
+    if (M === 'GET' && P === '/api/krd-ai-public') {
+      if (!global.__krdAiDbLoadedOnce) {
+        global.__krdAiDbLoadedOnce = true;
+        await loadKrdAiSettingsFromDb();
+      }
+      const c = global.__krdAiConfig;
+      return send(res, 200, {
+        ok: 1,
+        enabled: !!c.enabled,
+        hideChatFab: !!c.hideChatFab,
+        allowMatchAnalysis: c.allowMatchAnalysis !== false,
+        adminOnly: !!c.adminOnly,
+        rateLimitPerMin: Number(c.rateLimitPerMin) || 6,
+        publicRules: String(c.publicRules || '')
+      });
+    }
+
     if (M === 'POST' && P === '/api/krd-ai') {
       // KRD_AI_SAFE_WRAPPER
       try {
       const aiCfg = global.__krdAiConfig;
+      if (!global.__krdAiDbLoadedOnce) {
+        global.__krdAiDbLoadedOnce = true;
+        await loadKrdAiSettingsFromDb();
+      }
       if (!aiCfg.enabled) {
         return send(res, 503, { error: '🤖 KRD AI şu anda yönetici tarafından geçici olarak kapatıldı.' });
       }
@@ -331,6 +402,15 @@ global.__krdAiConfig = global.__krdAiConfig || {
       const question = String((b && b.question) || '').trim().slice(0, 320);
       const myTeam = String((b && b.myTeam) || '').trim().slice(0, 60);
       const matchId = Number((b && b.matchId) || 0);
+      if (aiCfg.adminOnly) {
+        const uMe = typeof me === 'function' ? await me(req) : null;
+        if (!uMe || !uMe.admin) {
+          return send(res, 403, { error: '🔒 KRD AI şu anda yalnızca yöneticilere açık bakım/test modundadır.' });
+        }
+      }
+      if (mode === 'match' && aiCfg.allowMatchAnalysis === false) {
+        return send(res, 403, { error: '🔮 Maç önü AI analizi yönetici tarafından geçici olarak kapatıldı.' });
+      }
 
       const lg = await league();
       const teams = Array.isArray(lg.teams) ? lg.teams : [];
@@ -397,7 +477,7 @@ Kurallar:
 - Türkçe, samimi, akıcı ve net spor yorumcusu diliyle kısa ve öz yanıt ver (en fazla 5-6 cümle).
 - Sadece Kardeşler Ligi, takımlar, fikstür, puan durumu ve futbol istatistikleri hakkında konuş; konu dışı soruları nazikçe lige yönlendir.
 
-${aiCfg.customNote ? '[YÖNETİCİ ÖZEL TALİMATI]\n' + aiCfg.customNote + '\n\n' : ''}[CANLI PUAN DURUMU]
+${aiCfg.personaStyle === 'spiker' ? '[ÜSLUP: Heyecanlı, esprili ve akıcı futbol spikeri diliyle konuş]\n' : (aiCfg.personaStyle === 'kisa' ? '[ÜSLUP: Çok kısa, madde işaretli ve net istatistik odaklı yanıt ver]\n' : '')}${aiCfg.publicRules ? '[LİG AI KURALLARI]\n' + aiCfg.publicRules + '\n\n' : ''}${aiCfg.customNote ? '[YÖNETİCİ ÖZEL TALİMATI]\n' + aiCfg.customNote + '\n\n' : ''}[CANLI PUAN DURUMU]
 ${tableLines || 'Henüz puan tablosu yok'}
 
 [SON OYNANAN MAÇLAR]
@@ -451,12 +531,18 @@ ${allUpcomingByTeam}`;
 
     
     if (M === 'GET' && P === '/api/admin/krd-ai-control') {
+      await loadKrdAiSettingsFromDb();
       const cfg = global.__krdAiConfig;
       return send(res, 200, {
         ok: 1,
         hasKey: !!String(process.env.GEMINI_API_KEY || '').trim(),
         enabled: !!cfg.enabled,
+        hideChatFab: !!cfg.hideChatFab,
+        allowMatchAnalysis: cfg.allowMatchAnalysis !== false,
+        adminOnly: !!cfg.adminOnly,
         rateLimitPerMin: cfg.rateLimitPerMin,
+        personaStyle: cfg.personaStyle || 'analist',
+        publicRules: cfg.publicRules || '',
         customNote: cfg.customNote || '',
         cacheSize: global.__krdAiCache ? global.__krdAiCache.size : 0,
         stats: cfg.stats
@@ -470,15 +556,25 @@ ${allUpcomingByTeam}`;
         return send(res, 200, { ok: 1, cleared: true });
       }
       if (b && typeof b.enabled === 'boolean') cfg.enabled = b.enabled;
+      if (b && typeof b.hideChatFab === 'boolean') cfg.hideChatFab = b.hideChatFab;
+      if (b && typeof b.allowMatchAnalysis === 'boolean') cfg.allowMatchAnalysis = b.allowMatchAnalysis;
+      if (b && typeof b.adminOnly === 'boolean') cfg.adminOnly = b.adminOnly;
       if (b && b.rateLimitPerMin !== undefined) {
         cfg.rateLimitPerMin = Math.max(1, Math.min(60, Number(b.rateLimitPerMin) || 6));
       }
-      if (b && typeof b.customNote === 'string') {
-        cfg.customNote = b.customNote.trim().slice(0, 400);
+      if (b && typeof b.personaStyle === 'string') {
+        cfg.personaStyle = b.personaStyle.trim().slice(0, 30);
       }
-      return send(res, 200, { ok: 1, enabled: cfg.enabled, rateLimitPerMin: cfg.rateLimitPerMin });
+      if (b && typeof b.publicRules === 'string') {
+        cfg.publicRules = b.publicRules.trim().slice(0, 1200);
+      }
+      if (b && typeof b.customNote === 'string') {
+        cfg.customNote = b.customNote.trim().slice(0, 500);
+      }
+      if (global.__krdAiCache) global.__krdAiCache.clear();
+      await saveKrdAiSettingsToDb();
+      return send(res, 200, { ok: 1, savedToDb: true });
     }
-
     if (M === 'POST' && P === '/api/admin/krd-ai-bulletin') {
       const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
       if (!apiKey) {
