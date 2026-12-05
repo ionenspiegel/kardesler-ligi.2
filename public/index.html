@@ -5396,31 +5396,46 @@ events.onmessage = async () => {
     publicRules: ''
   };
 
+  window.krdApplyAiVisibilityRules = function () {
+    const d = window.__krdAiPublicCfg || { enabled: true, hideChatFab: false, allowMatchAnalysis: true, adminOnly: false };
+    const isAdmin = typeof ME !== 'undefined' && ME && ME.admin;
+
+    // 1. Sag alt sohbet balonu: AI kapaliysa VEYA Balon gizliyse herkes icin gizle; Sadece Yonetici modunda ise sadece ziyaretciye gizle
+    const fab = document.getElementById('krdAiFab');
+    const drawer = document.getElementById('krdAiDrawer');
+    const hideFab = (!d.enabled) || (!!d.hideChatFab) || (!!d.adminOnly && !isAdmin);
+    if (fab) {
+      fab.style.setProperty('display', hideFab ? 'none' : 'flex', 'important');
+    }
+    if (hideFab && drawer) {
+      drawer.classList.remove('open');
+    }
+
+    // 2. Mac onu AI Analiz butonlari: AI kapaliysa VEYA Mac Analizi kapaliysa herkes icin gizle; Sadece Yonetici modunda ziyaretciye gizle
+    const hideMatchBtns = (!d.enabled) || (d.allowMatchAnalysis === false) || (!!d.adminOnly && !isAdmin);
+    document.querySelectorAll('.krd-ai-match-btn').forEach(btn => {
+      btn.style.setProperty('display', hideMatchBtns ? 'none' : 'inline-flex', 'important');
+    });
+
+    // 3. Sohbet icindeki Kurallar panelini guncelle
+    const rulesBox = document.getElementById('krdAiPublicRulesPanel');
+    if (rulesBox) {
+      rulesBox.textContent = d.publicRules || 'Henüz özel kural girilmedi.';
+    }
+  };
+
   window.krdSyncPublicAiConfig = async function () {
     try {
       const r = await fetch('/api/krd-ai-public?t=' + Date.now(), { cache: 'no-store' });
       const d = await r.json();
       if (r.ok && d.ok) {
         window.__krdAiPublicCfg = d;
-        const isAdmin = typeof ME !== 'undefined' && ME && ME.admin;
-        const fab = document.getElementById('krdAiFab');
-        if (fab) {
-          const shouldHide = (!d.enabled && !isAdmin) || (d.hideChatFab && !isAdmin) || (d.adminOnly && !isAdmin);
-          fab.style.setProperty('display', shouldHide ? 'none' : 'flex', 'important');
-        }
-        document.querySelectorAll('.krd-ai-match-btn').forEach(btn => {
-          const hideMatchBtn = (!d.enabled && !isAdmin) || (d.allowMatchAnalysis === false && !isAdmin) || (d.adminOnly && !isAdmin);
-          btn.style.display = hideMatchBtn ? 'none' : '';
-        });
-        const rulesBox = document.getElementById('krdAiPublicRulesPanel');
-        if (rulesBox) {
-          rulesBox.textContent = d.publicRules || 'Henüz özel kural girilmedi.';
-        }
+        window.krdApplyAiVisibilityRules();
       }
     } catch (_) {}
   };
-  setTimeout(() => { window.krdSyncPublicAiConfig(); }, 900);
-  setInterval(() => { window.krdSyncPublicAiConfig(); }, 25000);
+  setTimeout(() => { window.krdSyncPublicAiConfig(); }, 700);
+  setInterval(() => { window.krdSyncPublicAiConfig(); }, 15000);
 
   function renderChatBody() {
     const box = document.getElementById('krdAiMsgs');
@@ -5673,7 +5688,7 @@ events.onmessage = async () => {
       });
       const d = await r.json();
       if (r.ok && d.ok) {
-        const msg = clearCacheOnly ? '🧹 Önbellek temizlendi!' : '✅ Veritabanına kaydedildi ve siteye yansıtıldı!';
+        const msg = clearCacheOnly ? '🧹 Önbellek temizlendi!' : (d.savedToDb ? '✅ Veritabanına kalıcı kaydedildi ve uygulandı!' : ('⚠️ Ayar uygulandı ama DB uyarısı: ' + (d.dbErr || 'bağlantı')));
         if (saveFeedback) saveFeedback.innerHTML = '<span style="color:#34d399;font-weight:800;">' + msg + '</span>';
         if (typeof toast === 'function') toast(msg);
         await window.krdLoadAdminAiControl();
@@ -5822,7 +5837,7 @@ events.onmessage = async () => {
     // AI Kontrol Merkezi dogrudan panel() sablonuna gomulu
   }
 
-  setInterval(mountAiWidgets, 1100);
+  setInterval(() => { mountAiWidgets(); if (typeof window.krdApplyAiVisibilityRules === "function") window.krdApplyAiVisibilityRules(); }, 1100);
 })();
 
 </script>

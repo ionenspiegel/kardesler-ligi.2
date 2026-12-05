@@ -307,47 +307,58 @@ global.__krdAiConfig = Object.assign({
   stats: { apiCalls: 0, cacheHits: 0, blocked: 0 }
 }, global.__krdAiConfig || {});
 
+function getKrdAiSqlRunner() {
+  if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') return (q, p) => pool.query(q, p);
+  if (typeof db !== 'undefined' && db && typeof db.query === 'function') return (q, p) => db.query(q, p);
+  if (typeof pgPool !== 'undefined' && pgPool && typeof pgPool.query === 'function') return (q, p) => pgPool.query(q, p);
+  if (typeof client !== 'undefined' && client && typeof client.query === 'function') return (q, p) => client.query(q, p);
+  return null;
+}
+
 async function ensureKrdAiDbTable() {
-  if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS krd_ai_settings (
-        id INTEGER PRIMARY KEY DEFAULT 1,
-        cfg JSONB NOT NULL DEFAULT '{}'::jsonb,
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
-  }
+  const runSql = getKrdAiSqlRunner();
+  if (!runSql) throw new Error('PostgreSQL baglanti nesnesi bulunamadi');
+  await runSql(`
+    CREATE TABLE IF NOT EXISTS krd_ai_settings (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      cfg JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
 }
 
 async function loadKrdAiSettingsFromDb() {
   try {
+    const runSql = getKrdAiSqlRunner();
+    if (!runSql) return false;
     await ensureKrdAiDbTable();
-    if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
-      const r = await pool.query('SELECT cfg FROM krd_ai_settings WHERE id = 1');
-      if (r.rows && r.rows[0] && r.rows[0].cfg) {
-        const saved = r.rows[0].cfg;
-        Object.assign(global.__krdAiConfig, saved, {
-          stats: global.__krdAiConfig.stats
-        });
-      }
+    const r = await runSql('SELECT cfg FROM krd_ai_settings WHERE id = 1');
+    if (r.rows && r.rows[0] && r.rows[0].cfg) {
+      const saved = typeof r.rows[0].cfg === 'string' ? JSON.parse(r.rows[0].cfg) : r.rows[0].cfg;
+      Object.assign(global.__krdAiConfig, saved, {
+        stats: global.__krdAiConfig.stats
+      });
     }
-  } catch (_) {}
+    return true;
+  } catch (e) {
+    console.error('KRD AI DB yukleme hatasi:', e.message);
+    return false;
+  }
 }
 
 async function saveKrdAiSettingsToDb() {
-  try {
-    await ensureKrdAiDbTable();
-    if (typeof pool !== 'undefined' && pool && typeof pool.query === 'function') {
-      const { stats, ...persistable } = global.__krdAiConfig;
-      await pool.query(`
-        INSERT INTO krd_ai_settings (id, cfg, updated_at)
-        VALUES (1, $1::jsonb, NOW())
-        ON CONFLICT (id) DO UPDATE SET cfg = EXCLUDED.cfg, updated_at = NOW()
-      `, [JSON.stringify(persistable)]);
-    }
-  } catch (_) {}
+  const runSql = getKrdAiSqlRunner();
+  if (!runSql) throw new Error('DB baglantisi yok');
+  await ensureKrdAiDbTable();
+  const { stats, ...persistable } = global.__krdAiConfig;
+  await runSql(`
+    INSERT INTO krd_ai_settings (id, cfg, updated_at)
+    VALUES (1, $1::jsonb, NOW())
+    ON CONFLICT (id) DO UPDATE SET cfg = EXCLUDED.cfg, updated_at = NOW()
+  `, [JSON.stringify(persistable)]);
+  return true;
 }
-setTimeout(() => { loadKrdAiSettingsFromDb(); }, 1500);
+setTimeout(() => { loadKrdAiSettingsFromDb(); }, 1200);
 
 
     if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
@@ -572,8 +583,13 @@ ${allUpcomingByTeam}`;
         cfg.customNote = b.customNote.trim().slice(0, 500);
       }
       if (global.__krdAiCache) global.__krdAiCache.clear();
-      await saveKrdAiSettingsToDb();
-      return send(res, 200, { ok: 1, savedToDb: true });
+      let dbSaved = false, dbErr = '';
+      try {
+        dbSaved = await saveKrdAiSettingsToDb();
+      } catch (e) {
+        dbErr = e.message || 'DB hatası';
+      }
+      return send(res, 200, { ok: 1, savedToDb: dbSaved, dbErr, cfg: global.__krdAiConfig });
     }
     if (M === 'POST' && P === '/api/admin/krd-ai-bulletin') {
       const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
