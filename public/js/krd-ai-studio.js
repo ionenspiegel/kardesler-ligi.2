@@ -865,11 +865,19 @@
 
   window.krdToggleAdminNewLogForm = () => { const b = document.getElementById('krdAdmNewLogBox'); if (b) b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
   window.krdCreateAdminAiLog = async () => {
-    const q = (document.getElementById('krdAdmNewLogQ') || {}).value || '';
-    const a = (document.getElementById('krdAdmNewLogA') || {}).value || '';
-    if (!q.trim()) return;
-    await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ question: q.trim(), answer: a.trim(), tier: 'admin' }) });
-    window.krdLoadPublicAiLogsPanel();
+    const qEl = document.getElementById('krdAdmNewLogQ');
+    const aEl = document.getElementById('krdAdmNewLogA');
+    const q = (qEl && qEl.value) ? qEl.value.trim() : '';
+    const a = (aEl && aEl.value) ? aEl.value.trim() : '';
+    if (!q) { alert('Lütfen soru veya başlık metni yazın.'); return; }
+    try {
+      const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ question: q, answer: a, tier: 'admin' }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.ok === false) { alert('Eklenemedi: ' + (d.error || r.status)); return; }
+      if (qEl) qEl.value = '';
+      if (aEl) aEl.value = '';
+      window.krdLoadPublicAiLogsPanel();
+    } catch (e) { alert('Hata: ' + e.message); }
   };
   window.krdOpenEditPublicAiLog = function (id) {
     const item = (window.__krdCachedAiLogs || []).find(x => String(x.id) === String(id));

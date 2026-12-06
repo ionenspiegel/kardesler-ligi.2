@@ -1053,6 +1053,7 @@ Kurallar:
           const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
           if (q && (await getAdminSessionInfo(req))) {
             const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
+            await pool.query(`CREATE TABLE IF NOT EXISTS krd_ai_logs (id SERIAL PRIMARY KEY, team TEXT, mode TEXT, question TEXT, reply TEXT, cached BOOLEAN DEFAULT FALSE, ip TEXT, created_at TIMESTAMPTZ DEFAULT NOW())`).catch(()=>{});
             await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6)', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
           }
           res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
