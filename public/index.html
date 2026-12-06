@@ -11148,14 +11148,50 @@ setInterval(function() {
 })();
 </script>
 <script src="/js/krd-ai-studio.js?v=202612160"></script>
+<style id="krdMobilePolish2026">
+  /* Ust sekme cubugunu kesilmeden 2 temiz satira sigdir */
+  #krdTopNavWrap {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: visible !important;
+  }
+  #krdTopNavWrap > button,
+  #krdTopNavWrap > [role="tab"] {
+    flex: 1 1 auto !important;
+    min-width: fit-content !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+  }
+  /* Ust header butonlarini mobilde yan yana duzenli tut */
+  @media (max-width: 640px) {
+    .hdr-actions, .top-actions, header .row {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+      justify-content: flex-end !important;
+    }
+    #krdAiFab {
+      bottom: 12px !important;
+      right: 10px !important;
+      transform: scale(0.9);
+      transform-origin: bottom right;
+    }
+  }
+</style>
 <script id="krdEnsureTopTabs2026">
 (function(){
-  function ensureTopTabs(){
+  function polishLayout(){
     var kurallarBtn = Array.from(document.querySelectorAll('button, [role="tab"]')).find(function(b){
       return /Kurallar\s*&\s*Bildir/i.test(b.textContent || '');
     });
     if (!kurallarBtn || !kurallarBtn.parentNode) return;
     var bar = kurallarBtn.parentNode;
+    bar.id = 'krdTopNavWrap';
     var baseCls = kurallarBtn.className.replace(/\b(active|on)\b/g, '').trim();
 
     if (!document.getElementById('krdTopTabScoreboard')) {
@@ -11183,7 +11219,7 @@ setInterval(function() {
         var box = document.getElementById('krdClCleanBox') || document.getElementById('krdClModalBox');
         if (box) {
           box.style.display = 'block';
-          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       };
       bar.appendChild(b2);
@@ -11201,9 +11237,15 @@ setInterval(function() {
       };
       bar.appendChild(b3);
     }
+
+    // 1. Devler Ligi kutusunu sayfanin en altindan alip ust sekme cubugunun hemen altina tasi
+    var clBox = document.getElementById('krdClCleanBox');
+    if (clBox && bar.parentNode && clBox.previousElementSibling !== bar) {
+      bar.parentNode.insertBefore(clBox, bar.nextSibling);
+    }
   }
-  setInterval(ensureTopTabs, 900);
-  document.addEventListener('DOMContentLoaded', ensureTopTabs);
+  setInterval(polishLayout, 800);
+  document.addEventListener('DOMContentLoaded', polishLayout);
 })();
 </script>
 </body></html>
