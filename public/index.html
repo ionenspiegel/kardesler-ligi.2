@@ -11133,7 +11133,7 @@ setInterval(function() {
           var sec = document.getElementById('krdChampionsMuseumSec');
           if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
-        clTab.parentNode.insertBefore(chBtn, clTab.nextSibling);
+        if (clTab && clTab.parentNode) clTab.parentNode.insertBefore(chBtn, clTab.nextSibling);
       }
       clTab.addEventListener('click', function(e){
         e.stopImmediatePropagation();
