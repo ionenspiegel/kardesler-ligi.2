@@ -1049,7 +1049,7 @@ Kurallar:
     req.on('end', async () => {
       try {
         const b = JSON.parse(raw || '{}');
-        if (_m === 'POST') {
+        if (_m === 'POST' && !b.action) {
           const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
           if (q && (await getAdminSessionInfo(req))) {
             const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';

@@ -876,7 +876,7 @@
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
   window.krdDeletePublicAiLog = async function (id) {
-    if (id === 'ALL' && !confirm('Ana menü AI yazışma kayıtlarının tamamı silinsin mi?')) return;
+    if (id === 'ALL' && !window.__krdConfirmDelAll) { window.__krdConfirmDelAll = true; setTimeout(() => { window.__krdConfirmDelAll = false; }, 4000); alert('Onaylamak için Tümünü Sil butonuna 4 saniye içinde tekrar basın.'); return; } window.__krdConfirmDelAll = false;
     const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'delete', id }) });
     const d = await r.json();
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
