@@ -1,4 +1,30 @@
 ﻿'use strict';
+const __krdZlib = require('zlib');
+const __krdHttp = require('http');
+if (!__krdHttp.ServerResponse.prototype.__krdGzipPatch) {
+  __krdHttp.ServerResponse.prototype.__krdGzipPatch = true;
+  const _origEnd = __krdHttp.ServerResponse.prototype.end;
+  __krdHttp.ServerResponse.prototype.end = function(chunk, encoding, cb) {
+    try {
+      const req = this.req;
+      const ae = String((req && req.headers && req.headers['accept-encoding']) || '');
+      const ct = String(this.getHeader('Content-Type') || '');
+      const alreadyEnc = this.getHeader('Content-Encoding');
+      const compressible = /json|html|javascript|css|text|svg/i.test(ct);
+      if (!alreadyEnc && compressible && /\bgzip\b/i.test(ae) && chunk) {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), typeof encoding === 'string' ? encoding : 'utf8');
+        if (buf.length > 1024) {
+          const gz = __krdZlib.gzipSync(buf, { level: 6 });
+          this.setHeader('Content-Encoding', 'gzip');
+          this.setHeader('Vary', 'Accept-Encoding');
+          this.removeHeader('Content-Length');
+          return _origEnd.call(this, gz, cb);
+        }
+      }
+    } catch (_) {}
+    return _origEnd.call(this, chunk, encoding, cb);
+  };
+}
 const krdSecurity = require('./lib/security');
 const krdDrawStore = require('./lib/draw-store');
 // === KRD_MEGA_PACK_START ===
@@ -1219,11 +1245,10 @@ Kurallar:
     const note = runnerUpName ? ('Finalist: ' + runnerUpName + ' • UEFA Devler Ligi Formatı') : 'KRD Şampiyonlar Ligi Şampiyonu';
     await tx(async t => {
       await t.run(
-        `INSERT INTO ${ARCHIVES}(season, champion, runner_up, table_json, created_at) VALUES($1,$2,$3,$4,$5)`,
+        `INSERT INTO ${ARCHIVES}(season, champion, data, archived_at) VALUES($1,$2,$3,$4)`,
         label,
         '🌟 ' + championName,
-        runnerUpName,
-        JSON.stringify([{ name: championName, badge: 'KRD Şampiyonlar Ligi Şampiyonu', note }]),
+        JSON.stringify([{ name: championName, badge: 'KRD Şampiyonlar Ligi Şampiyonu', runnerUp: runnerUpName, note }]),
         new Date().toISOString()
       );
     });
@@ -1334,6 +1359,17 @@ Kurallar:
     if (typeof notifyClients === 'function') notifyClients();
     sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!' });
     return send(res, 200, { weeks: wCnt });
+  }
+  if (M === 'POST' && P === '/api/admin/archive-champion') {
+    const b = await body(req);
+    const curS = clean(b.season || (await settings()).season || '2026');
+    const tbl = await standings();
+    const champName = clean(b.champion || (tbl[0] && tbl[0].name) || '');
+    if (!champName) throw E(400, 'Şampiyon adı gerekli');
+    await run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, champName, JSON.stringify(tbl), new Date().toISOString());
+    if (typeof pushAudit === 'function') pushAudit('Şampiyon Müzeye Kaydedildi', curS + ' • ' + champName);
+    if (typeof notifyClients === 'function') notifyClients();
+    return send(res, 200, { ok: 1 });
   }
   if (kind === 'season' && M === 'POST') {
     const n = clean(b.name); if (!n) throw E(400, 'Sezon adı gerekli');
