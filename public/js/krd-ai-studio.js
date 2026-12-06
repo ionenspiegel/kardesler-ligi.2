@@ -745,16 +745,27 @@
 
   // --- A. CANLI KOMISER DUYURU BANDI ---
   const cleanAnn = raw => {
-    let t = String(raw || '')
+    let s = String(raw || '')
       .replace(/✦\s*(💎\s*KRD AI Pro|⚡\s*KRD AI Lite)\s*•\s*Yönetici Raporu/gi, '')
       .replace(/Gemini|Google/gi, 'KRD AI')
       .replace(/🖼️ Gönderi Resmi İndir \(PNG\)|🖼️ Gönderi Resmi İndir|📋 Metni Kopyala|📋 Kopyala|📢 Duyuru Bandına As/g, '')
-      .replace(/[*#_]/g, '')
+      .replace(/[*#_`]/g, '')
+      .trim();
+
+    // Eger rapor icinde "Karar Önerim:" satirlari varsa dogrudan onlari derle
+    const kararlar = [];
+    const rx = /Karar Önerim:\s*([^\n]+)/gi;
+    let m;
+    while ((m = rx.exec(s)) !== null) {
+      if (m[1]) kararlar.push(m[1].trim());
+    }
+    let t = kararlar.length ? ('KOMİSER KARARI: ' + kararlar.join(' | ')) : s;
+    t = t
       .replace(/^(Emredersiniz[^.!?\n]*[.!?]\s*|Sayın\s+(Admin|Komiser|Yönetici)[^.!?\n]*[,.:!?]\s*)/i, '')
-      .replace(/\s*(Yönetici\s+olarak\s+başka[^?]*\?|Başka\s+bir\s+veritabanı[^?]*\?|Başka\s+yardımcı[^?]*\?)\s*$/i, '')
+      .replace(/\s*(Buyurun,\s*hangi\s+takım[^?]*\?|Yönetici\s+olarak\s+başka[^?]*\?|Başka\s+yardımcı[^?]*\?)\s*$/i, '')
       .replace(/\s+/g, ' ')
       .trim();
-    return t.length > 210 ? t.slice(0, 207).replace(/\s+\S*$/, '') + '...' : t;
+    return t.length > 260 ? t.slice(0, 257).replace(/\s+\S*$/, '') + '...' : t;
   };
 
   window.krdPublishLiveTicker = async function (rawText, btn) {
@@ -992,7 +1003,7 @@
         if (actRow.querySelector('[data-krd-act="publish-msg"]')) return;
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'krd-act-btn'; b.style.cssText = 'border-color:rgba(248,113,113,.5);color:#fca5a5;'; b.setAttribute('data-krd-act', 'publish-msg'); b.textContent = '📢 Duyuru Bandına As';
-        b.onclick = function () { window.krdPublishLiveTicker(actRow.parentElement ? actRow.parentElement.innerText : '', b); };
+        b.onclick = function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } const msgBox = actRow.closest('.krd-ai-msg') || actRow.parentElement; window.krdPublishLiveTicker(msgBox ? msgBox.innerText : '', b); };
         actRow.appendChild(b);
       });
     }
