@@ -1271,6 +1271,8 @@ Kurallar:
 
   if (M === 'POST' && P === '/api/admin/live-matches') {
     const b = await body(req);
+    const previousLive = await getSettingJson('live_matches', []);
+    const previousById = new Map((Array.isArray(previousLive) ? previousLive : []).map(x => [Number(x.id), x]));
     const list = Array.isArray(b.live) ? b.live.slice(0, 4).map(x => ({
       id: Number(x.id),
       hs: Math.max(0, Number(x.hs) || 0),
@@ -1280,6 +1282,20 @@ Kurallar:
       await t.run(`DELETE FROM ${SETTINGS} WHERE k='live_matches'`);
       await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('live_matches',$1)`, JSON.stringify(list));
     });
+    const changed = list.filter(x => {
+      const old = previousById.get(Number(x.id));
+      return !old || Number(old.hs) !== Number(x.hs) || Number(old.aws) !== Number(x.aws);
+    });
+    if (changed.length) {
+      const teams = await q(`SELECT id,name FROM ${TEAMS}`);
+      const teamNames = Object.fromEntries(teams.map(t => [Number(t.id), t.name]));
+      const matchNames = await Promise.all(changed.map(async x => {
+        const match = await one(`SELECT home_id,away_id,week FROM ${MATCHES} WHERE id=$1`, x.id);
+        if (!match) return `Maç #${x.id}: ${x.hs}-${x.aws}`;
+        return `H${match.week} ${teamNames[Number(match.home_id)] || 'Ev'} ${x.hs}-${x.aws} ${teamNames[Number(match.away_id)] || 'Dep'}`;
+      }));
+      sendPushAll({ title: '🔴 Canlı Maç Güncellemesi — KRD Ligi', body: matchNames.join(' • ').slice(0, 180), category: 'live' });
+    }
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1, live: list });
   }
@@ -1313,9 +1329,11 @@ Kurallar:
       if (m.played) {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}` });
+        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
         if (typeof sendAdminAuditEmail === 'function') sendAdminAuditEmail('Yönetici', `⚽ Maç Sonucu: ${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, '').catch(() => {});
         await checkMatchDrama(prevLeaderId, m);
+      } else {
+        sendPushAll({ title: '📅 Yeni Maç Eklendi — KRD Ligi', body: `H${m.week} fikstürüne yeni bir karşılaşma eklendi.`, category: 'fixtures' });
       }
       return send(res, 200, { id: Number(r.rows[0].id) });
     }
@@ -1329,8 +1347,10 @@ Kurallar:
       if (m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws)) {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}` });
+        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
         await checkMatchDrama(prevLeaderId, m);
+      } else if (!m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
+        sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `Bir karşılaşmanın haftası veya eşleşmesi değiştirildi (H${m.week}).`, category: 'fixtures' });
       }
       return send(res, 200, { ok: 1 });
     }
@@ -1345,6 +1365,9 @@ Kurallar:
       const m = await one(`SELECT * FROM ${MATCHES} WHERE id=$1`, mid); if (!m) throw E(404, 'Maç bulunamadı');
       if (tid !== m.home_id && tid !== m.away_id) throw E(400, 'Takım bu maçta oynamıyor');
       const r = await run(`INSERT INTO ${GOALS}(match_id,team_id,player,goals,assists) VALUES($1,$2,$3,$4,$5) RETURNING id`, mid, tid, player, goals, assists);
+      const team = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, tid);
+      const goalNote = [goals ? `${goals} gol` : '', assists ? `${assists} asist` : ''].filter(Boolean).join(' • ');
+      sendPushAll({ title: '⚽ Gol / Asist — KRD Ligi', body: `${player} (${team ? team.name : 'Takım'}) • ${goalNote}`, category: 'goals' });
       return send(res, 200, { id: Number(r.rows[0].id) });
     }
     if (M === 'DELETE') { if (!okId(id)) throw E(404, 'Kayıt yok'); await run(`DELETE FROM ${GOALS} WHERE id=$1`, id); return send(res, 200, { ok: 1 }); }
@@ -1357,7 +1380,7 @@ Kurallar:
   if (kind === 'fixture' && M === 'POST') {
     const wCnt = await fixture(!!b.double);
     if (typeof notifyClients === 'function') notifyClients();
-    sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!' });
+    sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!', category: 'fixtures' });
     return send(res, 200, { weeks: wCnt });
   }
   if (M === 'POST' && P === '/api/admin/archive-champion') {
@@ -1366,7 +1389,8 @@ Kurallar:
     const tbl = await standings();
     const champName = clean(b.champion || (tbl[0] && tbl[0].name) || '');
     if (!champName) throw E(400, 'Şampiyon adı gerekli');
-    await run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, champName, JSON.stringify(tbl), new Date().toISOString());
+    const archiveData = await buildSeasonArchiveData(tbl);
+    await run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, champName, archiveData, new Date().toISOString());
     if (typeof pushAudit === 'function') pushAudit('Şampiyon Müzeye Kaydedildi', curS + ' • ' + champName);
     if (typeof notifyClients === 'function') notifyClients();
     return send(res, 200, { ok: 1 });
@@ -1376,9 +1400,10 @@ Kurallar:
     const curS = (await settings()).season || '2026';
     const tbl = await standings();
     const hasPlayed = await one(`SELECT 1 x FROM ${MATCHES} WHERE played=1`);
+    const archiveData = await buildSeasonArchiveData(tbl);
     await tx(async t => {
       if (!b.skipArchive && hasPlayed && tbl.length) {
-        await t.run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, tbl[0].name, JSON.stringify(tbl), new Date().toISOString());
+        await t.run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, tbl[0].name, archiveData, new Date().toISOString());
       }
       await t.run(`DELETE FROM ${GOALS}`);
       await t.run(`DELETE FROM ${MATCHES}`);
@@ -1390,7 +1415,7 @@ Kurallar:
       await t.run(`UPDATE ${SETTINGS} SET v='1' WHERE k='week'`);
     });
     if (typeof notifyClients === 'function') notifyClients();
-    sendPushAll({ title: '🏆 Yeni Sezon Başladı! — KRD Ligi', body: n + ' heyecanı resmen başladı! Tüm takımlara başarılar.' });
+    sendPushAll({ title: '🏆 Yeni Sezon Başladı! — KRD Ligi', body: n + ' heyecanı resmen başladı! Tüm takımlara başarılar.', category: 'fixtures' });
     return send(res, 200, { ok: 1 });
   }
   if (kind === 'settings' && M === 'PUT') {
@@ -1460,14 +1485,22 @@ async function sendPushAll(payload) {
     try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
     if (!Array.isArray(subs) || !subs.length) return;
     const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
+    const category = String(payload && payload.category || '');
     const alive = [];
-    await Promise.all(subs.map(async sub => {
+    await Promise.all(subs.map(async entry => {
+      const sub = pushSubscriptionOf(entry);
+      if (!sub || !sub.endpoint) return;
+      const prefs = normalizePushPreferences(entry && entry.subscription ? entry.preferences : null);
+      if (category && Object.prototype.hasOwnProperty.call(PUSH_PREF_DEFAULTS, category) && prefs[category] === false) {
+        alive.push(entry);
+        return;
+      }
       try {
         await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
-        alive.push(sub);
+        alive.push(entry);
       } catch (err) {
         if (err && (err.statusCode === 404 || err.statusCode === 410)) return;
-        alive.push(sub);
+        alive.push(entry);
       }
     }));
     if (alive.length !== subs.length) {
@@ -1534,6 +1567,24 @@ async function getSettingJson(key, fallback) {
   const row = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, key);
   if (!row || !row.v) return fallback;
   try { return JSON.parse(row.v); } catch { return fallback; }
+}
+const PUSH_PREF_DEFAULTS = Object.freeze({ live: true, goals: true, fixtures: true });
+function normalizePushPreferences(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  return Object.fromEntries(Object.keys(PUSH_PREF_DEFAULTS).map(key => [key,
+    source[key] === undefined ? PUSH_PREF_DEFAULTS[key] : !!source[key]
+  ]));
+}
+function pushSubscriptionOf(entry) {
+  return entry && entry.subscription && entry.subscription.endpoint ? entry.subscription : entry;
+}
+async function buildSeasonArchiveData(standingsRows) {
+  const [teams, matches, goals] = await Promise.all([
+    q(`SELECT * FROM ${TEAMS} ORDER BY id`),
+    q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
+    q(`SELECT * FROM ${GOALS} ORDER BY id`)
+  ]);
+  return JSON.stringify({ version: 2, standings: standingsRows, teams, matches, goals });
 }
 async function setSettingJson(key, val) {
   await tx(async t => {
@@ -2149,8 +2200,11 @@ const server = http.createServer(async (req, res) => {
       let subs = [];
       try { subs = JSON.parse(s.push_subs || '[]'); } catch { subs = []; }
       if (!Array.isArray(subs)) subs = [];
-      subs = subs.filter(x => x && x.endpoint !== sub.endpoint);
-      subs.push(sub);
+      const previous = subs.find(x => pushSubscriptionOf(x) && pushSubscriptionOf(x).endpoint === sub.endpoint);
+      const hasPreferences = b && b.preferences && typeof b.preferences === 'object';
+      const preferences = normalizePushPreferences(hasPreferences ? b.preferences : (previous && previous.preferences));
+      subs = subs.filter(x => !pushSubscriptionOf(x) || pushSubscriptionOf(x).endpoint !== sub.endpoint);
+      subs.push({ subscription: sub, preferences });
       if (subs.length > 200) subs = subs.slice(-200);
       await tx(async t => {
         await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`);

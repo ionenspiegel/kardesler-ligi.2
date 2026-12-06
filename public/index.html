@@ -3912,7 +3912,7 @@ function goalModal(){
 function archiveModal(){
  if(!archView)return '';
  const ar=(S.archives||[]).find(x=>x.id===archView);if(!ar){archView=null;return ''}
- let rows=[];try{rows=JSON.parse(ar.data)||[]}catch{}
+ let rows=[];try{const archived=JSON.parse(ar.data)||[];rows=Array.isArray(archived)?archived:(Array.isArray(archived.standings)?archived.standings:[])}catch{}
  return `<div class="modal" onclick="if(event.target===this){archView=null;render()}"><div class="mbox">
   <div class="top"><b>🏆 Sezon ${esc(ar.season)} — Final Puan Durumu</b><button class="sm" onclick="archView=null;render()">✕</button></div>
   <div class="tw"><table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P</tr></thead><tbody>
@@ -7432,6 +7432,7 @@ events.onmessage = async () => {
     const stats = computeStats();
     const st = stats[teamId];
     if (!st) return;
+    const team = (S.teams || []).find(t => Number(t.id) === Number(teamId)) || { id: teamId, name: st.name };
     const tMap = Object.fromEntries((S.teams || []).map(t => [t.id, t.name]));
     const ranked = Object.values(stats).sort((a, b) => (b.all.p - a.all.p) || ((b.all.ag - b.all.yg) - (a.all.ag - a.all.yg)));
     const rankMap = Object.fromEntries(ranked.map((x, i) => [x.id, i + 1]));
@@ -7440,42 +7441,75 @@ events.onmessage = async () => {
     const wPct = Math.round((st.all.g / tot) * 100);
     const dPct = Math.round((st.all.b / tot) * 100);
     const lPct = Math.max(0, 100 - wPct - dPct);
+    const currentPlayed = (S.matches || []).filter(m => m.played && (Number(m.home_id) === Number(teamId) || Number(m.away_id) === Number(teamId)))
+      .sort((a, b) => Number(b.week || 0) - Number(a.week || 0) || Number(b.id) - Number(a.id));
+    const playedIds = new Set((S.matches || []).filter(m => m.played).map(m => String(m.id)));
+    const playerMap = new Map();
+    (S.goals || []).forEach(g => {
+      if (Number(g.team_id) !== Number(teamId) || !playedIds.has(String(g.match_id))) return;
+      const key = String(g.player || '').trim().toLocaleLowerCase('tr-TR');
+      if (!key) return;
+      const row = playerMap.get(key) || { name: String(g.player || '').trim(), goals: 0, assists: 0 };
+      row.goals += Number(g.goals || 0);
+      row.assists += Number(g.assists || 0);
+      playerMap.set(key, row);
+    });
+    const playerRows = Array.from(playerMap.values()).sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name, 'tr'));
+    const recentHtml = currentPlayed.slice(0, 6).map(m => {
+      const isHome = Number(m.home_id) === Number(teamId);
+      const opponentId = isHome ? m.away_id : m.home_id;
+      const opponent = tMap[opponentId] || 'Rakip';
+      const forGoals = Number(isHome ? m.hs : m.aws) || 0;
+      const againstGoals = Number(isHome ? m.aws : m.hs) || 0;
+      const result = forGoals > againstGoals ? 'G' : forGoals < againstGoals ? 'M' : 'B';
+      return `<div class="krd-team-result ${result === 'G' ? 'win' : result === 'M' ? 'loss' : 'draw'}"><span>H${Number(m.week) || 1} · ${isHome ? 'EV' : 'DEP'}</span><b>${forGoals}–${againstGoals}</b><span>${esc(opponent)}</span><i>${result}</i></div>`;
+    }).join('');
+    const archiveRows = (S.archives || []).map(ar => {
+      let snap;
+      try { snap = JSON.parse(ar.data || '[]'); } catch { snap = []; }
+      const archivedStandings = Array.isArray(snap) ? snap : (Array.isArray(snap.standings) ? snap.standings : []);
+      const archivedTeams = !Array.isArray(snap) && Array.isArray(snap.teams) ? snap.teams : [];
+      const archivedTeam = archivedTeams.find(t => Number(t.id) === Number(teamId)) || archivedTeams.find(t => String(t.name || '').trim().toLocaleLowerCase('tr-TR') === String(team.name || '').trim().toLocaleLowerCase('tr-TR'));
+      const archivedRow = archivedStandings.find(r => Number(r.id) === Number(teamId)) || archivedStandings.find(r => String(r.name || '').trim().toLocaleLowerCase('tr-TR') === String((archivedTeam && archivedTeam.name) || team.name).trim().toLocaleLowerCase('tr-TR'));
+      if (!archivedRow) return '';
+      const historicalTeams = Object.fromEntries(archivedTeams.map(t => [Number(t.id), t.name]));
+      const historicalMatches = !Array.isArray(snap) && Array.isArray(snap.matches) ? snap.matches : [];
+      const matchesForTeam = historicalMatches.filter(m => m.played && (Number(m.home_id) === Number((archivedTeam || team).id) || Number(m.away_id) === Number((archivedTeam || team).id)))
+        .sort((a, b) => Number(b.week || 0) - Number(a.week || 0) || Number(b.id) - Number(a.id)).slice(0, 3);
+      const archivedResults = matchesForTeam.map(m => {
+        const isHome = Number(m.home_id) === Number((archivedTeam || team).id);
+        const gf = Number(isHome ? m.hs : m.aws) || 0;
+        const ga = Number(isHome ? m.aws : m.hs) || 0;
+        const mark = gf > ga ? 'G' : gf < ga ? 'M' : 'B';
+        return `<span class="krd-team-history-result ${mark === 'G' ? 'win' : mark === 'M' ? 'loss' : 'draw'}">H${Number(m.week) || 1} ${gf}–${ga} ${esc(historicalTeams[Number(isHome ? m.away_id : m.home_id)] || 'Rakip')}</span>`;
+      }).join('');
+      return `<article class="krd-team-history-card"><div class="krd-team-history-head"><b>${esc(ar.season || 'Önceki sezon')}</b><span>${esc(ar.champion || '')} şampiyon</span></div><div class="krd-team-history-stats"><b>${Number(archivedRow.pts) || 0} P</b><span>${Number(archivedRow.p) || 0} maç</span><span>${Number(archivedRow.w) || 0}G · ${Number(archivedRow.d) || 0}B · ${Number(archivedRow.l) || 0}M</span><span>Av ${Number(archivedRow.gd) > 0 ? '+' : ''}${Number(archivedRow.gd) || 0}</span></div>${archivedResults ? `<div class="krd-team-history-results">${archivedResults}</div>` : '<small class="krd-team-history-legacy">Bu sezon için eski maç sonuçları arşivlenmemiş.</small>'}</article>`;
+    }).filter(Boolean).slice(0, 4).join('');
+    const rank = Number(rankMap[teamId]) || '-';
+    const currentSeason = String((S.settings && S.settings.season) || 'Güncel Sezon');
 
     document.getElementById('krdTeamModalBody').innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="krd-team-profile-head">
         <div>
-          <div style="font-size:11px;color:#38bdf8;font-weight:800;">SIRA #${rankMap[teamId] || '-'} ${st.isLive ? '• 🔴 CANLI MAÇTA' : ''}</div>
-          <div style="font-size:18px;font-weight:900;">${esc(st.name)}</div>
+          <div class="krd-team-season-label">${esc(currentSeason)} · SIRA #${rank} ${st.isLive ? '· 🔴 CANLI MAÇTA' : ''}</div>
+          <div class="krd-team-profile-name">${esc(st.name)}</div>
         </div>
-        <button type="button" onclick="document.getElementById('krdTeamModal').classList.remove('open');document.body.classList.remove('krd-modal-open');" style="padding:4px 10px;">✕</button>
+        <button type="button" aria-label="Takım detayını kapat" onclick="document.getElementById('krdTeamModal').classList.remove('open');document.body.classList.remove('krd-modal-open');">✕</button>
       </div>
-      <div>
-        <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
-          <span style="color:#4ade80;">G %${wPct} (${st.all.g})</span>
-          <span style="color:#facc15;">B %${dPct} (${st.all.b})</span>
-          <span style="color:#f87171;">M %${lPct} (${st.all.m})</span>
-        </div>
-        <div class="krd-wdl-bar">
-          <div style="width:${wPct}%;background:#22c55e;"></div>
-          <div style="width:${dPct}%;background:#eab308;"></div>
-          <div style="width:${lPct}%;background:#ef4444;"></div>
-        </div>
+      <div class="krd-team-summary">
+        <div><small>Puan</small><b>${st.all.p}</b></div><div><small>Sıra</small><b>#${rank}</b></div><div><small>Oynanan</small><b>${st.all.o}</b></div><div><small>AV</small><b>${st.all.ag - st.all.yg > 0 ? '+' : ''}${st.all.ag - st.all.yg}</b></div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;">
-        <div style="background:rgba(255,255,255,0.05);padding:8px;border-radius:10px;"><b>${st.all.o ? (st.all.ag / st.all.o).toFixed(1) : '0.0'}</b><div style="font-size:10px;opacity:.75;">Gol Ort.</div></div>
-        <div style="background:rgba(255,255,255,0.05);padding:8px;border-radius:10px;"><b>${st.all.o ? (st.all.yg / st.all.o).toFixed(1) : '0.0'}</b><div style="font-size:10px;opacity:.75;">Yenen Ort.</div></div>
-        <div style="background:rgba(255,255,255,0.05);padding:8px;border-radius:10px;"><b>${st.home.p} / ${st.away.p}</b><div style="font-size:10px;opacity:.75;">Ev / Dep P</div></div>
-      </div>
-      <div>
-        <div style="font-size:11.5px;font-weight:800;margin-bottom:5px;color:#facc15;">Kalan Maçlar:</div>
-        ${st.upcoming.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">
-          ${st.upcoming.map(u => {
-            const r = rankMap[u.oppId] || 4;
-            const cls = r <= 2 ? 'krd-fdr-hard' : r <= Math.ceil(ranked.length * 0.65) ? 'krd-fdr-mid' : 'krd-fdr-easy';
-            return `<span class="krd-fdr-dot ${cls}">H${u.week} ${esc(tMap[u.oppId] || '')} (${u.side})</span>`;
-          }).join('')}
-        </div>` : '<div class="mut" style="font-size:12px;">Kalan maç yok.</div>'}
-      </div>
+      <div class="krd-team-form-block"><div class="krd-team-section-title">Sezon formu <span>${st.all.g}G · ${st.all.b}B · ${st.all.m}M</span></div><div class="krd-wdl-bar"><div style="width:${wPct}%;background:#53E2B1;"></div><div style="width:${dPct}%;background:#FFD166;"></div><div style="width:${lPct}%;background:#FF667A;"></div></div><div class="krd-team-rate-grid"><span>Atılan <b>${st.all.ag}</b></span><span>Yenilen <b>${st.all.yg}</b></span><span>Ev / Dep puanı <b>${st.home.p} / ${st.away.p}</b></span></div></div>
+      <section class="krd-team-profile-section"><div class="krd-team-section-title">Oyuncu katkısı <small>gol / asist kaydı</small></div>
+        ${playerRows.length ? `<div class="krd-team-player-list">${playerRows.slice(0, 6).map((p, i) => `<div class="krd-team-player-row"><span class="krd-team-player-rank">${i + 1}</span><b>${esc(p.name)}</b><span>${p.goals} gol</span><span>${p.assists} asist</span></div>`).join('')}</div>` : '<div class="krd-team-empty">Bu sezonda takım için gol/asist oyuncu kaydı henüz girilmemiş.</div>'}
+      </section>
+      <section class="krd-team-profile-section"><div class="krd-team-section-title">Sıradaki maçlar <small>${st.upcoming.length}</small></div>
+        ${st.upcoming.length ? `<div class="krd-team-upcoming">${st.upcoming.slice(0, 8).map(u => { const r = rankMap[u.oppId] || 4; const cls = r <= 2 ? 'krd-fdr-hard' : r <= Math.ceil(ranked.length * 0.65) ? 'krd-fdr-mid' : 'krd-fdr-easy'; return `<span class="krd-fdr-dot ${cls}">H${u.week} · ${esc(tMap[u.oppId] || '')} · ${u.side}</span>`; }).join('')}</div>` : '<div class="krd-team-empty">Kalan maç yok.</div>'}
+      </section>
+      <section class="krd-team-profile-section"><div class="krd-team-section-title">Son sonuçlar <small>${currentPlayed.length} maç</small></div>
+        ${recentHtml ? `<div class="krd-team-results">${recentHtml}</div>` : '<div class="krd-team-empty">Bu sezon henüz oynanmış maç yok.</div>'}
+      </section>
+      ${archiveRows ? `<section class="krd-team-profile-section"><div class="krd-team-section-title">Sezon geçmişi <small>${(S.archives || []).length} arşiv</small></div><div class="krd-team-history-list">${archiveRows}</div></section>` : ''}
     `;
     modal.classList.add('open');
     document.body.classList.add('krd-modal-open');
@@ -7916,7 +7950,29 @@ var isAdm = window.isAdm;
 
 <script id="krdSilentLiveSync">
 (function(){
-  let lastSnap = '';
+  const KEY_PREFIX = 'krd_notif_snapshot_v2_';
+  let lastSeasonKey = '';
+  let lastPlayed = '';
+  let lastGoals = new Set();
+  let lastFixtures = new Set();
+  let lastLiveScores = '';
+  function prefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem('krd_notification_preferences_v1') || '{}');
+      return { live: p.live !== false, goals: p.goals !== false, fixtures: p.fixtures !== false };
+    } catch { return { live: true, goals: true, fixtures: true }; }
+  }
+  function saveSnapshot(season, played, goals, fixtures, live) {
+    localStorage.setItem(KEY_PREFIX + 'season', season);
+    localStorage.setItem(KEY_PREFIX + 'played', played);
+    localStorage.setItem(KEY_PREFIX + 'goals', JSON.stringify(Array.from(goals)));
+    localStorage.setItem(KEY_PREFIX + 'fixtures', JSON.stringify(Array.from(fixtures)));
+    localStorage.setItem(KEY_PREFIX + 'live', live);
+  }
+  async function showLocal(title, body, tag) {
+    const reg = await navigator.serviceWorker.ready;
+    if (reg && reg.showNotification) await reg.showNotification(title, { body, icon: '/icon-192.png', tag });
+  }
   async function syncCheck(init) {
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
@@ -7926,32 +7982,54 @@ var isAdm = window.isAdm;
       ]);
       const d = await r1.json();
       const ex = r2 ? await r2.json().catch(() => ({})) : {};
+      const seasonKey = String((d.settings && d.settings.name) || 'KRD Ligi') + '|' + String((d.settings && d.settings.season) || '');
+      const played = Array.isArray(d.matches) ? d.matches.filter(m => m.played).map(m => m.id + ':' + m.hs + '-' + m.aws).join(',') : '';
+      const goalIds = new Set((Array.isArray(d.goals) ? d.goals : []).map(g => String(g.id)));
+      const fixtureIds = new Set((Array.isArray(d.matches) ? d.matches : []).filter(m => !m.played).map(m => [m.id, m.week, m.home_id, m.away_id].join(':')));
+      const liveScores = (Array.isArray(d.matches) ? d.matches : []).filter(m => !m.played && (Number(m.hs) > 0 || Number(m.aws) > 0)).map(m => m.id + ':' + m.hs + '-' + m.aws).join(',');
+      const initial = init || !lastSeasonKey || seasonKey !== lastSeasonKey;
+      const oldGoalIds = lastGoals;
+      const oldFixtureIds = lastFixtures;
+      if (initial) {
+        lastSeasonKey = seasonKey;
+        lastPlayed = played;
+        lastGoals = goalIds;
+        lastFixtures = fixtureIds;
+        lastLiveScores = liveScores;
+        saveSnapshot(seasonKey, played, goalIds, fixtureIds, liveScores);
+      } else {
+        const selected = prefs();
+        const hasPush = localStorage.getItem('krd_push_subscribed') === '1';
+        if (!hasPush && selected.live && played !== lastPlayed && lastPlayed) {
+          await showLocal('⚽ KRD Ligi — Yeni Maç Skoru', 'Puan durumu ve son maç sonuçları güncellendi.', 'krd-local-live-score');
+        }
+        if (!hasPush && selected.live && liveScores !== lastLiveScores && lastLiveScores) {
+          await showLocal('🔴 KRD Ligi — Canlı Skor', 'Canlı maç skoru değişti.', 'krd-local-live-match');
+        }
+        const newGoals = (Array.isArray(d.goals) ? d.goals : []).filter(g => !oldGoalIds.has(String(g.id)));
+        if (!hasPush && selected.goals && newGoals.length) {
+          const event = newGoals[newGoals.length - 1];
+          const team = (d.teams || []).find(t => Number(t.id) === Number(event.team_id));
+          await showLocal('⚽ Gol / Asist — KRD Ligi', `${event.player}${team ? ' (' + team.name + ')' : ''} • ${Number(event.goals || 0)} gol, ${Number(event.assists || 0)} asist`, 'krd-local-goal-' + event.id);
+        }
+        const addedFixtures = Array.from(fixtureIds).filter(id => !oldFixtureIds.has(id));
+        if (!hasPush && selected.fixtures && addedFixtures.length) {
+          await showLocal('📅 KRD Ligi — Fikstür Güncellendi', 'Yeni maç veya fikstür değişikliği var.', 'krd-local-fixture-update');
+        }
+        lastSeasonKey = seasonKey;
+        lastPlayed = played;
+        lastGoals = goalIds;
+        lastFixtures = fixtureIds;
+        lastLiveScores = liveScores;
+        saveSnapshot(seasonKey, played, goalIds, fixtureIds, liveScores);
+      }
       const lb = ex && ex.lastBroadcast;
       if (lb && lb.id && String(lb.id) !== localStorage.getItem('krd_last_bc_id')) {
         localStorage.setItem('krd_last_bc_id', String(lb.id));
-        if (!init) {
-          const reg = await navigator.serviceWorker.ready;
-          if (reg && reg.showNotification) {
-            await reg.showNotification(lb.title || '📢 KRD Ligi Duyuru', {
-              body: lb.body || '',
-              icon: '/icon-192.png',
-              tag: 'krd-ligi-genel'
-            });
-          }
+        if (!init && localStorage.getItem('krd_push_subscribed') !== '1') {
+          await showLocal(lb.title || '📢 KRD Ligi Duyuru', lb.body || '', 'krd-local-announcement');
         }
       }
-      const played = Array.isArray(d && d.matches) ? d.matches.filter(m => m.played).map(m => m.id + ':' + m.hs + '-' + m.aws).join(',') : '';
-      if (!init && lastSnap && played !== lastSnap) {
-        const reg = await navigator.serviceWorker.ready;
-        if (reg && reg.showNotification) {
-          await reg.showNotification('⚽ KRD Ligi Güncellemesi', {
-            body: 'Yeni maç skoru işlendi, puan durumunu kontrol et!',
-            icon: '/icon-192.png',
-            tag: 'krd-score-update'
-          });
-        }
-      }
-      lastSnap = played;
     } catch {}
   }
   window.addEventListener('load', () => syncCheck(true));
@@ -10246,6 +10324,15 @@ setInterval(function() {
 </script>
 <script id="krd-bell-studio-js">
 (function() {
+  const PREFS_KEY = 'krd_notification_preferences_v1';
+  const PREF_LABELS = { live: 'Canlı maç ve skor', goals: 'Gol ve asist', fixtures: 'Fikstür ve sezon başlangıcı' };
+  function getPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      return { live: saved.live !== false, goals: saved.goals !== false, fixtures: saved.fixtures !== false };
+    } catch { return { live: true, goals: true, fixtures: true }; }
+  }
+
   function urlBase64ToUint8Array(base64String) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -10255,23 +10342,27 @@ setInterval(function() {
     return outputArray;
   }
 
-  async function syncPushSubscription(silent) {
+  async function syncPushSubscription(silent, preferences) {
     try {
       if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
         if (!silent && typeof toast === 'function') toast('Bu tarayıcı arka plan bildirimini desteklemiyor.', 1);
         return false;
       }
+      preferences = preferences || getPreferences();
+      const wantsAny = Object.values(preferences).some(Boolean);
       let perm = Notification.permission;
-      if (perm !== 'granted') {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      // Mevcut abonelik varsa tüm kategorileri kapatmayı izin istemeden sunucuya bildir.
+      if (perm !== 'granted' && wantsAny) {
         if (silent) return false;
         perm = await Notification.requestPermission();
       }
-      if (perm !== 'granted') {
+      if (perm !== 'granted' && wantsAny) {
         if (!silent && typeof toast === 'function') toast('Bildirim izni verilmedi. Tarayıcı ayarlarından izin verin.', 1);
         return false;
       }
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
+      if (!sub && !wantsAny) return true;
       if (!sub) {
         const kr = await fetch('/api/push/key');
         const kd = await kr.json();
@@ -10281,11 +10372,13 @@ setInterval(function() {
           applicationServerKey: urlBase64ToUint8Array(kd.publicKey)
         });
       }
-      await fetch('/api/push/subscribe', {
+      const response = await fetch('/api/push/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
-        body: JSON.stringify({ subscription: sub })
+        body: JSON.stringify({ subscription: sub, preferences })
       });
+      if (!response.ok) return false;
+      localStorage.setItem('krd_push_subscribed', '1');
       return true;
     } catch (e) {
       return false;
@@ -10304,25 +10397,75 @@ setInterval(function() {
     }
 
     const granted = ('Notification' in window) && Notification.permission === 'granted';
-    if (granted) {
-      bell.className = 'krd-studio-pill is-on';
-      bell.innerHTML = '🔔 <span>Bildirim Açık</span>';
-      bell.title = 'Arka plan bildirimleri aktif (yenilemek için tıkla)';
-    } else {
-      bell.className = 'krd-studio-pill is-off';
-      bell.innerHTML = '🔕 <span>Bildirim Aç</span>';
-      bell.title = 'Uygulama kapalıyken bile maç ve gol bildirimleri almak için tıkla!';
-    }
+    const prefs = getPreferences();
+    bell.className = 'krd-studio-pill ' + (granted ? 'is-on' : 'is-off');
+    bell.innerHTML = (granted ? '🔔' : '🔕') + ' <span>Bildirim Tercihleri</span>';
+    bell.title = 'Canlı maç, gol ve fikstür bildirimlerini yönet';
 
     if (!bell.dataset.krdBellBound) {
       bell.dataset.krdBellBound = '1';
-      bell.onclick = async function() {
-        const ok = await syncPushSubscription(false);
+      bell.onclick = openNotificationPreferences;
+    }
+  }
+
+  function openNotificationPreferences() {
+    let overlay = document.getElementById('krdNotificationPreferences');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'krdNotificationPreferences';
+      overlay.className = 'krd-notif-overlay';
+      overlay.innerHTML = `
+        <section class="krd-notif-dialog" role="dialog" aria-modal="true" aria-labelledby="krdNotifTitle" aria-describedby="krdNotifHelp">
+          <button type="button" class="krd-notif-close" aria-label="Kapat">×</button>
+          <div class="krd-notif-kicker">KRD MATCH CENTER</div>
+          <h2 id="krdNotifTitle">Bildirim tercihleri</h2>
+          <p id="krdNotifHelp">Hangi lig gelişmelerini almak istediğini seç. Tercihlerin bu cihazda ve push aboneliğinde saklanır.</p>
+          <div class="krd-notif-options">
+            ${Object.entries(PREF_LABELS).map(([key, label]) => `
+              <label class="krd-notif-option" for="krdNotif-${key}">
+                <span><b>${label}</b><small>${key === 'live' ? 'Skor girildiğinde veya maç sonucu değiştiğinde' : key === 'goals' ? 'Gol ve asist kaydı eklendiğinde' : 'Yeni fikstür veya sezon başladığında'}</small></span>
+                <input id="krdNotif-${key}" type="checkbox" data-pref="${key}">
+              </label>`).join('')}
+          </div>
+          <div class="krd-notif-actions">
+            <button type="button" class="krd-notif-save">Tercihleri kaydet</button>
+            <button type="button" class="krd-notif-cancel">Vazgeç</button>
+          </div>
+          <div class="krd-notif-foot">Tarayıcı izinleri cihaz ayarlarından değiştirilebilir.</div>
+        </section>`;
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay || e.target.closest('.krd-notif-close') || e.target.closest('.krd-notif-cancel')) closeNotificationPreferences();
+      });
+      overlay.querySelector('.krd-notif-save').addEventListener('click', async function() {
+        const next = {};
+        overlay.querySelectorAll('[data-pref]').forEach(input => { next[input.dataset.pref] = input.checked; });
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+        const save = overlay.querySelector('.krd-notif-save');
+        save.disabled = true;
+        save.textContent = 'Kaydediliyor…';
+        const synced = await syncPushSubscription(false, next);
+        closeNotificationPreferences();
         await refreshStudioBell();
-        if (ok && typeof toast === 'function') {
-          toast('🔔 Bildirimler aktif! Uygulama kapalıyken bile skor ve duyurular telefonuna gelecek.');
+        if (typeof toast === 'function') {
+          const wantsAny = Object.values(next).some(Boolean);
+          toast(wantsAny && !synced ? 'Tercihler bu cihazda kaydedildi; push için bildirim iznini aç.' : 'Bildirim tercihleri kaydedildi.');
         }
-      };
+      });
+      document.body.appendChild(overlay);
+      overlay.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeNotificationPreferences(); });
+    }
+    const prefs = getPreferences();
+    overlay.querySelectorAll('[data-pref]').forEach(input => { input.checked = prefs[input.dataset.pref] !== false; });
+    overlay.classList.add('open');
+    document.body.classList.add('krd-modal-open');
+    overlay.querySelector('input')?.focus();
+  }
+
+  function closeNotificationPreferences() {
+    const overlay = document.getElementById('krdNotificationPreferences');
+    if (overlay) overlay.classList.remove('open');
+    if (!document.querySelector('.modal.open, .mbox.open, .krd-notif-overlay.open')) {
+      document.body.classList.remove('krd-modal-open');
     }
   }
 
@@ -11453,7 +11596,7 @@ setInterval(function() {
     color: #ffffff !important;
   }
 </style>
-<link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-future">
+<link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-season-features">
 </body></html>
 
 
