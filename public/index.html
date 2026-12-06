@@ -4509,7 +4509,24 @@ let c='';
   }).join(''):'<div class="card empty">Henüz ceza veya puan işlemi yapılmamış.</div>'}${_cezaExtras}</div>`;
  }
  if(tab==='sampiyon'){
-  let tbl=[]; try{ tbl=typeof standings==='function'?standings():[]; }catch(_e){}
+  let tbl = [];
+  try {
+    const winP = +(S.settings?.win ?? 3), drawP = +(S.settings?.draw ?? 1), lossP = +(S.settings?.loss ?? 0);
+    const map = {};
+    (S.teams || []).forEach(t => { map[t.id] = { id: t.id, name: t.name, p: 0, gf: 0, ga: 0, pen: +(t.penalty || 0) }; });
+    (S.matches || []).forEach(m => {
+      if (!m.played) return;
+      const h = map[m.home_id], a = map[m.away_id];
+      if (!h || !a) return;
+      const hs = +(m.home_score ?? 0), as = +(m.away_score ?? 0);
+      h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
+      if (hs > as) { h.p += winP; a.p += lossP; }
+      else if (hs < as) { a.p += winP; h.p += lossP; }
+      else { h.p += drawP; a.p += drawP; }
+    });
+    tbl = Object.values(map).map(r => ({ ...r, pts: r.p - r.pen, gd: r.gf - r.ga }))
+      .sort((x, y) => (y.pts - x.pts) || (y.gd - x.gd) || (y.gf - x.gf) || x.name.localeCompare(y.name, 'tr'));
+  } catch (_e) {}
   const gPts=r=>(r&& (r.pts??r.p??0));
   const gGd=r=>(r&& (r.gd??r.av??0));
   const curS=(S.settings&&S.settings.season)||'2026 Sezonu';
