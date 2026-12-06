@@ -11148,6 +11148,64 @@ setInterval(function() {
 })();
 </script>
 <script src="/js/krd-ai-studio.js?v=202612160"></script>
+<script id="krdEnsureTopTabs2026">
+(function(){
+  function ensureTopTabs(){
+    var kurallarBtn = Array.from(document.querySelectorAll('button, [role="tab"]')).find(function(b){
+      return /Kurallar\s*&\s*Bildir/i.test(b.textContent || '');
+    });
+    if (!kurallarBtn || !kurallarBtn.parentNode) return;
+    var bar = kurallarBtn.parentNode;
+    var baseCls = kurallarBtn.className.replace(/\b(active|on)\b/g, '').trim();
+
+    if (!document.getElementById('krdTopTabScoreboard')) {
+      var b1 = document.createElement('button');
+      b1.id = 'krdTopTabScoreboard';
+      b1.type = 'button';
+      b1.className = baseCls;
+      b1.textContent = '🏟️ Skorbord';
+      b1.onclick = function(){
+        var sb = document.querySelector('[id*="scoreboard"], [id*="skorbord"], .match-card');
+        if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      bar.appendChild(b1);
+    }
+
+    if (!document.getElementById('krdTopTabCl')) {
+      var b2 = document.createElement('button');
+      b2.id = 'krdTopTabCl';
+      b2.type = 'button';
+      b2.className = baseCls;
+      b2.textContent = '🌟 Şampiyonlar Ligi';
+      b2.onclick = function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        var box = document.getElementById('krdClCleanBox') || document.getElementById('krdClModalBox');
+        if (box) {
+          box.style.display = 'block';
+          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      bar.appendChild(b2);
+    }
+
+    if (!document.getElementById('krdTopTabChamps')) {
+      var b3 = document.createElement('button');
+      b3.id = 'krdTopTabChamps';
+      b3.type = 'button';
+      b3.className = baseCls;
+      b3.textContent = '🏆 Şampiyonlar';
+      b3.onclick = function(){
+        var sec = document.getElementById('krdChampionsMuseumSec') || Array.from(document.querySelectorAll('h2,h3')).find(function(x){ return /Şampiyonlar\s*Müzesi/i.test(x.textContent || ''); });
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      bar.appendChild(b3);
+    }
+  }
+  setInterval(ensureTopTabs, 900);
+  document.addEventListener('DOMContentLoaded', ensureTopTabs);
+})();
+</script>
 </body></html>
 
 
