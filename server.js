@@ -1676,7 +1676,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.url && req.url.split('?')[0] === '/api/ticker') {
-    if (req.method !== 'GET' && !isAdmin(req)) {
+    if (req.method !== 'GET' && !(await getAdminSessionInfo(req))) {
       res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ ok: false, error: 'Yönetici girişi gerekli' }));
     }

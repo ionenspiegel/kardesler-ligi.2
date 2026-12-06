@@ -744,7 +744,18 @@
   }
 
   // --- A. CANLI KOMISER DUYURU BANDI ---
-  const cleanAnn = raw => { const t = String(raw || '').replace(/✦\s*(💎\s*KRD AI Pro|⚡\s*KRD AI Lite)\s*•\s*Yönetici Raporu/gi, '').replace(/Gemini|Google/gi, 'KRD AI').replace(/🖼️ Gönderi Resmi İndir \(PNG\)|🖼️ Gönderi Resmi İndir|📋 Metni Kopyala|📋 Kopyala|📢 Duyuru Bandına As/g, '').replace(/[*#_]/g, '').replace(/^(Emredersiniz[^.!?\n]*[.!?]\s*|Sayın\s+(Admin|Komiser|Yönetici)[^.!?\n]*[,.:!?]\s*)/i, '').replace(/\s*(Yönetici\s+olarak\s+başka[^?]*\?|Başka\s+bir\s+veritabanı[^?]*\?|Başka\s+yardımcı[^?]*\?)\s*$/i, '').replace(/\s+/g, ' ').trim(); return t.length > 210 ? t.slice(0, 207).replace(/\s+\S*$/, '') + '...' : t; };
+  const cleanAnn = raw => {
+    let t = String(raw || '')
+      .replace(/✦\s*(💎\s*KRD AI Pro|⚡\s*KRD AI Lite)\s*•\s*Yönetici Raporu/gi, '')
+      .replace(/Gemini|Google/gi, 'KRD AI')
+      .replace(/🖼️ Gönderi Resmi İndir \(PNG\)|🖼️ Gönderi Resmi İndir|📋 Metni Kopyala|📋 Kopyala|📢 Duyuru Bandına As/g, '')
+      .replace(/[*#_]/g, '')
+      .replace(/^(Emredersiniz[^.!?\n]*[.!?]\s*|Sayın\s+(Admin|Komiser|Yönetici)[^.!?\n]*[,.:!?]\s*)/i, '')
+      .replace(/\s*(Yönetici\s+olarak\s+başka[^?]*\?|Başka\s+bir\s+veritabanı[^?]*\?|Başka\s+yardımcı[^?]*\?)\s*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return t.length > 210 ? t.slice(0, 207).replace(/\s+\S*$/, '') + '...' : t;
+  };
 
   window.krdPublishLiveTicker = async function (rawText, btn) {
     const pure = cleanAnn(rawText);
