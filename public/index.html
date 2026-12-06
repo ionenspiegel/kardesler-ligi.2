@@ -4509,62 +4509,43 @@ let c='';
   }).join(''):'<div class="card empty">Henüz ceza veya puan işlemi yapılmamış.</div>'}${_cezaExtras}</div>`;
  }
  if(tab==='sampiyon'){
-  let tbl = [];
-  try {
-    const winP = +(S.settings?.win ?? 3), drawP = +(S.settings?.draw ?? 1), lossP = +(S.settings?.loss ?? 0);
-    const map = {};
-    (S.teams || []).forEach(t => { map[t.id] = { id: t.id, name: t.name, p: 0, gf: 0, ga: 0, pen: +(t.penalty || 0) }; });
-    (S.matches || []).forEach(m => {
-      if (!m.played) return;
-      const h = map[m.home_id], a = map[m.away_id];
-      if (!h || !a) return;
-      const hs = +(m.home_score ?? 0), as = +(m.away_score ?? 0);
-      h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
-      if (hs > as) { h.p += winP; a.p += lossP; }
-      else if (hs < as) { a.p += winP; h.p += lossP; }
-      else { h.p += drawP; a.p += drawP; }
-    });
-    tbl = Object.values(map).map(r => ({ ...r, pts: r.p - r.pen, gd: r.gf - r.ga }))
-      .sort((x, y) => (y.pts - x.pts) || (y.gd - x.gd) || (y.gf - x.gf) || x.name.localeCompare(y.name, 'tr'));
-  } catch (_e) {}
-  const gPts=r=>(r&& (r.pts??r.p??0));
-  const gGd=r=>(r&& (r.gd??r.av??0));
-  const curS=(S.settings&&S.settings.season)||'2026 Sezonu';
-  const top1=tbl[0]?tbl[0].name:'';
-  const top2=tbl[1]?tbl[1].name:'';
-  const top3=tbl[2]?tbl[2].name:'';
-  c=`<div class="card" style="display:grid;gap:12px;border:1px solid rgba(250,204,21,.45);background:linear-gradient(135deg,rgba(30,27,75,.75),rgba(15,23,42,.95));">
+  const tbl = Array.isArray(S.table) && S.table.length ? S.table : [];
+  const curS = (S.settings && S.settings.season) || '2026 Sezonu';
+  const top1 = tbl[0] ? tbl[0].name : '';
+  const top2 = tbl[1] ? tbl[1].name : '';
+  const top3 = tbl[2] ? tbl[2].name : '';
+  c = `<div class="card" style="display:grid;gap:12px;border:1px solid rgba(250,204,21,.45);background:linear-gradient(135deg,rgba(30,27,75,.75),rgba(15,23,42,.95));">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
       <div>
         <h3 style="margin:0;color:#fde047;">🏆 Ligi Bitir & Şampiyonu İlan Et</h3>
         <div class="mut" style="font-size:12px;">Mevcut Sezon: <b>${esc(curS)}</b> • Oynanan Maç: <b>${(S.matches||[]).filter(m=>m.played).length}/${(S.matches||[]).length}</b></div>
       </div>
-      ${top1?`<span class="tag" style="background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.45);font-weight:900;">👑 Güncel Lider: ${esc(top1)} (${gPts(tbl[0])} P)</span>`:''}
+      ${top1 ? `<span class="tag" style="background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.45);font-weight:900;">👑 Güncel Lider: ${esc(top1)} (${tbl[0].pts} P)</span>` : ''}
     </div>
-    ${tbl.length?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;background:rgba(2,6,23,.65);padding:10px;border-radius:10px;border:1px solid rgba(148,163,184,.2);">
-      <div><span style="color:#facc15;font-weight:900;">🥇 1. Sıra:</span> <b>${esc(top1||'-')}</b> <span class="mut">(${gPts(tbl[0])}P / ${gGd(tbl[0])>=0?'+':''}${gGd(tbl[0])})</span></div>
-      <div><span style="color:#cbd5e1;font-weight:800;">🥈 2. Sıra:</span> <b>${esc(top2||'-')}</b> <span class="mut">(${gPts(tbl[1])}P)</span></div>
-      <div><span style="color:#d97706;font-weight:800;">🥉 3. Sıra:</span> <b>${esc(top3||'-')}</b> <span class="mut">(${gPts(tbl[2])}P)</span></div>
-    </div>`:''}
-    <form style="display:grid;gap:10px;" onsubmit="return krdFinishSeasonNow(event)">
+    ${tbl.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;background:rgba(2,6,23,.65);padding:10px;border-radius:10px;border:1px solid rgba(148,163,184,.2);">
+      <div><span style="color:#facc15;font-weight:900;">🥇 1. Sıra:</span> <b>${esc(top1||'-')}</b> <span class="mut">(${tbl[0].pts} P • AV ${tbl[0].gd>=0?'+':''}${tbl[0].gd})</span></div>
+      <div><span style="color:#cbd5e1;font-weight:800;">🥈 2. Sıra:</span> <b>${esc(top2||'-')}</b> <span class="mut">(${tbl[1]?.pts??0} P • AV ${(tbl[1]?.gd??0)>=0?'+':''}${tbl[1]?.gd??0})</span></div>
+      <div><span style="color:#d97706;font-weight:800;">🥉 3. Sıra:</span> <b>${esc(top3||'-')}</b> <span class="mut">(${tbl[2]?.pts??0} P • AV ${(tbl[2]?.gd??0)>=0?'+':''}${tbl[2]?.gd??0})</span></div>
+    </div>` : ''}
+    <form style="display:grid;gap:10px;" onsubmit="return window.krdFinishSeasonNow(event)">
       <div class="row">
         <label style="flex:1;min-width:190px;">Arşivlenecek Sezon Adı<input name="archiveSeason" value="${esc(curS)}" required></label>
-        <label style="flex:1;min-width:190px;">Şampiyon Kulüp (Otomatik Lider veya Seç)<select name="champion">${tbl.map((r,idx)=>`<option value="${esc(r.name)}" ${idx===0?'selected':''}>${idx+1}. ${esc(r.name)} (${r.pts} P)</option>`).join('')}</select></label>
+        <label style="flex:1;min-width:190px;">Şampiyon Kulüp (Resmi Puan Sırası)<select name="champion">${tbl.map((r,idx)=>`<option value="${esc(r.name)}" ${idx===0?'selected':''}>${idx+1}. ${esc(r.name)} — ${r.pts} P (O:${r.p}, AV:${r.gd>=0?'+':''}${r.gd})</option>`).join('')}</select></label>
       </div>
       <div class="row">
         <label style="flex:1;min-width:220px;">Yeni Başlayacak Sezon Adı<input name="nextSeason" value="KRD 2026 • Yeni Sezon" placeholder="Örn: KRD 2026 • 2. Sezon" required></label>
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">
         <button type="submit" class="pri" style="background:linear-gradient(135deg,#b45309,#4338ca)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900;">🏆 Ligi Bitir, Şampiyonu Kaydet & Yeni Sezona Geç</button>
-        <button type="button" class="sm" onclick="krdArchiveOnlyNow(this.form)">👑 Maçları Silmeden Sadece Şampiyonu Müzeye Ekle</button>
+        <button type="button" class="sm" onclick="window.krdArchiveOnlyNow(this.form)">👑 Maçları Silmeden Sadece Şampiyonu Müzeye Ekle</button>
       </div>
     </form>
   </div>
   <div class="sh"><h2>📜 Şampiyonlar Müzesi Geçmişi (${(S.archives||[]).length} Sezon)</h2></div>
-  ${(S.archives||[]).length?`<div style="display:grid;gap:8px;">${S.archives.map(a=>`<div class="card row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+  ${(S.archives||[]).length ? `<div style="display:grid;gap:8px;">${S.archives.map(a=>`<div class="card row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
     <div><span class="tag" style="color:#fde047;">${esc(a.season)}</span> <b style="font-size:15px;color:#fff;margin-left:6px;">🥇 ${esc(a.champion)}</b> ${a.archived_at?`<span class="mut" style="font-size:11px;margin-left:6px;">(${new Date(a.archived_at).toLocaleDateString('tr-TR')})</span>`:''}</div>
     <div style="display:flex;gap:6px;"><button type="button" class="xs" onclick="archView=${a.id};render()">📊 Tabloyu Gör</button><button type="button" class="xs dng" onclick="delArch(${a.id})">Sil</button></div>
-  </div>`).join('')}</div>`:'<div class="card mut">Henüz arşivlenmiş şampiyon bulunmuyor. Yukarıdan mevcut sezonu bitirip şampiyonu ekleyebilirsin.</div>'}`;
+  </div>`).join('')}</div>` : '<div class="card mut">Henüz arşivlenmiş şampiyon bulunmuyor. Yukarıdan mevcut sezonu bitirip şampiyonu ekleyebilirsin.</div>'}`;
 }
 if(tab==='f')c=`<div class="card" style="display:grid;gap:10px"><b>Otomatik Fikstür</b><p class="mut" style="margin:0">Tüm takımlar birbiriyle oynar. Mevcut (oynanmamış) fikstürün yerine yenisi yazılır; oynanmış maç varsa engellenir.</p><div class="row"><button class="pri" onclick="fx(false)">Tek devre</button><button class="pri" onclick="fx(true)">Çift devre</button></div></div>
  <div class="sh"><h2>Yeni Sezon</h2></div><form class="card" style="display:grid;gap:8px" onsubmit="return ns(event)"><input name="n" value="KRD 2026 • 1. SEZON" placeholder="Yeni sezon adı (örn. KRD 2026 • 1. SEZON)" required><div class="row"><button type="submit" class="pri">🏆 Mevcut Sezonu Arşivle ve Yeni Sezona Geç</button><button type="button" class="dng" onclick="nsSkip(this.form)">🚫 Bu Sezonu Saymadan Sıfırla & Yeni Sezona Geç</button></div></form><p class="mut">Mevcut sezonun şampiyonu ve puan durumu Şampiyonlar Müzesi'ne kaydedilir, takımlar korunur ve yeni fikstür için maçlar temizlenir.</p>
