@@ -1,5 +1,42 @@
 ﻿<!doctype html>
 <html lang="tr"><head>
+<script>
+(function(){
+  if(window.__krdFastFetchDedupe) return;
+  window.__krdFastFetchDedupe = true;
+  const _origFetch = window.fetch.bind(window);
+  let _leagueCache = null, _leagueTs = 0, _leagueInflight = null;
+  window.fetch = function(input, init) {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const method = ((init && init.method) || 'GET').toUpperCase();
+      if (method !== 'GET' && url.startsWith('/api/')) {
+        init = Object.assign({}, init);
+        const hdrs = new Headers(init.headers || {});
+        if (!hdrs.has('x-kl')) hdrs.set('x-kl', '1');
+        init.headers = hdrs;
+      }
+      if (method === 'GET' && url.startsWith('/api/league')) {
+        const now = Date.now();
+        if (_leagueCache && (now - _leagueTs) < 1800) {
+          return Promise.resolve(new Response(_leagueCache, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+        if (_leagueInflight) {
+          return _leagueInflight.then(txt => new Response(txt, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+        _leagueInflight = _origFetch(input, init).then(async r => {
+          const txt = await r.text();
+          if (r.ok) { _leagueCache = txt; _leagueTs = Date.now(); }
+          _leagueInflight = null;
+          return txt;
+        }).catch(err => { _leagueInflight = null; throw err; });
+        return _leagueInflight.then(txt => new Response(txt, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+    } catch (_) {}
+    return _origFetch(input, init);
+  };
+})();
+</script>
 <script>window.isAdm = function(){ return !!(window.me && window.me.admin); }; var isAdm = window.isAdm;</script>
 <script>window.krdEsc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};</script>
 <script id="krdStateBridgeJs">
@@ -1767,7 +1804,7 @@ body {
   animation: krdLiveDotGlow 2s infinite;
 }
 </style>
-<link id="krd-broadcast-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Rajdhani:wght@600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="krd-broadcast-fonts" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Rajdhani:wght@600;700&display=swap">
 <style id="krd-typography-fx-css">
 @keyframes krdTrophyFloat {
   0%, 100% { background-position: right 10px center, center; }
@@ -2111,7 +2148,7 @@ body, button, input, select, textarea {
 #krdMusicTitle { cursor: pointer; }
 </style>
 <style id="krd-cyber-admin-css">
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap');
+/* fast local mono */
 
 body.krd-cyber-admin {
   background: radial-gradient(circle at 50% 0%, #071912 0%, #030706 58%, #010302 100%) !important;
@@ -11059,7 +11096,7 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', injectNavButtons);
 })();
 </script>
-<script src="/js/krd-ai-studio.js?v=202612105"></script>
+<script src="/js/krd-ai-studio.js?v=202612115"></script>
 </body></html>
 
 

@@ -621,7 +621,7 @@
         const r = await fetch('/api/admin/krd-ai-advisor', {
           method: 'POST',
           credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
           body: JSON.stringify({ question: q, tier: activeTier })
         });
         d = await r.json();
@@ -752,7 +752,7 @@
     const orig = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
     try {
-      const r = await fetch('/api/ticker', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: pure }) });
+      const r = await fetch('/api/ticker', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ text: pure }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ok !== false) {
         const inp = document.getElementById('krdAdminTickerInp');
@@ -766,7 +766,7 @@
   window.krdClearLiveTicker = async function (btn) {
     if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
     try {
-      await fetch('/api/ticker', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '' }) });
+      await fetch('/api/ticker', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ text: '' }) });
       const inp = document.getElementById('krdAdminTickerInp');
       if (inp) inp.value = '';
       window.krdLoadPublicLiveTicker(true);
@@ -857,7 +857,7 @@
     const q = (document.getElementById('krdAdmNewLogQ') || {}).value || '';
     const a = (document.getElementById('krdAdmNewLogA') || {}).value || '';
     if (!q.trim()) return;
-    await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.trim(), answer: a.trim(), tier: 'admin' }) });
+    await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ question: q.trim(), answer: a.trim(), tier: 'admin' }) });
     window.krdLoadPublicAiLogsPanel();
   };
   window.krdOpenEditPublicAiLog = function (id) {
@@ -871,13 +871,13 @@
   window.krdSaveEditPublicAiLog = async function (id) {
     const qEl = document.getElementById('krdEditQInp_' + id), aEl = document.getElementById('krdEditAInp_' + id);
     if (!qEl || !aEl) return;
-    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'edit', id, question: qEl.value, answer: aEl.value }) });
+    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'edit', id, question: qEl.value, answer: aEl.value }) });
     const d = await r.json();
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
   window.krdDeletePublicAiLog = async function (id) {
     if (id === 'ALL' && !confirm('Ana menü AI yazışma kayıtlarının tamamı silinsin mi?')) return;
-    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', id }) });
+    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'delete', id }) });
     const d = await r.json();
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
@@ -897,7 +897,7 @@
         const m = matches.find(x => (x.home_id === hTeam.id && x.away_id === aTeam.id) || (x.home_id === aTeam.id && x.away_id === hTeam.id));
         if (!m) throw new Error('Fikstürde maç bulunamadı');
         const sw = m.home_id === aTeam.id;
-        const res = await fetch('/api/admin/matches/' + m.id, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ week: m.week, home_id: m.home_id, away_id: m.away_id, hs: sw ? act.aws : act.hs, aws: sw ? act.hs : act.aws, played: true, note: 'KRD AI Komiser Onaylı' }) });
+        const res = await fetch('/api/admin/matches/' + m.id, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ week: m.week, home_id: m.home_id, away_id: m.away_id, hs: sw ? act.aws : act.hs, aws: sw ? act.hs : act.aws, played: true, note: 'KRD AI Komiser Onaylı' }) });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         btnEl.textContent = '✅ Skor İşlendi (' + act.hs + '-' + act.aws + ')'; btnEl.style.background = '#15803d';
       } else if (act.type === 'delete_team') {
