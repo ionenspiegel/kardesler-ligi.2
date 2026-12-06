@@ -11335,102 +11335,151 @@ setInterval(function() {
 })();
 </script>
 <style id="krdVisualFxPack2026">
-  /* 1. Hareketli Stadyum Projektor & Siber Saha Deseni */
-  @keyframes krdAuroraShift {
-    0% { background-position: 0% 0%, 100% 0%, 0 0, 0 0; }
-    50% { background-position: 60% 25%, 30% 40%, 18px 18px, 18px 18px; }
-    100% { background-position: 0% 0%, 100% 0%, 0 0, 0 0; }
+  /* === KRD YENI NESIL CHAMPIONS ARENA GORSEL & EFEKT PAKETI === */
+  :root {
+    --bg: #050816 !important;
+    --card: rgba(13, 20, 42, 0.78) !important;
+    --b: rgba(99, 102, 241, 0.35) !important;
+    --y: #fbbf24 !important;
+    --g: #34d399 !important;
   }
+
   html, body {
-    background-color: #020617 !important;
-    background-image:
-      radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.26) 0%, transparent 46%),
-      radial-gradient(circle at 84% 18%, rgba(250, 204, 21, 0.20) 0%, transparent 44%),
-      linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px) !important;
-    background-size: 140% 140%, 140% 140%, 34px 34px, 34px 34px !important;
-    animation: krdAuroraShift 16s ease-in-out infinite !important;
+    background: radial-gradient(circle at 15% 10%, #1e1b4b 0%, #090d24 45%, #03050f 100%) !important;
+    color: #f8fafc !important;
   }
 
-  /* 2. Kartlara Neon Cam Yuzey & Isik Yansimasi (Shimmer) */
-  @keyframes krdCardSweep {
-    0% { transform: translateX(-120%) skewX(-20deg); }
-    45%, 100% { transform: translateX(260%) skewX(-20deg); }
-  }
-  .card, .st, .champ, #krdQuickJumpBar {
-    position: relative !important;
-    overflow: hidden !important;
-    background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(9, 14, 30, 0.95)) !important;
-    border: 1px solid rgba(56, 189, 248, 0.34) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 18px rgba(56, 189, 248, 0.08) !important;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease !important;
-  }
-  .card::after, .champ::after, #krdQuickJumpBar::after {
-    content: "";
-    position: absolute;
-    top: 0; left: 0;
-    width: 38%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.065), transparent);
-    pointer-events: none;
-    animation: krdCardSweep 6.5s ease-in-out infinite;
-  }
-  .card:hover, .st:hover, .champ:hover {
-    transform: translateY(-3px) scale(1.004) !important;
-    border-color: rgba(250, 204, 21, 0.6) !important;
-    box-shadow: 0 16px 38px rgba(2, 132, 199, 0.32), 0 0 22px rgba(250, 204, 21, 0.16) !important;
+  #app, .wrap, main, .container {
+    background: transparent !important;
+    position: relative;
+    z-index: 2;
   }
 
-  /* 3. Puan Durumu 1. Sira Altin Taç Nabiz Efekti */
-  @keyframes krdLeaderGoldPulse {
-    0%, 100% { box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.18); }
-    50% { box-shadow: inset 0 0 26px rgba(250, 204, 21, 0.38); }
-  }
-  table tbody tr:first-child {
-    background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(56, 189, 248, 0.10), transparent) !important;
-    animation: krdLeaderGoldPulse 3s ease-in-out infinite !important;
-  }
-
-  /* 4. Butonlara Canli Yayli Basma & Parlama Efekti */
-  button, .pri, .sm, .xs {
-    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease !important;
-  }
-  button:hover {
-    filter: brightness(1.12) !important;
-  }
-  button:active {
-    transform: scale(0.95) !important;
+  /* Arka planda canli stadyum isik parcaciklari canvas'i */
+  #krdStadiumBgCanvas {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    opacity: 0.75 !important;
   }
 
-  /* 5. Kaydirinca Yumusak Gorunme Animasyonu */
-  @keyframes krdFadeRise {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
+  /* Tum kartlara ve kutulara yeni Mor-Turkuaz-Altin Cam Gorunumu */
+  body .card,
+  body .st,
+  body .champ,
+  body .mcard,
+  body #krdQuickJumpBar,
+  body #krdClCleanBox {
+    background: linear-gradient(135deg, rgba(23, 28, 58, 0.84) 0%, rgba(11, 16, 36, 0.90) 100%) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(129, 140, 248, 0.38) !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    border-radius: 18px !important;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
   }
-  .krd-fx-enter {
-    animation: krdFadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+
+  body .card:hover,
+  body .st:hover,
+  body .champ:hover,
+  body .mcard:hover {
+    transform: translateY(-3px) !important;
+    border-color: #fbbf24 !important;
+    box-shadow: 0 16px 40px rgba(99, 102, 241, 0.35), 0 0 22px rgba(251, 191, 36, 0.22) !important;
+  }
+
+  /* Ust baslik ve hero alanina altin-mor gradiyent parlama */
+  @keyframes krdHeroBorderGlow {
+    0%, 100% { border-color: rgba(129, 140, 248, 0.45); box-shadow: 0 0 24px rgba(99, 102, 241, 0.22); }
+    50% { border-color: rgba(251, 191, 36, 0.65); box-shadow: 0 0 32px rgba(251, 191, 36, 0.28); }
+  }
+  body .hero, body header, body .top {
+    animation: krdHeroBorderGlow 4.5s ease-in-out infinite !important;
+  }
+
+  /* Puan tablosu ilk 3 sira podyum renkleri */
+  body table tbody tr:nth-child(1) {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.28), rgba(129, 140, 248, 0.14), transparent) !important;
+  }
+  body table tbody tr:nth-child(2) {
+    background: linear-gradient(90deg, rgba(148, 163, 184, 0.18), transparent) !important;
+  }
+  body table tbody tr:nth-child(3) {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.18), transparent) !important;
+  }
+
+  /* Butonlara canli neon gradyan ve tiklama efekti */
+  body button.pri,
+  body #krdQuickJumpBar button:hover {
+    background: linear-gradient(135deg, #4f46e5 0%, #0284c7 50%, #d97706 100%) !important;
+    border-color: #fde047 !important;
+    color: #fff !important;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45) !important;
+  }
+  body button:active {
+    transform: scale(0.94) !important;
+  }
+
+  /* Bolum basliklarina parlak altin-turkuaz vurgu */
+  body .sh h2, body h2 {
+    background: linear-gradient(90deg, #fde047, #38bdf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900 !important;
   }
 </style>
 <script id="krdVisualFxPack2026Js">
 (function(){
-  function bindRevealFx(){
-    if (!('IntersectionObserver' in window)) return;
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if (en.isIntersecting) {
-          en.target.classList.add('krd-fx-enter');
-          io.unobserve(en.target);
-        }
-      });
-    }, { threshold: 0.06 });
-    document.querySelectorAll('.card, .st, .champ').forEach(function(el){
-      if (!el.dataset.krdFxBound) {
-        el.dataset.krdFxBound = '1';
-        io.observe(el);
-      }
+  function startStadiumCanvas(){
+    if (document.getElementById('krdStadiumBgCanvas')) return;
+    var c = document.createElement('canvas');
+    c.id = 'krdStadiumBgCanvas';
+    document.body.insertBefore(c, document.body.firstChild);
+    var ctx = c.getContext('2d');
+    if (!ctx) return;
+
+    function resize(){
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    var colors = ['rgba(251,191,36,0.55)', 'rgba(56,189,248,0.55)', 'rgba(168,85,247,0.50)', 'rgba(52,211,153,0.45)'];
+    var dots = Array.from({ length: 42 }, function(_, i){
+      return {
+        x: Math.random() * c.width,
+        y: Math.random() * c.height,
+        r: 1.4 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: -0.2 - Math.random() * 0.45,
+        col: colors[i % colors.length]
+      };
     });
+
+    function tick(){
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        if (d.y < -10) { d.y = c.height + 10; d.x = Math.random() * c.width; }
+        if (d.x < -10) d.x = c.width + 10;
+        if (d.x > c.width + 10) d.x = -10;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fillStyle = d.col;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
   }
-  setInterval(bindRevealFx, 1000);
-  document.addEventListener('DOMContentLoaded', bindRevealFx);
+  if (document.body) startStadiumCanvas();
+  else document.addEventListener('DOMContentLoaded', startStadiumCanvas);
 })();
 </script>
 </body></html>
