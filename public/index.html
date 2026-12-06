@@ -11518,6 +11518,110 @@ setInterval(function() {
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
   }
 </style>
+<style id="krdTurboArenaFx2026">
+  /* 1. Lig Sohbeti kutusunun Kurallar kutusunun ustune binmesini kesin engelle */
+  #krdChatBox, [id*="chatBox"], [id*="ChatBox"], .chat-box, .lig-sohbeti {
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+    margin: 18px 0 22px 0 !important;
+    z-index: 2 !important;
+    clear: both !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 2. Hizli (60fps GPU) Neon-Altin Stadyum Kutu & Animasyon Sistemi */
+  @keyframes krdBeamSlide {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes krdFastPop {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes krdGoldGlowPulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.16), inset 3px 0 0 #f59e0b; }
+    50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.34), inset 3px 0 0 #fde047; }
+  }
+
+  body .card,
+  body .st,
+  body .champ,
+  body .mcard,
+  body #krdQuickJumpBar {
+    position: relative !important;
+    background: linear-gradient(145deg, rgba(16, 24, 48, 0.92) 0%, rgba(8, 13, 28, 0.96) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.26) !important;
+    border-top: 2px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    animation: krdFastPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease !important;
+  }
+
+  body .card:hover,
+  body .st:hover,
+  body .champ:hover,
+  body .mcard:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(250, 204, 21, 0.55) !important;
+    border-top-color: #facc15 !important;
+    box-shadow: 0 14px 32px rgba(2, 132, 199, 0.25), 0 0 16px rgba(250, 204, 21, 0.15) !important;
+  }
+
+  /* 3. Puan Tablosu 1. Sira Altin Parilti */
+  body table tbody tr:nth-child(1) {
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(56, 189, 248, 0.08) 65%, transparent 100%) !important;
+    animation: krdGoldGlowPulse 2.8s ease-in-out infinite !important;
+  }
+
+  /* 4. Hizli Gecis Cubuguna Hareketli Isik Hatti */
+  body #krdQuickJumpBar {
+    background: linear-gradient(120deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 82, 0.92), rgba(15, 23, 42, 0.95)) !important;
+    background-size: 200% 200% !important;
+    animation: krdBeamSlide 8s ease infinite !important;
+    border-color: rgba(250, 204, 21, 0.35) !important;
+  }
+
+  /* 5. Butonlara Anlik Tepki (Sifir Gecikme) */
+  body button, body .pri, body .sm, body .xs {
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+  }
+  body button:active {
+    transform: scale(0.94) !important;
+  }
+</style>
+<script id="krdChatOverlapFix2026">
+(function(){
+  function fixChatBoxPosition(){
+    var chatTitle = Array.from(document.querySelectorAll('div,span,h2,h3,b')).find(function(el){
+      var t = (el.textContent || '').trim();
+      return /^Lig\s*Sohbeti\s*\(/i.test(t) && t.length < 40;
+    });
+    if (!chatTitle) return;
+    var box = chatTitle.closest('.card, section, div[style*="position"]') || chatTitle.parentElement;
+    while (box && box.parentElement && box.parentElement !== document.body && box.offsetHeight < 180) {
+      box = box.parentElement;
+    }
+    if (box) {
+      box.style.setProperty('position', 'relative', 'important');
+      box.style.setProperty('top', 'auto', 'important');
+      box.style.setProperty('bottom', 'auto', 'important');
+      box.style.setProperty('margin-top', '20px', 'important');
+      box.style.setProperty('margin-bottom', '24px', 'important');
+      box.style.setProperty('clear', 'both', 'important');
+      box.style.setProperty('z-index', '2', 'important');
+    }
+  }
+  setInterval(fixChatBoxPosition, 700);
+  document.addEventListener('DOMContentLoaded', fixChatBoxPosition);
+})();
+</script>
 </body></html>
 
 
