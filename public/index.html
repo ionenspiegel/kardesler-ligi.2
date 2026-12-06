@@ -4509,7 +4509,9 @@ let c='';
   }).join(''):'<div class="card empty">Henüz ceza veya puan işlemi yapılmamış.</div>'}${_cezaExtras}</div>`;
  }
  if(tab==='sampiyon'){
-  const tbl=standings();
+  let tbl=[]; try{ tbl=typeof standings==='function'?standings():[]; }catch(_e){}
+  const gPts=r=>(r&& (r.pts??r.p??0));
+  const gGd=r=>(r&& (r.gd??r.av??0));
   const curS=(S.settings&&S.settings.season)||'2026 Sezonu';
   const top1=tbl[0]?tbl[0].name:'';
   const top2=tbl[1]?tbl[1].name:'';
@@ -4518,14 +4520,14 @@ let c='';
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
       <div>
         <h3 style="margin:0;color:#fde047;">🏆 Ligi Bitir & Şampiyonu İlan Et</h3>
-        <div class="mut" style="font-size:12px;">Mevcut Sezon: <b>${esc(curS)}</b> • Oynanan Maç: <b>${S.matches.filter(m=>m.played).length}/${S.matches.length}</b></div>
+        <div class="mut" style="font-size:12px;">Mevcut Sezon: <b>${esc(curS)}</b> • Oynanan Maç: <b>${(S.matches||[]).filter(m=>m.played).length}/${(S.matches||[]).length}</b></div>
       </div>
-      ${top1?`<span class="tag" style="background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.45);font-weight:900;">👑 Güncel Lider: ${esc(top1)} (${tbl[0].pts} P)</span>`:''}
+      ${top1?`<span class="tag" style="background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.45);font-weight:900;">👑 Güncel Lider: ${esc(top1)} (${gPts(tbl[0])} P)</span>`:''}
     </div>
     ${tbl.length?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;background:rgba(2,6,23,.65);padding:10px;border-radius:10px;border:1px solid rgba(148,163,184,.2);">
-      <div><span style="color:#facc15;font-weight:900;">🥇 1. Sıra:</span> <b>${esc(top1||'-')}</b> <span class="mut">(${tbl[0]?.pts??0}P / ${tbl[0]?.gd>=0?'+':''}${tbl[0]?.gd??0})</span></div>
-      <div><span style="color:#cbd5e1;font-weight:800;">🥈 2. Sıra:</span> <b>${esc(top2||'-')}</b> <span class="mut">(${tbl[1]?.pts??0}P)</span></div>
-      <div><span style="color:#d97706;font-weight:800;">🥉 3. Sıra:</span> <b>${esc(top3||'-')}</b> <span class="mut">(${tbl[2]?.pts??0}P)</span></div>
+      <div><span style="color:#facc15;font-weight:900;">🥇 1. Sıra:</span> <b>${esc(top1||'-')}</b> <span class="mut">(${gPts(tbl[0])}P / ${gGd(tbl[0])>=0?'+':''}${gGd(tbl[0])})</span></div>
+      <div><span style="color:#cbd5e1;font-weight:800;">🥈 2. Sıra:</span> <b>${esc(top2||'-')}</b> <span class="mut">(${gPts(tbl[1])}P)</span></div>
+      <div><span style="color:#d97706;font-weight:800;">🥉 3. Sıra:</span> <b>${esc(top3||'-')}</b> <span class="mut">(${gPts(tbl[2])}P)</span></div>
     </div>`:''}
     <form style="display:grid;gap:10px;" onsubmit="return krdFinishSeasonNow(event)">
       <div class="row">
@@ -5607,7 +5609,7 @@ events.onmessage = async () => {
       const btn = ev.target && ev.target.closest('button, a, [role="tab"]');
       if (!btn || btn.closest('#admPanel') || btn.closest('#adminPanel')) return;
       const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
-      if (/Şampiyonlar\s*Ligi$/i.test(txt) && txt.length <= 28) {
+      if (/Şampiyonlar\s*Ligi$/i.test(txt) && txt.length <= 28 && !btn.getAttribute('onclick')) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
         renderCleanChampionsLeague();
