@@ -1018,7 +1018,7 @@ Kurallar:
   if (req.url && req.url.split('?')[0] === '/api/ai-logs') {
     const _m = String(req.method || 'GET').toUpperCase();
     if (_m === 'GET') {
-      if (!isAdmin(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+      if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
       let merged = [];
       try {
         const r1 = await pool.query('SELECT id, team, mode, question, reply, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 100');
@@ -1051,13 +1051,13 @@ Kurallar:
         const b = JSON.parse(raw || '{}');
         if (_m === 'POST') {
           const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
-          if (q && isAdmin(req)) {
+          if (q && (await getAdminSessionInfo(req))) {
             const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
             await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6)', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
           }
           res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
         }
-        if (!isAdmin(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+        if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
         const id = String(b.id || '');
         if (_m === 'PUT' || (_m === 'POST' && b.action === 'edit')) {
           if (id.startsWith('db_')) {
