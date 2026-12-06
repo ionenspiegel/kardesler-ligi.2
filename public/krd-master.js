@@ -1,4 +1,4 @@
-
+﻿
 (function () {
   if (window._krdMasterLoaded) return;
   window._krdMasterLoaded = true;
@@ -2488,3 +2488,5 @@
     }
   });
 })();
+
+;/*krdHideThemeBtnMaster*/ setInterval(function(){ var b=document.getElementById('krdThemeBtn'); if(b) b.remove(); }, 500);

@@ -76,7 +76,7 @@
 <meta name="twitter:title" content="__OG_TITLE__">
 <meta name="twitter:description" content="__OG_DESC__">
 <style>
-:root{--bg:#070b16;--card:#111a2e;--card2:#16223c;--line:#24345a;--tx:#eaf0ff;--mut:#8fa0c8;--g:#22e08a;--y:#ffd23f;--r:#ff4d6d;--b:#4da3ff}
+:root{--bg:#050811;--card:#0c1324;--card2:#131d36;--line:#1e2d52;--tx:#f8fafc;--mut:#cbd5e1;--g:#22e08a;--y:#ffd23f;--r:#ff4d6d;--b:#4da3ff}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,Segoe UI,Roboto,sans-serif;color:var(--tx);background:radial-gradient(1200px 600px at 80% -10%,#1b3a8a55,transparent),radial-gradient(900px 500px at -10% 10%,#0e8f5a44,transparent),var(--bg);min-height:100vh}
 a{color:inherit}.wrap{max-width:1000px;margin:auto;padding:16px}
 .hero{padding:28px 20px;border-radius:22px;background:linear-gradient(120deg,#0f7a4f,#1a47c9 60%,#6a2bd9);position:relative;overflow:hidden;animation:in .6s both}
@@ -11390,6 +11390,69 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', applyCleanDom);
 })();
 </script>
+<style id="krdRealClassesTheme2026">
+  /* 1. Basin / Stadyum / Gece butonunu kaldir */
+  #krdThemeBtn, [id*="themeBtn"], [id*="ThemeBtn"] { display: none !important; }
+
+  /* 2. Gercek site arka plani */
+  body {
+    background: radial-gradient(115% 65% at 50% 0%, #101d3e 0%, #050811 58%, #03050b 100%) !important;
+    color: #f8fafc !important;
+  }
+
+  /* 3. Gercek kutu siniflari (.card, .st, .m, .rem-card, .disc-card, .mbox) */
+  .card, .st, .m, .rem-card, .disc-card, .mbox {
+    background: linear-gradient(165deg, #101930 0%, #0a1020 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.24) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52) !important;
+    color: #f8fafc !important;
+  }
+  .m:hover, .card:hover, .st:hover, .rem-card:hover {
+    border-color: rgba(245, 158, 11, 0.55) !important;
+  }
+
+  /* 4. Gercek Tablo (.tw, table, th, td, tr) */
+  .tw {
+    background: #090f1e !important;
+    border: 1px solid rgba(56, 189, 248, 0.22) !important;
+    border-radius: 14px !important;
+  }
+  table th {
+    background: #050811 !important;
+    color: #94a3b8 !important;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.22) !important;
+  }
+  table td {
+    color: #f8fafc !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.015) !important;
+  }
+  tbody tr:hover {
+    background: rgba(56, 189, 248, 0.1) !important;
+  }
+  tbody tr:first-child {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), transparent 85%) !important;
+  }
+
+  /* 5. Gercek Butonlar */
+  button {
+    background: linear-gradient(180deg, #1b2847 0%, #0f172a 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.32) !important;
+    color: #f8fafc !important;
+  }
+  button:hover {
+    background: linear-gradient(180deg, #24365e 0%, #16223c 100%) !important;
+    border-color: #f59e0b !important;
+    color: #fef08a !important;
+  }
+  button.pri, button.on {
+    background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%) !important;
+    border-color: #7dd3fc !important;
+    color: #ffffff !important;
+  }
+</style>
 </body></html>
 
 
