@@ -7423,9 +7423,9 @@ events.onmessage = async () => {
       modal = document.createElement('div');
       modal.id = 'krdTeamModal';
       modal.className = 'modal';
-      modal.innerHTML = '<div class="krd-tm-card" id="krdTeamModalBody"></div>';
+      modal.innerHTML = '<section class="krd-tm-card" id="krdTeamModalBody" role="dialog" aria-modal="true" aria-labelledby="krdTeamProfileTitle"></section>';
       modal.addEventListener('click', e => {
-        if (e.target === modal) { modal.classList.remove('open'); document.body.classList.remove('krd-modal-open'); }
+        if (e.target === modal) window.closeKrdTeamProfile();
       });
       document.body.appendChild(modal);
     }
@@ -7492,9 +7492,9 @@ events.onmessage = async () => {
       <div class="krd-team-profile-head">
         <div>
           <div class="krd-team-season-label">${esc(currentSeason)} · SIRA #${rank} ${st.isLive ? '· 🔴 CANLI MAÇTA' : ''}</div>
-          <div class="krd-team-profile-name">${esc(st.name)}</div>
+          <div class="krd-team-profile-name" id="krdTeamProfileTitle">${esc(st.name)}</div>
         </div>
-        <button type="button" aria-label="Takım detayını kapat" onclick="document.getElementById('krdTeamModal').classList.remove('open');document.body.classList.remove('krd-modal-open');">✕</button>
+        <button class="krd-team-profile-close" type="button" aria-label="Takım detayını kapat" title="Kapat (Esc)" onclick="window.closeKrdTeamProfile()"><span aria-hidden="true">×</span><small>KAPAT</small></button>
       </div>
       <div class="krd-team-summary">
         <div><small>Puan</small><b>${st.all.p}</b></div><div><small>Sıra</small><b>#${rank}</b></div><div><small>Oynanan</small><b>${st.all.o}</b></div><div><small>AV</small><b>${st.all.ag - st.all.yg > 0 ? '+' : ''}${st.all.ag - st.all.yg}</b></div>
@@ -7513,6 +7513,15 @@ events.onmessage = async () => {
     `;
     modal.classList.add('open');
     document.body.classList.add('krd-modal-open');
+    modal.querySelector('.krd-team-profile-close')?.focus({ preventScroll: true });
+  };
+
+  window.closeKrdTeamProfile = function() {
+    const modal = document.getElementById('krdTeamModal');
+    if (modal) modal.classList.remove('open');
+    if (!document.querySelector('.modal.open, .mbox.open, .krd-notif-overlay.open')) {
+      document.body.classList.remove('krd-modal-open');
+    }
   };
 
   function copyPublishText(type) {
@@ -11596,7 +11605,7 @@ setInterval(function() {
     color: #ffffff !important;
   }
 </style>
-<link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-season-features">
+<link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-team-modal-fix">
 </body></html>
 
 
