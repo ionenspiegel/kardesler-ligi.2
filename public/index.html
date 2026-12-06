@@ -11622,6 +11622,86 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', fixChatBoxPosition);
 })();
 </script>
+<style id="krdUnifiedContrastFix2026">
+  /* 1. Tum ozel ust kutulari (Kuralar, KRD Ligi, Canli Akis, MP3, Hero) tek modern palete cek */
+  body > div, #app > div, .wrap > div, header, section, [class*="banner"], [class*="hero"], [class*="player"], [class*="draw"] {
+    color: #f8fafc !important;
+  }
+
+  /* Koyu zemin ustunde siyah kalan yazilari (Kuralar & Canli Cekilis vb.) parlak ve okunur yap */
+  a, button, span, b, strong, p, div {
+    --tw-text-opacity: 1;
+  }
+  [onclick*="draw"], [id*="draw"], [class*="draw"] {
+    background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.45) !important;
+    color: #f8fafc !important;
+  }
+  [onclick*="draw"] *, [id*="draw"] *, [class*="draw"] * {
+    color: #f8fafc !important;
+  }
+
+  /* KRD LIGI ust baslik kutusu ve KRD PES LIGI hero kutusu */
+  .hero, [class*="hero"] {
+    background: linear-gradient(135deg, #0f172a 0%, #172554 55%, #090d1a 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  }
+
+  /* Ustteki 'Sohbet', 'Bildirim Acik', 'Basin' butonlarini modern hizali yap */
+  button:has(> svg), button {
+    color: #f1f5f9 !important;
+  }
+
+  /* Tum alt metinleri (.mut) koyu zeminde net okunacak gumus-mavi tona cek */
+  .mut, small, [class*="muted"], [class*="sub"] {
+    color: #cbd5e1 !important;
+    opacity: 0.92 !important;
+  }
+
+  /* Vurgulu altin ve turkuaz etiketler */
+  .tag {
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+    color: #7dd3fc !important;
+  }
+</style>
+<script id="krdUnifiedContrastFix2026Js">
+(function(){
+  function fixDarkTextOnDarkBg(){
+    // Ustteki Kuralar & Canli Cekilis ve benzeri koyu kutulardaki siyah yazilari otomatik beyaz/altin yap
+    document.querySelectorAll('div, section, button, span, b').forEach(function(el){
+      if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
+      var txt = (el.textContent || '').trim();
+      if (/Kuralar\s*&\s*Canlı\s*Çekiliş/i.test(txt) && txt.length < 80) {
+        var box = el.closest('div[style], section, a, button') || el.parentElement;
+        if (box) {
+          box.style.setProperty('background', 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)', 'important');
+          box.style.setProperty('border', '1px solid rgba(251, 191, 36, 0.5)', 'important');
+          box.style.setProperty('color', '#fef08a', 'important');
+        }
+        el.style.setProperty('color', '#fef08a', 'important');
+      }
+      if (/^KRD\s*LİGİ$/i.test(txt)) {
+        var hdr = el.closest('div[style], header, section');
+        if (hdr) {
+          hdr.style.setProperty('background', 'linear-gradient(135deg, #0b132b 0%, #1e293b 50%, #090d1a 100%)', 'important');
+          hdr.style.setProperty('border', '1px solid rgba(56, 189, 248, 0.38)', 'important');
+        }
+      }
+      if (/^KRD\s*PES\s*LİGİ$/i.test(txt)) {
+        var hero = el.closest('div[style], section');
+        if (hero) {
+          hero.style.setProperty('background', 'linear-gradient(135deg, #0f172a 0%, #172554 55%, #060913 100%)', 'important');
+          hero.style.setProperty('border', '1px solid rgba(250, 204, 21, 0.35)', 'important');
+        }
+      }
+    });
+  }
+  setInterval(fixDarkTextOnDarkBg, 700);
+  document.addEventListener('DOMContentLoaded', fixDarkTextOnDarkBg);
+})();
+</script>
 </body></html>
 
 
