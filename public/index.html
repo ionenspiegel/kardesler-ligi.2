@@ -11149,54 +11149,136 @@ setInterval(function() {
 </script>
 <script src="/js/krd-ai-studio.js?v=202612160"></script>
 <style id="krdCleanUnifiedLayout2026">
+  /* === KRD YENI ARAYUZ: SIBER-STADYUM & GLASSMORPHISM TEMASI === */
+  :root {
+    --krd-bg-deep: #030712;
+    --krd-card-glass: rgba(10, 17, 34, 0.82);
+    --krd-border-glow: rgba(56, 189, 248, 0.24);
+    --krd-gold: #facc15;
+    --krd-cyan: #38bdf8;
+    --krd-emerald: #10b981;
+  }
+
+  body {
+    background-color: var(--krd-bg-deep) !important;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.18), transparent 70%),
+      radial-gradient(ellipse 60% 35% at 85% 15%, rgba(250, 204, 21, 0.10), transparent 65%),
+      linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px !important;
+    background-attachment: fixed !important;
+  }
+
+  /* Tum kartlara cam derinligi ve ince isik cercevesi */
+  .card, .st, .champ, #krdClCleanBox {
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.88), rgba(7, 12, 26, 0.92)) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid var(--krd-border-glow) !important;
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    border-radius: 16px !important;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+  }
+
+  .card:hover, .st:hover, .champ:hover {
+    border-color: rgba(250, 204, 21, 0.42) !important;
+    box-shadow: 0 14px 34px -8px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(250, 204, 21, 0.15) !important;
+  }
+
+  /* Bolum basliklarina modern neon vurgu cizgisi */
+  .sh h2, .sh h3 {
+    letter-spacing: 0.3px !important;
+    text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25) !important;
+  }
+
+  /* Puan tablosu satir gecisleri ve ilk 3 podyum pariltisi */
+  table tbody tr {
+    transition: background 0.18s ease, transform 0.18s ease !important;
+  }
+  table tbody tr:hover {
+    background: rgba(56, 189, 248, 0.10) !important;
+  }
+
+  /* Tek satirlik Hizli Gecis Cubugu */
   .krd-dup-tabbar { display: none !important; }
   #krdQuickJumpBar {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 6px !important;
+    gap: 8px !important;
     align-items: center !important;
     justify-content: center !important;
-    background: rgba(15, 23, 42, 0.88) !important;
-    border: 1px solid rgba(56, 189, 248, 0.25) !important;
-    border-radius: 14px !important;
-    padding: 8px 10px !important;
-    margin: 8px 0 12px 0 !important;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.85), rgba(15, 23, 42, 0.92)) !important;
+    border: 1px solid rgba(250, 204, 21, 0.32) !important;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    padding: 9px 12px !important;
+    margin: 10px 0 14px 0 !important;
   }
   #krdQuickJumpBar button {
-    background: rgba(30, 41, 59, 0.9) !important;
-    color: #e2e8f0 !important;
-    border: 1px solid rgba(148, 163, 184, 0.25) !important;
-    border-radius: 10px !important;
-    padding: 7px 12px !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(56, 189, 248, 0.3) !important;
+    border-radius: 11px !important;
+    padding: 8px 14px !important;
     font-size: 12.5px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     cursor: pointer !important;
     white-space: nowrap !important;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
   #krdQuickJumpBar button:hover {
-    background: rgba(2, 132, 199, 0.35) !important;
-    border-color: #38bdf8 !important;
-    color: #fff !important;
+    transform: translateY(-2px) !important;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(180, 83, 9, 0.45)) !important;
+    border-color: #facc15 !important;
+    color: #fef08a !important;
+    box-shadow: 0 6px 18px rgba(250, 204, 21, 0.22) !important;
   }
+
+  /* Kaydirilan bolumde kisa sureli altin vurgu animasyonu */
+  @keyframes krdSectionHighlight {
+    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); border-color: #facc15; }
+    50% { box-shadow: 0 0 28px 4px rgba(56, 189, 248, 0.55); border-color: #38bdf8; }
+    100% { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75); }
+  }
+  .krd-jump-pulse {
+    animation: krdSectionHighlight 1.6s ease-out !important;
+  }
+
   @media (max-width: 640px) {
-    #krdQuickJumpBar button { padding: 6px 9px !important; font-size: 11.5px !important; }
+    #krdQuickJumpBar { gap: 6px !important; padding: 7px 8px !important; }
+    #krdQuickJumpBar button { padding: 6px 10px !important; font-size: 11.5px !important; }
   }
 </style>
 <script id="krdCleanUnifiedLayout2026Js">
 (function(){
-  function jumpToText(rx, fallbackId){
+  function highlightAndScroll(el){
+    if (!el) return;
+    var box = el.closest('.card, section, [id]') || el;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.remove('krd-jump-pulse');
+    void box.offsetWidth;
+    box.classList.add('krd-jump-pulse');
+  }
+
+  function findBestElementByText(rx, fallbackId){
     if (fallbackId) {
-      var elById = document.getElementById(fallbackId);
-      if (elById) {
-        elById.style.display = 'block';
-        elById.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
+      var byId = document.getElementById(fallbackId);
+      if (byId) {
+        byId.style.display = 'block';
+        return byId;
       }
     }
-    var target = Array.from(document.querySelectorAll('h1,h2,h3,.sh')).find(function(el){
-      return rx.test((el.textContent || '').trim());
+    var candidates = Array.from(document.querySelectorAll('h1,h2,h3,h4,.sh,div,span,b,strong')).filter(function(el){
+      if (el.closest('#krdQuickJumpBar') || el.closest('#admPanel') || el.closest('#adminPanel')) return false;
+      var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      return t.length > 0 && t.length < 90 && rx.test(t);
     });
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // En icteki (en kucuk) baslik ogesini sec
+    var leaf = candidates.find(function(el){
+      return !candidates.some(function(other){ return other !== el && el.contains(other); });
+    });
+    return leaf || candidates[0] || null;
   }
 
   function unifyNavigation(){
@@ -11208,7 +11290,6 @@ setInterval(function() {
         raw.push(el);
       }
     });
-    // Sadece en icteki gercek buton cubugunu al (dis kapsayicilari ele)
     var innerBars = raw.filter(function(el){
       return !raw.some(function(other){ return other !== el && el.contains(other); });
     });
@@ -11216,9 +11297,7 @@ setInterval(function() {
     var existing = document.getElementById('krdQuickJumpBar');
     if (innerBars.length > 0) {
       var targetBar = existing || innerBars[0];
-      innerBars.forEach(function(b){
-        if (b !== targetBar) b.remove();
-      });
+      innerBars.forEach(function(b){ if (b !== targetBar) b.remove(); });
       if (targetBar.id !== 'krdQuickJumpBar') {
         targetBar.id = 'krdQuickJumpBar';
         targetBar.innerHTML =
@@ -11231,12 +11310,12 @@ setInterval(function() {
         targetBar.querySelectorAll('button').forEach(function(btn){
           btn.onclick = function(){
             var k = btn.getAttribute('data-j');
-            if (k === 'table') jumpToText(/^Puan\s*Durumu/i);
-            else if (k === 'matches') jumpToText(/Maçlar|Tahmin\s*Kralı/i);
-            else if (k === 'cl') jumpToText(/Devler\s*Ligi|Şampiyonlar\s*Ligi/i, 'krdClCleanBox');
-            else if (k === 'museum') jumpToText(/Şampiyonlar\s*Müzesi/i, 'krdChampionsMuseumSec');
-            else if (k === 'chat') jumpToText(/Lig\s*Sohbeti/i);
-            else if (k === 'rules') jumpToText(/RESMİ\s*KURALLARI/i);
+            if (k === 'table') highlightAndScroll(findBestElementByText(/^Puan\s*Durumu$/i));
+            else if (k === 'matches') highlightAndScroll(findBestElementByText(/Tahmin\s*Kralı|Maçlar\s*&\s*Fikstür/i));
+            else if (k === 'cl') highlightAndScroll(findBestElementByText(/Devler\s*Ligi|Şampiyonlar\s*Ligi/i, 'krdClCleanBox'));
+            else if (k === 'museum') highlightAndScroll(findBestElementByText(/Şampiyonlar\s*Müzesi/i, 'krdChampionsMuseumSec'));
+            else if (k === 'chat') highlightAndScroll(findBestElementByText(/Lig\s*Sohbeti/i));
+            else if (k === 'rules') highlightAndScroll(findBestElementByText(/KRD\s*LİGİ\s*RESMİ\s*KURALLARI|RESMİ\s*KURALLARI/i));
           };
         });
       }
