@@ -4069,7 +4069,7 @@ function home(){const s=S.settings,pl=S.matches.filter(m=>m.played).sort((a,b)=>
  ${h2hSection()}${predictionLeaderboard()}${playoffSection()}
  
  ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="tabs"><button class="${htab==='ozet'?'on':''}" onclick="htab='ozet';render()">Özet</button>${weeks.map(w=>`<button class="${htab===w?'on':''}" onclick="htab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:mSec}
- ${ars.length?`<div class="sh"><h2>🏆 Şampiyonlar Müzesi</h2></div><div class="grid">${ars.map(a=>`<div class="champ" onclick="archView=${a.id};render()"><div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b></div><span class="tag">Tabloyu Gör →</span></div>`).join('')}</div>`:''}
+ <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>${ars.length?`<div class="grid">${ars.map(a=>`<div class="champ" onclick="archView=${a.id};render()"><div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b></div><span class="tag">Tabloyu Gör →</span></div>`).join('')}</div>`:`<div class="card mut" style="border:1px dashed rgba(250,204,21,.35);text-align:center;padding:16px;">👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!</div>`}
  <p class="mut" style="text-align:center;margin-top:30px"></p>${teamModal()}${storyModal()}${archiveModal()}`}
 
 function login(){if(ME.needsSetup)return `<div class="login"><form class="card" onsubmit="return setup(event)"><h2 style="margin:0">🔐 İlk Kurulum</h2><p class="mut">Sunucu konsolunda yazan kurulum kodunu gir ve Yusuf için şifre belirle.</p><label>Kurulum kodu<input name="c" required autocomplete="off"></label><label>Yusuf'un şifresi (en az 8)<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><button class="pri">Yönetici hesabını oluştur</button><a class="mut" href="#/">← Lige dön</a></form></div>`;
@@ -11123,6 +11123,18 @@ setInterval(function() {
       clTab.type = 'button';
       clTab.className = fiksturTab.className.replace(/\b(active|on)\b/g, '');
       clTab.textContent = '🌟 Şampiyonlar Ligi';
+      if (!document.getElementById('krdNavChampsBtn')) {
+        var chBtn = document.createElement('button');
+        chBtn.id = 'krdNavChampsBtn';
+        chBtn.type = 'button';
+        chBtn.className = clTab.className;
+        chBtn.textContent = '🏆 Şampiyonlar';
+        chBtn.onclick = function() {
+          var sec = document.getElementById('krdChampionsMuseumSec');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        clTab.parentNode.insertBefore(chBtn, clTab.nextSibling);
+      }
       clTab.addEventListener('click', function(e){
         e.stopImmediatePropagation();
         openPublicCL();
