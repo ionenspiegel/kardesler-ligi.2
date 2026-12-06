@@ -962,13 +962,13 @@
     if (!qEl || !aEl) return;
     const r = await fetch('/api/ai-logs', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, question: qEl.value, answer: aEl.value }) });
     const d = await r.json();
-    if (r.ok && d.ok) { window.__krdCachedAiLogs = d.logs || []; renderAdminLogsDrawer(); }
+    if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
   window.krdDeletePublicAiLog = async function (id) {
     if (id === 'ALL' && !confirm('Ana menü AI yazışma kayıtlarının tamamı silinsin mi?')) return;
     const r = await fetch('/api/ai-logs', { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
     const d = await r.json();
-    if (r.ok && d.ok) { window.__krdCachedAiLogs = d.logs || []; renderAdminLogsDrawer(); }
+    if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
 
   // --- D. YONETICI ONAYLI ISLEM YETKISI ---

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const krdSecurity = require('./lib/security');
 const krdDrawStore = require('./lib/draw-store');
 // === KRD_MEGA_PACK_START ===
@@ -1018,90 +1018,81 @@ Kurallar:
   if (req.url && req.url.split('?')[0] === '/api/ai-logs') {
     const _m = String(req.method || 'GET').toUpperCase();
     if (_m === 'GET') {
-      if (!isAdmin(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
-        return res.end(JSON.stringify({ ok: false, error: 'Yönetici girişi gerekli' }));
-      }
-      let logs = [];
+      if (!isAdmin(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+      let merged = [];
       try {
-        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-        if (r.rows && r.rows[0] && r.rows[0].v) logs = JSON.parse(r.rows[0].v);
-      } catch (e) { console.error('AI Logs GET hata:', e.message); }
+        const r1 = await pool.query('SELECT id, team, mode, question, reply, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 100');
+        (r1.rows || []).forEach(row => {
+          merged.push({
+            id: 'db_' + row.id,
+            source: 'db',
+            dbId: row.id,
+            ts: row.created_at || new Date().toISOString(),
+            ip: (row.team ? ('[' + row.team + '] ') : '') + (row.ip || 'Misafir'),
+            tier: row.mode || 'lite',
+            question: row.question || '',
+            answer: row.reply || ''
+          });
+        });
+      } catch (_) {}
+      try {
+        const r2 = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
+        if (r2.rows && r2.rows[0] && r2.rows[0].v) {
+          const extra = JSON.parse(r2.rows[0].v);
+          if (Array.isArray(extra)) extra.forEach(x => merged.push(Object.assign({ source: 'manual' }, x)));
+        }
+      } catch (_) {}
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, logs: Array.isArray(logs) ? logs : [] }));
+      return res.end(JSON.stringify({ ok: true, logs: merged }));
     }
-    if (_m === 'POST' || _m === 'PUT' || _m === 'DELETE') {
-      let raw = '';
-      req.on('data', c => { raw += c; if (raw.length > 65536) raw = raw.slice(0, 65536); });
-      req.on('end', async () => {
-        try {
-          const b = JSON.parse(raw || '{}');
-          let logs = [];
-          try {
-            const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-            if (r.rows && r.rows[0] && r.rows[0].v) logs = JSON.parse(r.rows[0].v);
-          } catch (_) { logs = []; }
-          if (!Array.isArray(logs)) logs = [];
-
-          if (_m === 'POST') {
-            const q = String(b.question || '').trim().slice(0, 800);
-            const a = String(b.answer || '').trim().slice(0, 2500);
-            if (q) {
-              const ipRaw = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-              const ipMask = ipRaw ? ipRaw.replace(/(.d+)$/, '.***') : 'Misafir';
-              logs.unshift({
-                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-                ts: new Date().toISOString(),
-                ip: ipMask,
-                tier: String(b.tier || 'lite'),
-                question: q,
-                answer: a
-              });
-              logs = logs.slice(0, 80);
-              await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-              await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
-            }
-            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-            return res.end(JSON.stringify({ ok: true }));
+    let raw = ''; req.on('data', c => { raw += c; if (raw.length > 65536) raw = raw.slice(0, 65536); });
+    req.on('end', async () => {
+      try {
+        const b = JSON.parse(raw || '{}');
+        if (_m === 'POST') {
+          const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
+          if (q && isAdmin(req)) {
+            const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
+            await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6)', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
           }
-
-          if (!isAdmin(req)) {
-            res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
-            return res.end(JSON.stringify({ ok: false, error: 'Yönetici girişi gerekli' }));
-          }
-
-          if (_m === 'PUT') {
-            const id = String(b.id || '');
+          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+        }
+        if (!isAdmin(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+        const id = String(b.id || '');
+        if (_m === 'PUT') {
+          if (id.startsWith('db_')) {
+            const numId = parseInt(id.slice(3), 10);
+            if (numId) await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim(), String(b.answer || '').trim(), numId]);
+          } else {
+            let logs = [];
+            try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
             const idx = logs.findIndex(x => String(x.id) === id);
-            if (idx !== -1) {
-              if (typeof b.question === 'string') logs[idx].question = b.question.trim().slice(0, 800);
-              if (typeof b.answer === 'string') logs[idx].answer = b.answer.trim().slice(0, 2500);
-              logs[idx].edited = true;
-              await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-              await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
-            }
-            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-            return res.end(JSON.stringify({ ok: true, logs }));
-          }
-
-          if (_m === 'DELETE') {
-            const id = String(b.id || '');
-            if (id === 'ALL') logs = [];
-            else logs = logs.filter(x => String(x.id) !== id);
+            if (idx !== -1) { logs[idx].question = String(b.question || '').trim(); logs[idx].answer = String(b.answer || '').trim(); logs[idx].edited = true; }
             await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
             await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
-            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-            return res.end(JSON.stringify({ ok: true, logs }));
           }
-        } catch (e) {
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          return res.end(JSON.stringify({ ok: false, error: e.message }));
+          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
         }
-      });
-      return;
-    }
+        if (_m === 'DELETE') {
+          if (id === 'ALL') {
+            await pool.query('DELETE FROM krd_ai_logs').catch(() => {});
+            await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']).catch(() => {});
+          } else if (id.startsWith('db_')) {
+            const numId = parseInt(id.slice(3), 10);
+            if (numId) await pool.query('DELETE FROM krd_ai_logs WHERE id=$1', [numId]);
+          } else {
+            let logs = [];
+            try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
+            logs = logs.filter(x => String(x.id) !== id);
+            await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
+            await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+        }
+      } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: e.message })); }
+    });
+    return;
   }
-
   // === KRD_HARD_AUTH_GUARD ===
   if ((M !== 'GET' && P === '/api/krd-extras') || P.startsWith('/api/admin/')) {
     const sess = await getAdminSessionInfo(req);
