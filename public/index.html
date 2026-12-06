@@ -11334,154 +11334,190 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', unifyNavigation);
 })();
 </script>
-<style id="krdVisualFxPack2026">
-  /* === KRD YENI NESIL CHAMPIONS ARENA GORSEL & EFEKT PAKETI === */
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style id="krdProBroadcastUi2026">
+  /* === KRD FC PRO BROADCAST UI DESIGN SYSTEM === */
   :root {
-    --bg: #050816 !important;
-    --card: rgba(13, 20, 42, 0.78) !important;
-    --b: rgba(99, 102, 241, 0.35) !important;
-    --y: #fbbf24 !important;
-    --g: #34d399 !important;
+    --krd-surface-0: #050811;
+    --krd-surface-1: #0b1120;
+    --krd-surface-2: #11192e;
+    --krd-border: rgba(255, 255, 255, 0.08);
+    --krd-border-hi: rgba(56, 189, 248, 0.35);
+    --krd-gold: #f59e0b;
+    --krd-cyan: #38bdf8;
+    --krd-text: #f1f5f9;
+    --krd-muted: #94a3b8;
   }
 
   html, body {
-    background: radial-gradient(circle at 15% 10%, #1e1b4b 0%, #090d24 45%, #03050f 100%) !important;
-    color: #f8fafc !important;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    background: radial-gradient(120% 60% at 50% 0%, #0f1b38 0%, #060913 55%, #04060d 100%) !important;
+    color: var(--krd-text) !important;
+    letter-spacing: -0.01em !important;
+    -webkit-font-smoothing: antialiased !important;
   }
 
-  #app, .wrap, main, .container {
-    background: transparent !important;
-    position: relative;
-    z-index: 2;
-  }
+  #krdStadiumBgCanvas { display: none !important; }
 
-  /* Arka planda canli stadyum isik parcaciklari canvas'i */
-  #krdStadiumBgCanvas {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    pointer-events: none !important;
-    z-index: 0 !important;
-    opacity: 0.75 !important;
-  }
-
-  /* Tum kartlara ve kutulara yeni Mor-Turkuaz-Altin Cam Gorunumu */
+  /* 1. Kartlar: Keskin, Mat Karbon-Cam Yuzeyler */
   body .card,
   body .st,
   body .champ,
   body .mcard,
   body #krdQuickJumpBar,
   body #krdClCleanBox {
-    background: linear-gradient(135deg, rgba(23, 28, 58, 0.84) 0%, rgba(11, 16, 36, 0.90) 100%) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    border: 1px solid rgba(129, 140, 248, 0.38) !important;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-    border-radius: 18px !important;
-    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+    background: linear-gradient(180deg, rgba(17, 25, 46, 0.88) 0%, rgba(11, 17, 32, 0.94) 100%) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid var(--krd-border) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    border-radius: 14px !important;
+    animation: none !important;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease !important;
+  }
+  body .card::after, body .champ::after, body #krdQuickJumpBar::after {
+    display: none !important;
+  }
+  body .card:hover, body .st:hover, body .champ:hover, body .mcard:hover {
+    border-color: rgba(56, 189, 248, 0.28) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.12) !important;
   }
 
-  body .card:hover,
-  body .st:hover,
-  body .champ:hover,
-  body .mcard:hover {
-    transform: translateY(-3px) !important;
-    border-color: #fbbf24 !important;
-    box-shadow: 0 16px 40px rgba(99, 102, 241, 0.35), 0 0 22px rgba(251, 191, 36, 0.22) !important;
+  /* 2. Basliklar: Temiz, Net ve Yayin Kalitesinde Tipografi */
+  body h1, body h2, body h3, body .sh h2 {
+    background: none !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    color: #f8fafc !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    text-shadow: none !important;
+  }
+  body .sh {
+    border-left: 3px solid var(--krd-cyan) !important;
+    padding-left: 10px !important;
+    margin: 18px 0 10px 0 !important;
   }
 
-  /* Ust baslik ve hero alanina altin-mor gradiyent parlama */
-  @keyframes krdHeroBorderGlow {
-    0%, 100% { border-color: rgba(129, 140, 248, 0.45); box-shadow: 0 0 24px rgba(99, 102, 241, 0.22); }
-    50% { border-color: rgba(251, 191, 36, 0.65); box-shadow: 0 0 32px rgba(251, 191, 36, 0.28); }
+  /* 3. Son Model Puan Tablosu */
+  body .tw, body table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    font-size: 13px !important;
   }
-  body .hero, body header, body .top {
-    animation: krdHeroBorderGlow 4.5s ease-in-out infinite !important;
+  body table thead th {
+    background: rgba(5, 8, 17, 0.75) !important;
+    color: var(--krd-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    padding: 11px 8px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   }
-
-  /* Puan tablosu ilk 3 sira podyum renkleri */
+  body table tbody td {
+    padding: 11px 8px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  body table tbody td:nth-child(n+3) {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 12.5px !important;
+  }
+  body table tbody tr {
+    animation: none !important;
+    transition: background 0.15s ease !important;
+  }
+  body table tbody tr:hover {
+    background: rgba(56, 189, 248, 0.07) !important;
+  }
+  /* Ilk 4 sira sol kenar yayin cizgisi */
   body table tbody tr:nth-child(1) {
-    background: linear-gradient(90deg, rgba(251, 191, 36, 0.28), rgba(129, 140, 248, 0.14), transparent) !important;
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14) 0%, transparent 70%) !important;
+    box-shadow: inset 3px 0 0 #f59e0b !important;
   }
-  body table tbody tr:nth-child(2) {
-    background: linear-gradient(90deg, rgba(148, 163, 184, 0.18), transparent) !important;
-  }
-  body table tbody tr:nth-child(3) {
-    background: linear-gradient(90deg, rgba(217, 119, 6, 0.18), transparent) !important;
+  body table tbody tr:nth-child(2),
+  body table tbody tr:nth-child(3),
+  body table tbody tr:nth-child(4) {
+    box-shadow: inset 3px 0 0 #38bdf8 !important;
   }
 
-  /* Butonlara canli neon gradyan ve tiklama efekti */
-  body button.pri,
+  /* 4. Skor Kutulari ve Dijital Rakamlar */
+  body .sc, body .score, body [class*="score"] {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  /* 5. Modern Butonlar & Hizli Gecis Cubugu */
+  body button, body .pri, body .sm, body .xs {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background: rgba(30, 41, 59, 0.72) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+    transition: all 0.16s ease !important;
+  }
+  body button:hover {
+    background: rgba(51, 65, 85, 0.9) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+    color: #ffffff !important;
+  }
+  body button.pri, body button.on {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
+    border-color: rgba(125, 211, 252, 0.5) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+  }
+  body button.dng {
+    background: rgba(220, 38, 38, 0.18) !important;
+    border-color: rgba(248, 113, 113, 0.35) !important;
+    color: #fca5a5 !important;
+  }
+  body #krdQuickJumpBar {
+    padding: 8px !important;
+    gap: 6px !important;
+    background: rgba(11, 17, 32, 0.92) !important;
+  }
+  body #krdQuickJumpBar button {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 7px 13px !important;
+    font-size: 12.5px !important;
+  }
   body #krdQuickJumpBar button:hover {
-    background: linear-gradient(135deg, #4f46e5 0%, #0284c7 50%, #d97706 100%) !important;
-    border-color: #fde047 !important;
-    color: #fff !important;
-    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45) !important;
-  }
-  body button:active {
-    transform: scale(0.94) !important;
+    background: rgba(56, 189, 248, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.5) !important;
+    color: #7dd3fc !important;
+    transform: translateY(-1px) !important;
   }
 
-  /* Bolum basliklarina parlak altin-turkuaz vurgu */
-  body .sh h2, body h2 {
-    background: linear-gradient(90deg, #fde047, #38bdf8, #c084fc);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    font-weight: 900 !important;
+  /* 6. Takim Arma Rozetleri (Keskin, Net, Hizali) */
+  body .b {
+    border-radius: 8px !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  }
+
+  /* 7. Input & Select Alanlari */
+  body input, body select, body textarea {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    background: rgba(5, 8, 17, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 10px !important;
+    color: #f8fafc !important;
+  }
+  body input:focus, body select:focus, body textarea:focus {
+    outline: none !important;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
   }
 </style>
-<script id="krdVisualFxPack2026Js">
-(function(){
-  function startStadiumCanvas(){
-    if (document.getElementById('krdStadiumBgCanvas')) return;
-    var c = document.createElement('canvas');
-    c.id = 'krdStadiumBgCanvas';
-    document.body.insertBefore(c, document.body.firstChild);
-    var ctx = c.getContext('2d');
-    if (!ctx) return;
-
-    function resize(){
-      c.width = window.innerWidth;
-      c.height = window.innerHeight;
-    }
-    resize();
-    window.addEventListener('resize', resize);
-
-    var colors = ['rgba(251,191,36,0.55)', 'rgba(56,189,248,0.55)', 'rgba(168,85,247,0.50)', 'rgba(52,211,153,0.45)'];
-    var dots = Array.from({ length: 42 }, function(_, i){
-      return {
-        x: Math.random() * c.width,
-        y: Math.random() * c.height,
-        r: 1.4 + Math.random() * 2.4,
-        vx: (Math.random() - 0.5) * 0.55,
-        vy: -0.2 - Math.random() * 0.45,
-        col: colors[i % colors.length]
-      };
-    });
-
-    function tick(){
-      ctx.clearRect(0, 0, c.width, c.height);
-      for (var i = 0; i < dots.length; i++) {
-        var d = dots[i];
-        d.x += d.vx;
-        d.y += d.vy;
-        if (d.y < -10) { d.y = c.height + 10; d.x = Math.random() * c.width; }
-        if (d.x < -10) d.x = c.width + 10;
-        if (d.x > c.width + 10) d.x = -10;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        ctx.fillStyle = d.col;
-        ctx.fill();
-      }
-      requestAnimationFrame(tick);
-    }
-    tick();
-  }
-  if (document.body) startStadiumCanvas();
-  else document.addEventListener('DOMContentLoaded', startStadiumCanvas);
-})();
-</script>
 </body></html>
 
 
