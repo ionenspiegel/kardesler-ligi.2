@@ -716,9 +716,10 @@
 })();
 
 
+
 ;(function () {
-  if (window.__krdSuiteV5) return;
-  window.__krdSuiteV5 = true;
+  if (window.__krdAdminOnlySuiteV6) return;
+  window.__krdAdminOnlySuiteV6 = true;
 
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const estTok = txt => Math.max(1, Math.ceil(String(txt || '').trim().length / 3.6));
@@ -734,16 +735,12 @@
     st.total = (Number(st.total) || 0) + u;
     st.reqs = (Number(st.reqs) || 0) + 1;
     try { localStorage.setItem('krd_tok_stats_v1', JSON.stringify(st)); } catch (_) {}
-    updateTokenBadges();
-    return u;
+    updateAdminTokenBadge();
   }
-  function updateTokenBadges() {
+  function updateAdminTokenBadge() {
     const st = getTokStats();
-    const txt = '📊 Token: ' + st.session.toLocaleString('tr-TR') + ' oturum / ' + st.total.toLocaleString('tr-TR') + ' toplam (' + st.reqs + ' istek)';
-    const b1 = document.getElementById('krdPubTokBadge');
-    const b2 = document.getElementById('krdAdmTokBadge');
-    if (b1) b1.textContent = txt;
-    if (b2) b2.textContent = txt;
+    const b = document.getElementById('krdAdmTokBadge');
+    if (b) b.textContent = '📊 Token: ' + st.session.toLocaleString('tr-TR') + ' oturum / ' + st.total.toLocaleString('tr-TR') + ' toplam (' + st.reqs + ' istek)';
   }
 
   // --- A. CANLI KOMISER DUYURU BANDI ---
@@ -763,7 +760,7 @@
         window.krdLoadPublicLiveTicker(true);
         if (btn) { btn.textContent = '✅ Yayında'; setTimeout(() => { btn.disabled = false; btn.textContent = orig || '🚀 Yayınla'; }, 1400); }
       } else { alert('Yayınlanamadı: ' + (d.error || r.status)); if (btn) { btn.disabled = false; btn.textContent = orig || '🚀 Yayınla'; } }
-    } catch (e) { if (btn) { btn.disabled = false; btn.textContent = orig || '🚀 Yayınla'; } }
+    } catch (_) { if (btn) { btn.disabled = false; btn.textContent = orig || '🚀 Yayınla'; } }
   };
 
   window.krdClearLiveTicker = async function (btn) {
@@ -803,99 +800,13 @@
     } catch (_) {}
   };
 
-  // --- B. ANA MENU KALICI GECMIS + EKLE / DUZENLE / SIL ---
-  function getPubHist() {
-    try { return JSON.parse(localStorage.getItem('krd_pub_ai_hist_v2') || '[]'); }
-    catch (_) { return []; }
-  }
-  function setPubHist(arr) {
-    try { localStorage.setItem('krd_pub_ai_hist_v2', JSON.stringify((arr || []).slice(-40))); } catch (_) {}
-    const cnt = document.getElementById('krdPubHistCount');
-    if (cnt) cnt.textContent = String((arr || []).length);
-  }
-
-  window.krdTogglePubHistoryPanel = function () {
-    const p = document.getElementById('krdPubHistoryDrawer');
-    if (!p) return;
-    if (p.style.display === 'block') { p.style.display = 'none'; return; }
-    p.style.display = 'block';
-    renderPubHistoryDrawer();
-  };
-
-  function renderPubHistoryDrawer() {
-    const p = document.getElementById('krdPubHistoryDrawer');
-    if (!p) return;
-    const list = getPubHist();
-    let html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid rgba(56,189,248,.22);">' +
-      '<span style="font-size:11.5px;font-weight:900;color:#7dd3fc;">📜 Kayıtlı Sohbet Geçmişim (' + list.length + ')</span>' +
-      '<div style="display:flex;gap:4px;">' +
-        '<button type="button" class="krd-act-btn gold" style="padding:3px 7px;font-size:10.5px;" onclick="window.krdShowAddPubHistoryForm()">➕ Ekle</button>' +
-        (list.length ? '<button type="button" class="krd-act-btn" style="padding:3px 7px;font-size:10.5px;color:#fca5a5;" onclick="window.krdClearAllPubHistory()">🗑️ Tümünü Sil</button>' : '') +
-        '<button type="button" class="krd-act-btn" style="padding:3px 7px;font-size:10.5px;" onclick="document.getElementById(\'krdPubHistoryDrawer\').style.display=\'none\'">✕</button>' +
-      '</div></div>' +
-      '<div id="krdPubAddFormSlot" style="display:none;margin-bottom:8px;background:#04091a;border:1px solid rgba(250,204,21,.35);border-radius:9px;padding:7px;"></div>';
-
-    if (!list.length) {
-      p.innerHTML = html + '<div style="color:#94a3b8;font-size:11.5px;text-align:center;padding:8px;">Henüz kayıtlı mesaj yok. Soru sorduğunda veya <b>➕ Ekle</b> ile not eklediğinde burada saklanır.</div>';
-      return;
-    }
-    html += '<div style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;">';
-    list.slice().reverse().forEach(item => {
-      const tok = estTok(item.q) + estTok(item.a);
-      html += '<div style="background:#050b1e;border:1px solid rgba(56,189,248,.24);border-radius:9px;padding:7px 9px;font-size:11.5px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;color:#94a3b8;font-size:10px;margin-bottom:3px;">' +
-          '<span>🕒 ' + esc(item.time || '') + ' • ⚡ ' + tok + ' token</span>' +
-          '<div style="display:flex;gap:4px;">' +
-            '<button type="button" style="background:none;border:none;color:#fde047;cursor:pointer;font-size:11px;font-weight:800;" onclick="window.krdEditPubHistoryItem(\'' + esc(item.id) + '\')">✏️</button>' +
-            '<button type="button" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:11px;font-weight:800;" onclick="window.krdDeletePubHistoryItem(\'' + esc(item.id) + '\')">🗑️</button>' +
-          '</div>' +
-        '</div>' +
-        '<div style="color:#fde047;font-weight:700;">❓ ' + esc(item.q) + '</div>' +
-        (item.a ? '<div style="color:#cbd5e1;margin-top:3px;line-height:1.4;">🤖 ' + esc(item.a.slice(0, 220)) + (item.a.length > 220 ? '...' : '') + '</div>' : '') +
-      '</div>';
-    });
-    p.innerHTML = html + '</div>';
-  }
-
-  window.krdShowAddPubHistoryForm = function (editId) {
-    const slot = document.getElementById('krdPubAddFormSlot');
-    if (!slot) return;
-    const list = getPubHist();
-    const existing = editId ? list.find(x => String(x.id) === String(editId)) : null;
-    slot.style.display = 'block';
-    slot.innerHTML = '<div style="display:flex;flex-direction:column;gap:5px;">' +
-      '<input type="text" id="krdPubFormQ" value="' + esc(existing ? existing.q : '') + '" placeholder="Soru veya başlık..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 8px;font-size:11.5px;" />' +
-      '<textarea id="krdPubFormA" rows="2" placeholder="Yanıt veya not (isteğe bağlı)..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 8px;font-size:11.5px;">' + esc(existing ? existing.a : '') + '</textarea>' +
-      '<div style="display:flex;gap:5px;"><button type="button" class="krd-act-btn gold" style="padding:3px 9px;font-size:11px;" onclick="window.krdSavePubHistoryForm(\'' + esc(editId || '') + '\')">💾 Kaydet</button><button type="button" class="krd-act-btn" style="padding:3px 9px;font-size:11px;" onclick="document.getElementById(\'krdPubAddFormSlot\').style.display=\'none\'">İptal</button></div></div>';
-  };
-
-  window.krdSavePubHistoryForm = function (editId) {
-    const q = (document.getElementById('krdPubFormQ') || {}).value || '';
-    const a = (document.getElementById('krdPubFormA') || {}).value || '';
-    if (!q.trim()) return;
-    let list = getPubHist();
-    if (editId) {
-      const idx = list.findIndex(x => String(x.id) === String(editId));
-      if (idx !== -1) { list[idx].q = q.trim(); list[idx].a = a.trim(); }
-    } else {
-      list.push({ id: Date.now().toString(36), time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), q: q.trim(), a: a.trim() });
-      fetch('/api/ai-logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.trim(), answer: a.trim() || '(Manuel Kayıt)', tier: window.__krdAiTier || 'lite' }) }).catch(() => {});
-    }
-    setPubHist(list);
-    renderPubHistoryDrawer();
-  };
-
-  window.krdEditPubHistoryItem = id => window.krdShowAddPubHistoryForm(id);
-  window.krdDeletePubHistoryItem = id => { setPubHist(getPubHist().filter(x => String(x.id) !== String(id))); renderPubHistoryDrawer(); };
-  window.krdClearAllPubHistory = () => { setPubHist([]); const m = document.getElementById('krdAiMsgs'); if (m) m.innerHTML = ''; renderPubHistoryDrawer(); };
-
-  // --- C. YONETICI ANA MENU AI KAYITLARI (GORUNTULE / EKLE / DUZENLE / SIL) ---
+  // --- B. YONETICI EKRANI: ANA MENU AI KAYITLARI (GORUNTULE / EKLE / DUZENLE / SIL) ---
   window.__krdCachedAiLogs = [];
   window.krdLoadPublicAiLogsPanel = async function () {
     const slot = document.getElementById('krdAdminAiLogsDrawer');
     if (!slot) return;
     slot.style.display = 'block';
-    slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ Ana menü KRD AI kayıtları yükleniyor...</div>';
+    slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ Ana menü KRD AI yazışma kayıtları yükleniyor...</div>';
     try {
       const r = await fetch('/api/ai-logs?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
       const d = await r.json();
@@ -911,9 +822,9 @@
     const logs = window.__krdCachedAiLogs || [];
     const totalLogTokens = logs.reduce((acc, x) => acc + estTok(x.question) + estTok(x.answer), 0);
     let html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(56,189,248,.25);">' +
-      '<div><span style="font-weight:900;color:#7dd3fc;font-size:12.5px;">📜 Ana Menü KRD AI Kayıtları (' + logs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
+      '<div><span style="font-weight:900;color:#7dd3fc;font-size:12.5px;">📜 Ana Menü AI Kayıtları (' + logs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-        '<button type="button" class="krd-act-btn gold" onclick="window.krdToggleAdminNewLogForm()">➕ Kayıt Ekle</button>' +
+        '<button type="button" class="krd-act-btn gold" onclick="window.krdToggleAdminNewLogForm()">➕ Ekle</button>' +
         '<button type="button" class="krd-act-btn" onclick="window.krdLoadPublicAiLogsPanel()">🔄 Yenile</button>' +
         (logs.length ? '<button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'ALL\')">🗑️ Tümünü Sil</button>' : '') +
         '<button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdminAiLogsDrawer\').style.display=\'none\'">✕</button>' +
@@ -922,7 +833,7 @@
         '<div style="display:flex;flex-direction:column;gap:6px;">' +
           '<input type="text" id="krdAdmNewLogQ" placeholder="Soru metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px;" />' +
           '<textarea id="krdAdmNewLogA" rows="2" placeholder="AI yanıt metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px;"></textarea>' +
-          '<div style="display:flex;gap:6px;"><button type="button" class="krd-act-btn gold" onclick="window.krdCreateAdminAiLog()">💾 Ekle</button><button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdmNewLogBox\').style.display=\'none\'">İptal</button></div>' +
+          '<div style="display:flex;gap:6px;"><button type="button" class="krd-act-btn gold" onclick="window.krdCreateAdminAiLog()">💾 Kaydet</button><button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdmNewLogBox\').style.display=\'none\'">İptal</button></div>' +
         '</div>' +
       '</div>';
 
@@ -971,7 +882,7 @@
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
 
-  // --- D. YONETICI ONAYLI ISLEM YETKISI ---
+  // --- C. YONETICI ONAYLI ISLEM YETKISI ---
   window.krdExecuteApprovedAction = async function (payloadJson, btnEl) {
     let act; try { act = JSON.parse(decodeURIComponent(payloadJson)); } catch (_) { return; }
     if (!act) return;
@@ -1015,16 +926,20 @@
     strm.appendChild(card); strm.scrollTop = strm.scrollHeight;
   }
 
-  // --- E. UI ENJEKSIYON & GOZLEMCI ---
+  // --- D. SADECE YONETICI EKRANI KONTROL KARTI & ARKA PLAN TOKEN SAYACI ---
   let lastLoggedSig = '';
   function tickSuite() {
+    // Ana menudeki eski serit varsa temizle
+    const oldStrip = document.getElementById('krdPubCompactControlStrip');
+    if (oldStrip) oldStrip.remove();
+
     if (document.body && document.body.innerText.includes('Aktif Oturum: Yönetici')) {
       document.querySelectorAll('form, .card, .panel, div').forEach(el => {
         if (el.children && el.children.length <= 12 && el.innerText && el.innerText.includes('Yönetici Girişi') && el.innerText.includes('Kontrol Merkezine Giriş Yap') && !el.innerText.includes('Aktif Oturum: Yönetici')) el.style.display = 'none';
       });
     }
 
-    // 1. Yonetici Komuta Merkezi - Sik Glassmorphism Kontrol Karti + Token Sayaci
+    // Yonetici Komuta Merkezi - Sik Glassmorphism Kontrol Karti
     const kpiGrid = document.getElementById('krdCmdKpiGrid');
     if (kpiGrid && !document.getElementById('krdAdminGlassControlBox')) {
       const box = document.createElement('div');
@@ -1033,7 +948,9 @@
       box.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
           '<span id="krdAdmTokBadge" style="font-size:11px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);border:1px solid rgba(56,189,248,.3);padding:3px 9px;border-radius:999px;">📊 Token: 0 oturum / 0 toplam</span>' +
-          '<button type="button" id="krdAdminOpenLogsBtn" class="krd-act-btn" style="background:linear-gradient(135deg,#0f172a,#1e293b);border-color:rgba(56,189,248,.5);color:#7dd3fc;">📜 Ana Menü AI Kayıtları</button>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            '<button type="button" id="krdAdminOpenLogsBtn" class="krd-act-btn" style="background:linear-gradient(135deg,#0f172a,#1e293b);border-color:rgba(56,189,248,.5);color:#7dd3fc;">📜 Ana Menü AI Kayıtları (Ekle / Düzenle / Sil)</button>' +
+          '</div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(2,6,23,.65);border:1px solid rgba(250,204,21,.28);border-radius:10px;padding:6px 8px;">' +
           '<span style="font-size:11px;font-weight:900;color:#fde047;white-space:nowrap;">🚨 Duyuru Bandı:</span>' +
@@ -1047,10 +964,9 @@
       document.getElementById('krdAdminTickerClrBtn').onclick = function () { window.krdClearLiveTicker(this); };
       document.getElementById('krdAdminOpenLogsBtn').onclick = function () { window.krdLoadPublicAiLogsPanel(); };
       fetch('/api/ticker?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { const el = document.getElementById('krdAdminTickerInp'); if (el && d && d.text) el.value = d.text; }).catch(() => {});
-      updateTokenBadges();
+      updateAdminTokenBadge();
     }
 
-    // 2. Yonetici mesaj balonlarina Duyuru Bandina As butonu ekle
     const admStream = document.getElementById('krdAdminChatStream');
     if (admStream) {
       admStream.querySelectorAll('.krd-msg-actions').forEach(actRow => {
@@ -1070,66 +986,19 @@
       if (sendBtn) sendBtn.addEventListener('click', () => checkActionCard(admInp.value));
     }
 
-    // 3. Ana Menu KRD AI (#krdAiDrawer / #krdAiMsgs) -> Sik Kontrol Bari + Gecmis + Token Sayaci
+    // Ana menude gorunur buton eklemeden sadece arka planda token sayacini guncelle
     const msgsBox = document.getElementById('krdAiMsgs');
-    const drawer = document.getElementById('krdAiDrawer');
-    if (msgsBox && drawer && !document.getElementById('krdPubCompactControlStrip')) {
-      const strip = document.createElement('div');
-      strip.id = 'krdPubCompactControlStrip';
-      strip.style.cssText = 'background:rgba(7,14,36,.95);border-bottom:1px solid rgba(56,189,248,.22);padding:6px 10px;display:flex;flex-direction:column;gap:5px;font-size:11px;';
-      const hCount = getPubHist().length;
-      strip.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">' +
-          '<span id="krdPubTokBadge" style="color:#7dd3fc;font-weight:800;font-size:10.5px;">📊 Token: 0 oturum / 0 toplam</span>' +
-          '<div style="display:flex;gap:4px;">' +
-            '<button type="button" class="krd-act-btn" style="padding:3px 8px;font-size:10.5px;border-color:rgba(56,189,248,.45);color:#7dd3fc;" onclick="window.krdTogglePubHistoryPanel()">📜 Geçmiş (<span id="krdPubHistCount">' + hCount + '</span>)</button>' +
-            '<button type="button" class="krd-act-btn gold" style="padding:3px 8px;font-size:10.5px;" onclick="window.krdTogglePubHistoryPanel();setTimeout(()=>window.krdShowAddPubHistoryForm(),50)">➕ Ekle</button>' +
-            '<button type="button" class="krd-act-btn" style="padding:3px 8px;font-size:10.5px;color:#fca5a5;" onclick="window.krdClearAllPubHistory()">🧹 Sil</button>' +
-          '</div>' +
-        '</div>' +
-        '<div id="krdPubHistoryDrawer" style="display:none;background:rgba(4,9,26,.98);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:8px;margin-top:2px;"></div>';
-      msgsBox.parentNode.insertBefore(strip, msgsBox);
-      updateTokenBadges();
-
-      // Sayfa yenilendiginde kayitli gecmisi sohbet kutusuna geri yukle
-      const saved = getPubHist();
-      if (saved.length && msgsBox.children.length <= 1) {
-        saved.slice(-10).forEach(item => {
-          const uDiv = document.createElement('div');
-          uDiv.className = 'krd-ai-msg user';
-          uDiv.style.cssText = 'align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:8px 12px;border-radius:15px 15px 4px 15px;margin:4px 0;max-width:85%;font-size:12.5px;';
-          uDiv.textContent = item.q;
-          msgsBox.appendChild(uDiv);
-          if (item.a) {
-            const aDiv = document.createElement('div');
-            aDiv.className = 'krd-ai-msg ai';
-            aDiv.style.cssText = 'align-self:flex-start;background:linear-gradient(145deg,#0b132b,#0f1b3d);border:1px solid rgba(56,189,248,.32);color:#f1f5f9;padding:9px 12px;border-radius:15px 15px 15px 4px;margin:4px 0;width:100%;font-size:12.5px;white-space:pre-wrap;';
-            aDiv.textContent = item.a;
-            msgsBox.appendChild(aDiv);
-          }
-        });
-      }
-
-      // Yeni yazilan sorulari ve AI yanitlarini yakala -> gecmise + token sayacina + sunucuya kaydet
+    if (msgsBox && !msgsBox.dataset.tokObserved) {
+      msgsBox.dataset.tokObserved = '1';
       new MutationObserver(() => {
         const nodes = Array.from(msgsBox.querySelectorAll('.krd-ai-msg, div')).filter(el => el.parentElement === msgsBox && (el.innerText || '').trim());
         if (nodes.length < 2) return;
-        const lastEl = nodes[nodes.length - 1];
-        const prevEl = nodes[nodes.length - 2];
-        const isLastAi = lastEl.classList.contains('ai') || !lastEl.classList.contains('user');
-        const isPrevUser = prevEl.classList.contains('user');
+        const lastEl = nodes[nodes.length - 1], prevEl = nodes[nodes.length - 2];
         const qTxt = (prevEl.innerText || '').trim();
         const aTxt = (lastEl.innerText || '').replace(/🖼️ Gönderi Resmi İndir|📋 Kopyala|✦ KRD AI • (⚡ Lite|💎 Pro)/g, '').trim();
-        if (isLastAi && isPrevUser && qTxt && aTxt && !aTxt.includes('analiz ediliyor') && !aTxt.includes('yazıyor')) {
+        if (prevEl.classList.contains('user') && !lastEl.classList.contains('user') && qTxt && aTxt && !aTxt.includes('analiz ediliyor')) {
           const sig = qTxt + '||' + aTxt.slice(0, 60);
-          if (sig !== lastLoggedSig) {
-            lastLoggedSig = sig;
-            addTokUsage(qTxt, aTxt);
-            const cur = getPubHist();
-            cur.push({ id: Date.now().toString(36), time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), q: qTxt, a: aTxt });
-            setPubHist(cur);
-            fetch('/api/ai-logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: qTxt, answer: aTxt, tier: window.__krdAiTier || 'lite' }) }).catch(() => {});
-          }
+          if (sig !== lastLoggedSig) { lastLoggedSig = sig; addTokUsage(qTxt, aTxt); }
         }
       }).observe(msgsBox, { childList: true, subtree: true });
     }
