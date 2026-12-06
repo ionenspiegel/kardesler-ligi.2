@@ -871,13 +871,13 @@
   window.krdSaveEditPublicAiLog = async function (id) {
     const qEl = document.getElementById('krdEditQInp_' + id), aEl = document.getElementById('krdEditAInp_' + id);
     if (!qEl || !aEl) return;
-    const r = await fetch('/api/ai-logs', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, question: qEl.value, answer: aEl.value }) });
+    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'edit', id, question: qEl.value, answer: aEl.value }) });
     const d = await r.json();
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };
   window.krdDeletePublicAiLog = async function (id) {
     if (id === 'ALL' && !confirm('Ana menü AI yazışma kayıtlarının tamamı silinsin mi?')) return;
-    const r = await fetch('/api/ai-logs', { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', id }) });
     const d = await r.json();
     if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
   };

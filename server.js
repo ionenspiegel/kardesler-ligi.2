@@ -1059,7 +1059,7 @@ Kurallar:
         }
         if (!isAdmin(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
         const id = String(b.id || '');
-        if (_m === 'PUT') {
+        if (_m === 'PUT' || (_m === 'POST' && b.action === 'edit')) {
           if (id.startsWith('db_')) {
             const numId = parseInt(id.slice(3), 10);
             if (numId) await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim(), String(b.answer || '').trim(), numId]);
@@ -1073,7 +1073,7 @@ Kurallar:
           }
           res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
         }
-        if (_m === 'DELETE') {
+        if (_m === 'DELETE' || (_m === 'POST' && b.action === 'delete')) {
           if (id === 'ALL') {
             await pool.query('DELETE FROM krd_ai_logs').catch(() => {});
             await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']).catch(() => {});
