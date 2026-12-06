@@ -11149,9 +11149,7 @@ setInterval(function() {
 </script>
 <script src="/js/krd-ai-studio.js?v=202612160"></script>
 <style id="krdCleanUnifiedLayout2026">
-  /* Tekrar eden ikinci sekme cubugunu gizle */
   .krd-dup-tabbar { display: none !important; }
-  /* Tek satirlik hizli bolum gecis cubugu */
   #krdQuickJumpBar {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -11174,7 +11172,6 @@ setInterval(function() {
     font-weight: 700 !important;
     cursor: pointer !important;
     white-space: nowrap !important;
-    transition: all .15s ease !important;
   }
   #krdQuickJumpBar button:hover {
     background: rgba(2, 132, 199, 0.35) !important;
@@ -11203,34 +11200,35 @@ setInterval(function() {
   }
 
   function unifyNavigation(){
-    // Eski Tumu / Puan & Istatistik / Kurallar & Bildir sekme cubuklarini bul
-    var tabBars = [];
+    var raw = [];
     document.querySelectorAll('div, nav').forEach(function(el){
-      if (el.id === 'krdQuickJumpBar' || el.closest('#admPanel') || el.closest('#adminPanel')) return;
+      if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
       var txt = (el.textContent || '');
       if (txt.includes('Puan & İstatistik') && txt.includes('Fikstür & H2H') && txt.length < 320) {
-        tabBars.push(el);
+        raw.push(el);
       }
     });
+    // Sadece en icteki gercek buton cubugunu al (dis kapsayicilari ele)
+    var innerBars = raw.filter(function(el){
+      return !raw.some(function(other){ return other !== el && el.contains(other); });
+    });
 
-    if (tabBars.length > 0) {
-      var primaryBar = tabBars[0];
-      // Fazladan kopya cubuklari gizle
-      for (var i = 1; i < tabBars.length; i++) {
-        tabBars[i].classList.add('krd-dup-tabbar');
-      }
-      // Ilk cubugu temiz tek satirlik Hizli Atlama Cubuguna donustur
-      if (primaryBar.id !== 'krdQuickJumpBar') {
-        primaryBar.id = 'krdQuickJumpBar';
-        primaryBar.innerHTML =
+    var existing = document.getElementById('krdQuickJumpBar');
+    if (innerBars.length > 0) {
+      var targetBar = existing || innerBars[0];
+      innerBars.forEach(function(b){
+        if (b !== targetBar) b.remove();
+      });
+      if (targetBar.id !== 'krdQuickJumpBar') {
+        targetBar.id = 'krdQuickJumpBar';
+        targetBar.innerHTML =
           '<button type="button" data-j="table">📊 Puan Durumu</button>' +
           '<button type="button" data-j="matches">⚽ Maçlar & Fikstür</button>' +
           '<button type="button" data-j="cl">🌟 Şampiyonlar Ligi</button>' +
           '<button type="button" data-j="museum">🏆 Şampiyonlar Müzesi</button>' +
           '<button type="button" data-j="chat">💬 Lig Sohbeti</button>' +
           '<button type="button" data-j="rules">📜 Kurallar</button>';
-
-        primaryBar.querySelectorAll('button').forEach(function(btn){
+        targetBar.querySelectorAll('button').forEach(function(btn){
           btn.onclick = function(){
             var k = btn.getAttribute('data-j');
             if (k === 'table') jumpToText(/^Puan\s*Durumu/i);
@@ -11244,7 +11242,6 @@ setInterval(function() {
       }
     }
 
-    // 1. Devler Ligi kutusu bos ise baslangicta yer kaplamasin (butona basinca acilsin)
     var clBox = document.getElementById('krdClCleanBox');
     if (clBox && !clBox.dataset.krdInitChecked) {
       clBox.dataset.krdInitChecked = '1';
