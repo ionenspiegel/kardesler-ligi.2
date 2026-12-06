@@ -11148,117 +11148,133 @@ setInterval(function() {
 })();
 </script>
 <script src="/js/krd-ai-studio.js?v=202612160"></script>
-<style id="krdCleanUnifiedLayout2026">
-  /* === KRD YENI ARAYUZ: SIBER-STADYUM & GLASSMORPHISM TEMASI === */
+<style id="krdMasterArena2026">
+  /* === KRD CHAMPIONS ARENA 2026 — TEK PARCA MODERN ARAYUZ === */
   :root {
-    --krd-bg-deep: #030712;
-    --krd-card-glass: rgba(10, 17, 34, 0.82);
-    --krd-border-glow: rgba(56, 189, 248, 0.24);
-    --krd-gold: #facc15;
-    --krd-cyan: #38bdf8;
-    --krd-emerald: #10b981;
+    --bg: #070b19 !important;
+    --card: #0e162d !important;
+    --b: rgba(56, 189, 248, 0.25) !important;
+    --y: #fbbf24 !important;
+    --g: #34d399 !important;
   }
 
-  body {
-    background-color: var(--krd-bg-deep) !important;
-    background-image:
-      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.18), transparent 70%),
-      radial-gradient(ellipse 60% 35% at 85% 15%, rgba(250, 204, 21, 0.10), transparent 65%),
-      linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px !important;
-    background-attachment: fixed !important;
+  html, body {
+    background: radial-gradient(120% 70% at 50% 0%, #132147 0%, #070b19 52%, #040711 100%) !important;
+    color: #f8fafc !important;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
   }
 
-  /* Tum kartlara cam derinligi ve ince isik cercevesi */
-  .card, .st, .champ, #krdClCleanBox {
-    background: linear-gradient(160deg, rgba(15, 23, 42, 0.88), rgba(7, 12, 26, 0.92)) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    border: 1px solid var(--krd-border-glow) !important;
-    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  /* Tum kartlar ve kutular */
+  body .card,
+  body .st,
+  body .champ,
+  body .mcard,
+  body #krdQuickJumpBar,
+  body #krdClCleanBox {
+    background: linear-gradient(160deg, rgba(17, 27, 54, 0.94) 0%, rgba(10, 16, 34, 0.97) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    border-top: 2px solid rgba(56, 189, 248, 0.55) !important;
     border-radius: 16px !important;
-    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+    color: #f8fafc !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
   }
 
-  .card:hover, .st:hover, .champ:hover {
-    border-color: rgba(250, 204, 21, 0.42) !important;
-    box-shadow: 0 14px 34px -8px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(250, 204, 21, 0.15) !important;
+  body .card:hover,
+  body .st:hover,
+  body .champ:hover,
+  body .mcard:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(251, 191, 36, 0.6) !important;
+    border-top-color: #fbbf24 !important;
+    box-shadow: 0 14px 32px rgba(2, 132, 199, 0.26) !important;
   }
 
-  /* Bolum basliklarina modern neon vurgu cizgisi */
-  .sh h2, .sh h3 {
-    letter-spacing: 0.3px !important;
-    text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25) !important;
+  /* Yazilar ve alt aciklamalar yuksek kontrast */
+  body h1, body h2, body h3, body .sh h2 {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+  }
+  body .mut, body small {
+    color: #cbd5e1 !important;
   }
 
-  /* Puan tablosu satir gecisleri ve ilk 3 podyum pariltisi */
-  table tbody tr {
-    transition: background 0.18s ease, transform 0.18s ease !important;
+  /* Puan tablosu modern gorunum */
+  body table thead th {
+    background: rgba(6, 10, 24, 0.85) !important;
+    color: #94a3b8 !important;
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2) !important;
   }
-  table tbody tr:hover {
-    background: rgba(56, 189, 248, 0.10) !important;
+  body table tbody tr:nth-child(1) {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), transparent 80%) !important;
+    box-shadow: inset 3px 0 0 #fbbf24 !important;
+  }
+  body table tbody tr:nth-child(2),
+  body table tbody tr:nth-child(3),
+  body table tbody tr:nth-child(4) {
+    box-shadow: inset 3px 0 0 #38bdf8 !important;
+  }
+  body table tbody tr:hover {
+    background: rgba(56, 189, 248, 0.09) !important;
   }
 
-  /* Tek satirlik Hizli Gecis Cubugu */
+  /* Modern Butonlar */
+  body button, body .pri, body .sm, body .xs {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.32) !important;
+    color: #f8fafc !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    transition: all 0.15s ease !important;
+  }
+  body button:hover {
+    border-color: #fbbf24 !important;
+    color: #fef08a !important;
+  }
+  body button.pri, body button.on {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
+    border-color: #7dd3fc !important;
+    color: #ffffff !important;
+  }
+  body button.dng {
+    background: rgba(220, 38, 38, 0.24) !important;
+    border-color: rgba(248, 113, 113, 0.45) !important;
+    color: #fecaca !important;
+  }
+
+  /* Tek satir hizli gecis cubugu */
   .krd-dup-tabbar { display: none !important; }
   #krdQuickJumpBar {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 8px !important;
-    align-items: center !important;
+    gap: 7px !important;
     justify-content: center !important;
-    background: linear-gradient(90deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.85), rgba(15, 23, 42, 0.92)) !important;
-    border: 1px solid rgba(250, 204, 21, 0.32) !important;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    border-radius: 16px !important;
-    padding: 9px 12px !important;
+    padding: 9px 10px !important;
     margin: 10px 0 14px 0 !important;
   }
   #krdQuickJumpBar button {
-    background: rgba(15, 23, 42, 0.9) !important;
-    color: #f1f5f9 !important;
-    border: 1px solid rgba(56, 189, 248, 0.3) !important;
-    border-radius: 11px !important;
-    padding: 8px 14px !important;
+    padding: 7px 12px !important;
     font-size: 12.5px !important;
-    font-weight: 800 !important;
-    cursor: pointer !important;
-    white-space: nowrap !important;
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-  #krdQuickJumpBar button:hover {
-    transform: translateY(-2px) !important;
-    background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(180, 83, 9, 0.45)) !important;
-    border-color: #facc15 !important;
-    color: #fef08a !important;
-    box-shadow: 0 6px 18px rgba(250, 204, 21, 0.22) !important;
   }
 
-  /* Kaydirilan bolumde kisa sureli altin vurgu animasyonu */
-  @keyframes krdSectionHighlight {
-    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); border-color: #facc15; }
-    50% { box-shadow: 0 0 28px 4px rgba(56, 189, 248, 0.55); border-color: #38bdf8; }
-    100% { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75); }
-  }
-  .krd-jump-pulse {
-    animation: krdSectionHighlight 1.6s ease-out !important;
-  }
-
-  @media (max-width: 640px) {
-    #krdQuickJumpBar { gap: 6px !important; padding: 7px 8px !important; }
-    #krdQuickJumpBar button { padding: 6px 10px !important; font-size: 11.5px !important; }
+  /* Sohbet kutusunun Kurallar ustune binmesini engelle */
+  .chat-box, [id*="chatBox"], [id*="ChatBox"] {
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    margin: 18px 0 22px 0 !important;
+    clear: both !important;
   }
 </style>
-<script id="krdCleanUnifiedLayout2026Js">
+<script id="krdMasterArena2026Js">
 (function(){
   function highlightAndScroll(el){
     if (!el) return;
     var box = el.closest('.card, section, [id]') || el;
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    box.classList.remove('krd-jump-pulse');
-    void box.offsetWidth;
-    box.classList.add('krd-jump-pulse');
   }
 
   function findBestElementByText(rx, fallbackId){
@@ -11274,14 +11290,63 @@ setInterval(function() {
       var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
       return t.length > 0 && t.length < 90 && rx.test(t);
     });
-    // En icteki (en kucuk) baslik ogesini sec
     var leaf = candidates.find(function(el){
       return !candidates.some(function(other){ return other !== el && el.contains(other); });
     });
     return leaf || candidates[0] || null;
   }
 
-  function unifyNavigation(){
+  function applyCleanDom(){
+    // 1. Ustteki Gazete / Basin ve Gece / Stadyum tema butonlarini kaldir
+    document.querySelectorAll('button, a, span').forEach(function(el){
+      if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
+      var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^(📰\s*)?(Basın|Gazete)$/i.test(t) || /^(🌌|☀️|🏟️)\s*(Gece|Gündüz|Stadyum)$/i.test(t)) {
+        var btn = el.tagName === 'BUTTON' ? el : el.closest('button');
+        if (btn) btn.style.display = 'none';
+      }
+      // Kuralar & Canli Cekilis, KRD LIGI, KRD PES LIGI kutularini tek modern palete boya
+      if (/Kuralar\s*&\s*Canlı\s*Çekiliş/i.test(t) && t.length < 80) {
+        var box = el.closest('div[style], section, a, button') || el.parentElement;
+        if (box) {
+          box.style.setProperty('background', 'linear-gradient(135deg, #172554 0%, #0f172a 100%)', 'important');
+          box.style.setProperty('border', '1px solid rgba(251, 191, 36, 0.5)', 'important');
+          box.style.setProperty('color', '#fef08a', 'important');
+        }
+        el.style.setProperty('color', '#fef08a', 'important');
+      }
+      if (/^KRD\s*LİGİ$/i.test(t)) {
+        var hdr = el.closest('div[style], header, section');
+        if (hdr) {
+          hdr.style.setProperty('background', 'linear-gradient(135deg, #0b132b 0%, #1e293b 55%, #070b19 100%)', 'important');
+          hdr.style.setProperty('border', '1px solid rgba(56, 189, 248, 0.4)', 'important');
+        }
+      }
+      if (/^KRD\s*PES\s*LİGİ$/i.test(t)) {
+        var hero = el.closest('div[style], section');
+        if (hero) {
+          hero.style.setProperty('background', 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #070b19 100%)', 'important');
+          hero.style.setProperty('border', '1px solid rgba(251, 191, 36, 0.4)', 'important');
+        }
+      }
+      // Lig Sohbeti kutusunun Kurallar ustune binmesini engelle
+      if (/^Lig\s*Sohbeti\s*\(/i.test(t) && t.length < 40) {
+        var chatBox = el.closest('.card, section, div[style*="position"]') || el.parentElement;
+        while (chatBox && chatBox.parentElement && chatBox.parentElement !== document.body && chatBox.offsetHeight < 180) {
+          chatBox = chatBox.parentElement;
+        }
+        if (chatBox) {
+          chatBox.style.setProperty('position', 'relative', 'important');
+          chatBox.style.setProperty('top', 'auto', 'important');
+          chatBox.style.setProperty('bottom', 'auto', 'important');
+          chatBox.style.setProperty('margin-top', '20px', 'important');
+          chatBox.style.setProperty('margin-bottom', '24px', 'important');
+          chatBox.style.setProperty('clear', 'both', 'important');
+        }
+      }
+    });
+
+    // 2. Tek satir hizli gecis cubugunu koru ve butonlarini bagla
     var raw = [];
     document.querySelectorAll('div, nav').forEach(function(el){
       if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
@@ -11293,7 +11358,6 @@ setInterval(function() {
     var innerBars = raw.filter(function(el){
       return !raw.some(function(other){ return other !== el && el.contains(other); });
     });
-
     var existing = document.getElementById('krdQuickJumpBar');
     if (innerBars.length > 0) {
       var targetBar = existing || innerBars[0];
@@ -11320,386 +11384,10 @@ setInterval(function() {
         });
       }
     }
-
-    var clBox = document.getElementById('krdClCleanBox');
-    if (clBox && !clBox.dataset.krdInitChecked) {
-      clBox.dataset.krdInitChecked = '1';
-      if (/Henüz\s*Şampiyonlar\s*Ligi\s*maçı\s*girilmemiş/i.test(clBox.textContent || '')) {
-        clBox.style.display = 'none';
-      }
-    }
   }
 
-  setInterval(unifyNavigation, 700);
-  document.addEventListener('DOMContentLoaded', unifyNavigation);
-})();
-</script>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style id="krdProBroadcastUi2026">
-  /* === KRD FC PRO BROADCAST UI DESIGN SYSTEM === */
-  :root {
-    --krd-surface-0: #050811;
-    --krd-surface-1: #0b1120;
-    --krd-surface-2: #11192e;
-    --krd-border: rgba(255, 255, 255, 0.08);
-    --krd-border-hi: rgba(56, 189, 248, 0.35);
-    --krd-gold: #f59e0b;
-    --krd-cyan: #38bdf8;
-    --krd-text: #f1f5f9;
-    --krd-muted: #94a3b8;
-  }
-
-  html, body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    background: radial-gradient(120% 60% at 50% 0%, #0f1b38 0%, #060913 55%, #04060d 100%) !important;
-    color: var(--krd-text) !important;
-    letter-spacing: -0.01em !important;
-    -webkit-font-smoothing: antialiased !important;
-  }
-
-  #krdStadiumBgCanvas { display: none !important; }
-
-  /* 1. Kartlar: Keskin, Mat Karbon-Cam Yuzeyler */
-  body .card,
-  body .st,
-  body .champ,
-  body .mcard,
-  body #krdQuickJumpBar,
-  body #krdClCleanBox {
-    background: linear-gradient(180deg, rgba(17, 25, 46, 0.88) 0%, rgba(11, 17, 32, 0.94) 100%) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    border: 1px solid var(--krd-border) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
-    border-radius: 14px !important;
-    animation: none !important;
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease !important;
-  }
-  body .card::after, body .champ::after, body #krdQuickJumpBar::after {
-    display: none !important;
-  }
-  body .card:hover, body .st:hover, body .champ:hover, body .mcard:hover {
-    border-color: rgba(56, 189, 248, 0.28) !important;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.12) !important;
-  }
-
-  /* 2. Basliklar: Temiz, Net ve Yayin Kalitesinde Tipografi */
-  body h1, body h2, body h3, body .sh h2 {
-    background: none !important;
-    -webkit-text-fill-color: #f8fafc !important;
-    color: #f8fafc !important;
-    font-weight: 800 !important;
-    letter-spacing: -0.02em !important;
-    text-shadow: none !important;
-  }
-  body .sh {
-    border-left: 3px solid var(--krd-cyan) !important;
-    padding-left: 10px !important;
-    margin: 18px 0 10px 0 !important;
-  }
-
-  /* 3. Son Model Puan Tablosu */
-  body .tw, body table {
-    border-collapse: separate !important;
-    border-spacing: 0 !important;
-    font-size: 13px !important;
-  }
-  body table thead th {
-    background: rgba(5, 8, 17, 0.75) !important;
-    color: var(--krd-muted) !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    padding: 11px 8px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  }
-  body table tbody td {
-    padding: 11px 8px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
-    font-variant-numeric: tabular-nums !important;
-  }
-  body table tbody td:nth-child(n+3) {
-    font-family: 'JetBrains Mono', monospace !important;
-    font-size: 12.5px !important;
-  }
-  body table tbody tr {
-    animation: none !important;
-    transition: background 0.15s ease !important;
-  }
-  body table tbody tr:hover {
-    background: rgba(56, 189, 248, 0.07) !important;
-  }
-  /* Ilk 4 sira sol kenar yayin cizgisi */
-  body table tbody tr:nth-child(1) {
-    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14) 0%, transparent 70%) !important;
-    box-shadow: inset 3px 0 0 #f59e0b !important;
-  }
-  body table tbody tr:nth-child(2),
-  body table tbody tr:nth-child(3),
-  body table tbody tr:nth-child(4) {
-    box-shadow: inset 3px 0 0 #38bdf8 !important;
-  }
-
-  /* 4. Skor Kutulari ve Dijital Rakamlar */
-  body .sc, body .score, body [class*="score"] {
-    font-family: 'JetBrains Mono', monospace !important;
-    font-weight: 800 !important;
-    letter-spacing: 0.04em !important;
-  }
-
-  /* 5. Modern Butonlar & Hizli Gecis Cubugu */
-  body button, body .pri, body .sm, body .xs {
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    font-weight: 700 !important;
-    border-radius: 10px !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    background: rgba(30, 41, 59, 0.72) !important;
-    color: #e2e8f0 !important;
-    box-shadow: none !important;
-    transition: all 0.16s ease !important;
-  }
-  body button:hover {
-    background: rgba(51, 65, 85, 0.9) !important;
-    border-color: rgba(56, 189, 248, 0.45) !important;
-    color: #ffffff !important;
-  }
-  body button.pri, body button.on {
-    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
-    border-color: rgba(125, 211, 252, 0.5) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
-  }
-  body button.dng {
-    background: rgba(220, 38, 38, 0.18) !important;
-    border-color: rgba(248, 113, 113, 0.35) !important;
-    color: #fca5a5 !important;
-  }
-  body #krdQuickJumpBar {
-    padding: 8px !important;
-    gap: 6px !important;
-    background: rgba(11, 17, 32, 0.92) !important;
-  }
-  body #krdQuickJumpBar button {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    padding: 7px 13px !important;
-    font-size: 12.5px !important;
-  }
-  body #krdQuickJumpBar button:hover {
-    background: rgba(56, 189, 248, 0.16) !important;
-    border-color: rgba(56, 189, 248, 0.5) !important;
-    color: #7dd3fc !important;
-    transform: translateY(-1px) !important;
-  }
-
-  /* 6. Takim Arma Rozetleri (Keskin, Net, Hizali) */
-  body .b {
-    border-radius: 8px !important;
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    font-weight: 800 !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-  }
-
-  /* 7. Input & Select Alanlari */
-  body input, body select, body textarea {
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    background: rgba(5, 8, 17, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 10px !important;
-    color: #f8fafc !important;
-  }
-  body input:focus, body select:focus, body textarea:focus {
-    outline: none !important;
-    border-color: #38bdf8 !important;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
-  }
-</style>
-<style id="krdTurboArenaFx2026">
-  /* 1. Lig Sohbeti kutusunun Kurallar kutusunun ustune binmesini kesin engelle */
-  #krdChatBox, [id*="chatBox"], [id*="ChatBox"], .chat-box, .lig-sohbeti {
-    position: relative !important;
-    top: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    right: auto !important;
-    transform: none !important;
-    margin: 18px 0 22px 0 !important;
-    z-index: 2 !important;
-    clear: both !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 2. Hizli (60fps GPU) Neon-Altin Stadyum Kutu & Animasyon Sistemi */
-  @keyframes krdBeamSlide {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-  @keyframes krdFastPop {
-    from { opacity: 0; transform: translateY(8px) scale(0.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes krdGoldGlowPulse {
-    0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.16), inset 3px 0 0 #f59e0b; }
-    50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.34), inset 3px 0 0 #fde047; }
-  }
-
-  body .card,
-  body .st,
-  body .champ,
-  body .mcard,
-  body #krdQuickJumpBar {
-    position: relative !important;
-    background: linear-gradient(145deg, rgba(16, 24, 48, 0.92) 0%, rgba(8, 13, 28, 0.96) 100%) !important;
-    border: 1px solid rgba(56, 189, 248, 0.26) !important;
-    border-top: 2px solid rgba(56, 189, 248, 0.55) !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    border-radius: 16px !important;
-    animation: krdFastPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease !important;
-  }
-
-  body .card:hover,
-  body .st:hover,
-  body .champ:hover,
-  body .mcard:hover {
-    transform: translateY(-2px) !important;
-    border-color: rgba(250, 204, 21, 0.55) !important;
-    border-top-color: #facc15 !important;
-    box-shadow: 0 14px 32px rgba(2, 132, 199, 0.25), 0 0 16px rgba(250, 204, 21, 0.15) !important;
-  }
-
-  /* 3. Puan Tablosu 1. Sira Altin Parilti */
-  body table tbody tr:nth-child(1) {
-    background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(56, 189, 248, 0.08) 65%, transparent 100%) !important;
-    animation: krdGoldGlowPulse 2.8s ease-in-out infinite !important;
-  }
-
-  /* 4. Hizli Gecis Cubuguna Hareketli Isik Hatti */
-  body #krdQuickJumpBar {
-    background: linear-gradient(120deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 82, 0.92), rgba(15, 23, 42, 0.95)) !important;
-    background-size: 200% 200% !important;
-    animation: krdBeamSlide 8s ease infinite !important;
-    border-color: rgba(250, 204, 21, 0.35) !important;
-  }
-
-  /* 5. Butonlara Anlik Tepki (Sifir Gecikme) */
-  body button, body .pri, body .sm, body .xs {
-    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
-  }
-  body button:active {
-    transform: scale(0.94) !important;
-  }
-</style>
-<script id="krdChatOverlapFix2026">
-(function(){
-  function fixChatBoxPosition(){
-    var chatTitle = Array.from(document.querySelectorAll('div,span,h2,h3,b')).find(function(el){
-      var t = (el.textContent || '').trim();
-      return /^Lig\s*Sohbeti\s*\(/i.test(t) && t.length < 40;
-    });
-    if (!chatTitle) return;
-    var box = chatTitle.closest('.card, section, div[style*="position"]') || chatTitle.parentElement;
-    while (box && box.parentElement && box.parentElement !== document.body && box.offsetHeight < 180) {
-      box = box.parentElement;
-    }
-    if (box) {
-      box.style.setProperty('position', 'relative', 'important');
-      box.style.setProperty('top', 'auto', 'important');
-      box.style.setProperty('bottom', 'auto', 'important');
-      box.style.setProperty('margin-top', '20px', 'important');
-      box.style.setProperty('margin-bottom', '24px', 'important');
-      box.style.setProperty('clear', 'both', 'important');
-      box.style.setProperty('z-index', '2', 'important');
-    }
-  }
-  setInterval(fixChatBoxPosition, 700);
-  document.addEventListener('DOMContentLoaded', fixChatBoxPosition);
-})();
-</script>
-<style id="krdUnifiedContrastFix2026">
-  /* 1. Tum ozel ust kutulari (Kuralar, KRD Ligi, Canli Akis, MP3, Hero) tek modern palete cek */
-  body > div, #app > div, .wrap > div, header, section, [class*="banner"], [class*="hero"], [class*="player"], [class*="draw"] {
-    color: #f8fafc !important;
-  }
-
-  /* Koyu zemin ustunde siyah kalan yazilari (Kuralar & Canli Cekilis vb.) parlak ve okunur yap */
-  a, button, span, b, strong, p, div {
-    --tw-text-opacity: 1;
-  }
-  [onclick*="draw"], [id*="draw"], [class*="draw"] {
-    background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%) !important;
-    border: 1px solid rgba(251, 191, 36, 0.45) !important;
-    color: #f8fafc !important;
-  }
-  [onclick*="draw"] *, [id*="draw"] *, [class*="draw"] * {
-    color: #f8fafc !important;
-  }
-
-  /* KRD LIGI ust baslik kutusu ve KRD PES LIGI hero kutusu */
-  .hero, [class*="hero"] {
-    background: linear-gradient(135deg, #0f172a 0%, #172554 55%, #090d1a 100%) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  }
-
-  /* Ustteki 'Sohbet', 'Bildirim Acik', 'Basin' butonlarini modern hizali yap */
-  button:has(> svg), button {
-    color: #f1f5f9 !important;
-  }
-
-  /* Tum alt metinleri (.mut) koyu zeminde net okunacak gumus-mavi tona cek */
-  .mut, small, [class*="muted"], [class*="sub"] {
-    color: #cbd5e1 !important;
-    opacity: 0.92 !important;
-  }
-
-  /* Vurgulu altin ve turkuaz etiketler */
-  .tag {
-    background: rgba(15, 23, 42, 0.9) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35) !important;
-    color: #7dd3fc !important;
-  }
-</style>
-<script id="krdUnifiedContrastFix2026Js">
-(function(){
-  function fixDarkTextOnDarkBg(){
-    // Ustteki Kuralar & Canli Cekilis ve benzeri koyu kutulardaki siyah yazilari otomatik beyaz/altin yap
-    document.querySelectorAll('div, section, button, span, b').forEach(function(el){
-      if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
-      var txt = (el.textContent || '').trim();
-      if (/Kuralar\s*&\s*Canlı\s*Çekiliş/i.test(txt) && txt.length < 80) {
-        var box = el.closest('div[style], section, a, button') || el.parentElement;
-        if (box) {
-          box.style.setProperty('background', 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)', 'important');
-          box.style.setProperty('border', '1px solid rgba(251, 191, 36, 0.5)', 'important');
-          box.style.setProperty('color', '#fef08a', 'important');
-        }
-        el.style.setProperty('color', '#fef08a', 'important');
-      }
-      if (/^KRD\s*LİGİ$/i.test(txt)) {
-        var hdr = el.closest('div[style], header, section');
-        if (hdr) {
-          hdr.style.setProperty('background', 'linear-gradient(135deg, #0b132b 0%, #1e293b 50%, #090d1a 100%)', 'important');
-          hdr.style.setProperty('border', '1px solid rgba(56, 189, 248, 0.38)', 'important');
-        }
-      }
-      if (/^KRD\s*PES\s*LİGİ$/i.test(txt)) {
-        var hero = el.closest('div[style], section');
-        if (hero) {
-          hero.style.setProperty('background', 'linear-gradient(135deg, #0f172a 0%, #172554 55%, #060913 100%)', 'important');
-          hero.style.setProperty('border', '1px solid rgba(250, 204, 21, 0.35)', 'important');
-        }
-      }
-    });
-  }
-  setInterval(fixDarkTextOnDarkBg, 700);
-  document.addEventListener('DOMContentLoaded', fixDarkTextOnDarkBg);
+  setInterval(applyCleanDom, 650);
+  document.addEventListener('DOMContentLoaded', applyCleanDom);
 })();
 </script>
 </body></html>
