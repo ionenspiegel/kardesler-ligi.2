@@ -530,6 +530,10 @@
     const tab = window._krdActiveTab || 'all';
 
     Array.from(app.children).forEach(el => {
+      if (el.id === 'krdChampionsMuseum') {
+        el.classList.remove('krd-tab-hidden');
+        return;
+      }
       if (tab === 'rules') {
         el.classList.add('krd-tab-hidden');
         return;

@@ -37,6 +37,9 @@ assert.ok(/window\.krdArchiveOnlyNow\s*=\s*async function/.test(html), 'Şampiyo
 assert.ok(/window\.krdFinishSeasonNow\s*=\s*async function/.test(html), 'Sezon bitirme handlerı window üzerinde tanımlı olmalı');
 assert.ok(html.includes("'/api/admin/archive-champion'"), 'Şampiyon arşivleme mevcut API uç noktasını kullanmalı');
 assert.ok(html.includes("'/api/admin/season'"), 'Sezon bitirme mevcut API uç noktasını kullanmalı');
+assert.ok(html.includes('window.S=S'), 'Yeni yüklenen lig state verisi window kapsamına aktarılmalı');
+assert.ok(html.includes('id="krdChampionsMuseum"') && html.includes('krd-champions-museum-grid'), 'Şampiyonlar Müzesi görünür bir vitrin kapsayıcısına sahip olmalı');
+assert.ok(html.includes("'krdChampionsMuseum'"), 'Hızlı menü Şampiyonlar Müzesi kapsayıcısına kaydırmalı');
 assert.ok(!html.includes('function statsBar()'), 'Ana sayfa özet istatistik şablonu kaldırılmış olmalı');
 assert.ok(!html.includes('function seasonAwardsSection()'), 'Ana sayfa sezon ödülleri şablonu kaldırılmış olmalı');
 assert.ok(!html.includes('<h2>Son Maçlar</h2>'), 'Ana sayfa oynanan maç özeti kaldırılmış olmalı');
@@ -64,11 +67,13 @@ new Function(drawJs);
 const masterJs = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');
 new Function(masterJs);
 assert.ok(masterJs.includes('bar.dataset.krdStableMarkup !== nextMarkup'), 'Canlı akış şeridi aynı içerikte yeniden çizilmemeli');
+assert.ok(masterJs.includes("if (el.id === 'krdChampionsMuseum')"), 'Şampiyonlar Müzesi sekme filtrelerinde gizlenmemeli');
 const layoutFixJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'home-layout-fix.js'), 'utf8');
 new Function(layoutFixJs);
 
 console.log('5/5 [Guvenlik & Sema Kontrolleri] server.js kurallari denetleniyor...');
 const srvCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+assert.ok(srvCode.includes("P === '/api/admin/archive-champion'") && srvCode.includes('INSERT INTO ${ARCHIVES}(season,champion,data,archived_at)'), 'Şampiyon arşivleme APIsi PostgreSQL arşiv tablosuna yazmalı');
 assert.ok(!/\bt\.get\s*\(/.test(srvCode), 'server.js icinde hatali t.get(...) kalmamali');
 assert.ok(!/rejectUnauthorized\s*:\s*false/.test(srvCode), 'server.js icinde rejectUnauthorized: false kalmamali');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');

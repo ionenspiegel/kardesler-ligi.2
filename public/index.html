@@ -3302,7 +3302,7 @@ function toggleSfx(){sfxOn=!sfxOn;localStorage.setItem('kl_sfx',sfxOn?'1':'0');t
 window.api = async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-KL':'1'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Hata');return d}
 function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
-async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
+async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);window.S=S;if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
 function liveRenderSignature(){return JSON.stringify([S,ME])}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
 function champStars(name){
@@ -3722,6 +3722,20 @@ function archiveModal(){
  </div></div>`;
 }
 
+function archiveCardDetails(archive){
+ let archived=archive&&archive.data;
+ if(typeof archived==='string'){try{archived=JSON.parse(archived)}catch{archived=null}}
+ if(Array.isArray(archived)){
+  const entry=archived.find(item=>item&&typeof item==='object')||{};
+  return [entry.badge,entry.runnerUp?'Finalist: '+entry.runnerUp:'',entry.note&&entry.note!==entry.badge?entry.note:''].filter(Boolean);
+ }
+ if(archived&&Array.isArray(archived.standings)){
+  const winner=archived.standings.find(team=>team&&team.name===archive.champion);
+  if(winner)return [(Number(winner.pts)||0)+' puan',Number(winner.gd)>0?'AV +'+winner.gd:'AV '+(Number(winner.gd)||0)];
+ }
+ return [];
+}
+
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function fitText(ctx,t,m){let s=String(t??'');if(ctx.measureText(s).width<=m)return s;while(s.length>1&&ctx.measureText(s+'…').width>m)s=s.slice(0,-1);return s+'…'}
 function drawBadge(ctx,tm,cx,cy,rad){const bg=tm.color||"#22c55e",h=bg.replace("#","");const r=parseInt(h.slice(0,2),16)||34,g=parseInt(h.slice(2,4),16)||197,b=parseInt(h.slice(4,6),16)||94;const fg=(r*299+g*587+b*114)/1000>150?"#08101f":"#ffffff";ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.22)";ctx.stroke();ctx.fillStyle=fg;ctx.font=`800 ${Math.round(rad*.72)}px system-ui,Segoe UI,sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(tm.short||tm.name.slice(0,3)).toUpperCase(),cx,cy+2);ctx.restore()}
@@ -3864,7 +3878,13 @@ function home(){
  ${playoffSection()}
  
  ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="tabs">${weeks.map(w=>`<button class="${htab===w?'on':''}" onclick="htab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
- <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>${ars.length?`<div class="grid">${ars.map(a=>`<div class="champ" onclick="archView=${a.id};render()"><div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b></div><span class="tag">Tabloyu Gör →</span></div>`).join('')}</div>`:`<div class="card mut" style="border:1px dashed rgba(250,204,21,.35);text-align:center;padding:16px;">👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!</div>`}
+ <section id="krdChampionsMuseum" class="krd-champions-museum">
+  <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>
+  ${ars.length?`<div class="krd-champions-museum-grid">${ars.map(a=>{const details=archiveCardDetails(a);return `<article class="champ krd-champion-card" onclick="archView=${a.id};render()">
+   <div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b>${details.length?`<div class="krd-champion-details">${details.map(esc).join(' · ')}</div>`:''}</div>
+   <span class="tag">Tabloyu Gör →</span>
+  </article>`}).join('')}</div>`:`<div class="card mut krd-champion-empty">👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!</div>`}
+ </section>
  <p class="mut" style="text-align:center;margin-top:30px"></p>${teamModal()}${storyModal()}${archiveModal()}`}
 
 function login(){if(ME.needsSetup)return `<div class="login"><form class="card" onsubmit="return setup(event)"><h2 style="margin:0">🔐 İlk Kurulum</h2><p class="mut">Sunucu konsolunda yazan kurulum kodunu gir ve Yusuf için şifre belirle.</p><label>Kurulum kodu<input name="c" required autocomplete="off"></label><label>Yusuf'un şifresi (en az 8)<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><button class="pri">Yönetici hesabını oluştur</button><a class="mut" href="#/">← Lige dön</a></form></div>`;
@@ -10831,10 +10851,7 @@ setInterval(function() {
   function findBestElementByText(rx, fallbackId){
     if (fallbackId) {
       var byId = document.getElementById(fallbackId);
-      if (byId) {
-        byId.style.display = 'block';
-        return byId;
-      }
+      if (byId) return byId;
     }
     var candidates = Array.from(document.querySelectorAll('h1,h2,h3,h4,.sh,div,span,b,strong')).filter(function(el){
       if (el.closest('#krdQuickJumpBar') || el.closest('#admPanel') || el.closest('#adminPanel')) return false;
@@ -10932,7 +10949,7 @@ setInterval(function() {
             var k = btn.getAttribute('data-j');
             if (k === 'table') highlightAndScroll(findBestElementByText(/^Puan\s*Durumu$/i));
             else if (k === 'matches') highlightAndScroll(findBestElementByText(/Tahmin\s*Kralı|Maçlar\s*&\s*Fikstür/i));
-            else if (k === 'museum') highlightAndScroll(findBestElementByText(/Şampiyonlar\s*Müzesi/i, 'krdChampionsMuseumSec'));
+            else if (k === 'museum') highlightAndScroll(findBestElementByText(/Şampiyonlar\s*Müzesi/i, 'krdChampionsMuseum'));
             else if (k === 'chat') highlightAndScroll(findBestElementByText(/Lig\s*Sohbeti/i));
             else if (k === 'rules') highlightAndScroll(findBestElementByText(/KRD\s*LİGİ\s*RESMİ\s*KURALLARI|RESMİ\s*KURALLARI/i));
           };
@@ -11560,6 +11577,27 @@ setInterval(function() {
     min-height: 84px !important;
     height: 100% !important;
     margin: 0 !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app #krdChampionsMuseum {
+    display: grid !important;
+    gap: 10px !important;
+    margin: 18px 0 28px !important;
+    scroll-margin-top: 96px;
+    visibility: visible !important;
+  }
+  #krdChampionsMuseumSec { display: block !important; visibility: visible !important; }
+  #krdChampionsMuseum .krd-champions-museum-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+    gap: 10px !important;
+  }
+  #krdChampionsMuseum .krd-champion-card,
+  #krdChampionsMuseum .krd-champion-empty { min-width: 0; }
+  #krdChampionsMuseum .krd-champion-details {
+    margin-top: 6px;
+    color: #cbd5e1;
+    font-size: 12px;
+    line-height: 1.4;
   }
   #krdStudioHeader {
     box-sizing: border-box !important;
