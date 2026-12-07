@@ -33,6 +33,10 @@ assert.ok(html.includes('id="krdStaticKuralarWrapper"'), 'Kuralar & Canli Cekili
 assert.ok(html.includes('/css/draw.css'), 'draw.css baglantisi olmali');
 assert.ok(html.includes('/css/layout-fix.css'), 'layout-fix.css baglantisi olmali');
 assert.ok(html.includes('/js/draw.js'), 'draw.js modulu olmali');
+assert.ok(/window\.krdArchiveOnlyNow\s*=\s*async function/.test(html), 'Şampiyonu arşivleme handlerı window üzerinde tanımlı olmalı');
+assert.ok(/window\.krdFinishSeasonNow\s*=\s*async function/.test(html), 'Sezon bitirme handlerı window üzerinde tanımlı olmalı');
+assert.ok(html.includes("'/api/admin/archive-champion'"), 'Şampiyon arşivleme mevcut API uç noktasını kullanmalı');
+assert.ok(html.includes("'/api/admin/season'"), 'Sezon bitirme mevcut API uç noktasını kullanmalı');
 
 console.log('3/4 [Inline Script Dogrulama] Tum HTML ici JS bloklari derleniyor...');
 const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;

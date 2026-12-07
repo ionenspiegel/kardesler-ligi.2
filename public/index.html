@@ -4404,7 +4404,7 @@ let c='';
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">
         <button type="submit" class="pri" style="background:linear-gradient(135deg,#b45309,#4338ca)!important;color:#fef08a!important;border:1px solid #facc15!important;font-weight:900;">🏆 Ligi Bitir, Şampiyonu Kaydet & Yeni Sezona Geç</button>
-        <button type="button" class="sm" onclick="window.krdArchiveOnlyNow(this.form)">👑 Maçları Silmeden Sadece Şampiyonu Müzeye Ekle</button>
+        <button type="button" class="sm" onclick="window.krdArchiveOnlyNow(this.form, this)">👑 Maçları Silmeden Sadece Şampiyonu Müzeye Ekle</button>
       </div>
     </form>
   </div>
@@ -4497,6 +4497,47 @@ const delT=(id,n)=>confirm(n+' ve tüm maçları silinsin mi?')&&act(()=>api('DE
 const fx=d=>act(async()=>{const r=await api('POST','/api/admin/fixture',{double:d});wk=1;tab='m';toast(r.weeks+' haftalık fikstür oluşturuldu')});
 const ns=e=>{if(e)e.preventDefault();const x=e.target;const v=(x&&x.n&&x.n.value||'').trim();if(!v){toast('Yeni sezon adını yazın',1);return false;}toast('⏳ Sezon arşivleniyor ve sıfırlanıyor...');act(()=>api('POST','/api/admin/season',{name:v}),'🏆 Sezon arşivlendi ve yeni sezon başladı!');return false;};
 const nsSkip=frm=>{const v=(frm&&frm.n&&frm.n.value||'').trim();if(!v){toast('Yeni sezon adını yazın',1);return;}toast('⏳ Eski sezon sayılmadan sıfırlanıyor...');act(()=>api('POST','/api/admin/season',{name:v,skipArchive:true}),'✅ Eski sezon sayılmadan sıfırlandı ve yeni sezon başladı!');};
+let seasonActionBusy=false;
+async function runSeasonAction(button,url,payload,confirmMessage,successMessage,errorPrefix){
+ if(seasonActionBusy)return false;
+ if(!confirm(confirmMessage))return false;
+ seasonActionBusy=true;
+ const oldText=button?button.textContent:'';
+ if(button){button.disabled=true;button.textContent='⏳ İşleniyor...';}
+ try{
+  await window.api('POST',url,payload);
+  toast(successMessage);
+  try{await load();render()}
+  catch(e){toast('İşlem tamamlandı ancak yönetici ekranı yenilenemedi: '+(e.message||'Bilinmeyen hata'),1)}
+ }catch(e){
+  toast(errorPrefix+': '+(e.message||'Bilinmeyen hata'),1);
+ }finally{
+  seasonActionBusy=false;
+  if(button){button.disabled=false;button.textContent=oldText}
+ }
+ return false;
+}
+window.krdArchiveOnlyNow=async function(form,button){
+ const season=String(form&&form.elements.namedItem('archiveSeason')&&form.elements.namedItem('archiveSeason').value||'').trim();
+ const champion=String(form&&form.elements.namedItem('champion')&&form.elements.namedItem('champion').value||'').trim();
+ if(!season||!champion){toast('Arşiv sezonunu ve şampiyon takımını seçin.',1);return false}
+ return runSeasonAction(button,'/api/admin/archive-champion',{season,champion},
+  season+' sezonunda '+champion+' şampiyon olarak müzeye eklensin mi? Maçlar silinmeyecek.',
+  '🏆 Şampiyon müzeye kaydedildi; maçlar ve mevcut sezon korunuyor.',
+  'Şampiyon arşivlenemedi');
+};
+window.krdFinishSeasonNow=async function(event){
+ if(event)event.preventDefault();
+ const form=event&&(event.currentTarget||event.target);
+ const nextField=form&&form.elements.namedItem('nextSeason');
+ const nextSeason=String(nextField&&nextField.value||'').trim();
+ const button=(event&&event.submitter)||(form&&form.querySelector('button[type="submit"]'));
+ if(!nextSeason){toast('Yeni sezon adını girin.',1);return false}
+ return runSeasonAction(button,'/api/admin/season',{name:nextSeason},
+  'Mevcut sezon arşivlenecek ve maçlar sıfırlanarak "'+nextSeason+'" başlatılacak. Devam edilsin mi?',
+  '🏆 Mevcut sezon arşivlendi ve '+nextSeason+' başladı.',
+  'Lig bitirilemedi');
+};
 const sv=e=>{const x=f(e),b={};new FormData(x).forEach((v,k)=>b[k]=v);act(()=>api('PUT','/api/admin/settings',b),'Ayarlar kaydedildi');return false};
 const pw=e=>{const x=f(e);act(()=>api('POST','/api/admin/password',{current:x.c.value,next:x.n.value}),'Şifre değişti');x.reset();return false};
 const boot = () => load().then(render).catch(e => {
