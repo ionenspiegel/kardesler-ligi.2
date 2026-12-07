@@ -46,6 +46,7 @@ assert.ok(html.includes('#krdHomeRadarWrap') && html.includes('#krdLeagueHubDraw
 assert.ok(html.includes('overflow-anchor: auto !important'), 'Public sayfada dinamik güncellemeler sırasında scroll anchoring açık olmalı');
 assert.ok(html.includes('setTimeout(() => requestAnimationFrame(restoreScroll), 180)'), 'Public render sonrası scroll sabitlenmesi gecikmeli uygulanmalı');
 assert.ok(html.includes('restoreScroll();') && !html.includes('var pinActive = false;'), 'Scroll anında korunmalı; sohbet odağı kullanıcı kaydırmasını kilitlememeli');
+assert.ok(html.includes('pendingPublicLiveRender=true') && html.includes('_prevY>80'), 'Kullanıcı sayfayı aşağı kaydırmışken canlı güncelleme DOMu değiştirmemeli');
 assert.ok(html.includes('bar.dataset.krdStableMarkup !== nextMarkup'), 'Canlı skor kartı aynı içerikte DOM yenilememeli');
 
 console.log('3/4 [Inline Script Dogrulama] Tum HTML ici JS bloklari derleniyor...');

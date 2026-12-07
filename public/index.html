@@ -4364,10 +4364,16 @@ function restoreJson(inp){
  rd.readAsText(file);
 }
 
-let publicRenderVersion=0,publicScrollInputVersion=0;
+let publicRenderVersion=0,publicScrollInputVersion=0,pendingPublicLiveRender=false;
 ['wheel','touchstart','touchmove','pointerdown','keydown'].forEach(type=>{
  window.addEventListener(type,()=>{publicScrollInputVersion++},{passive:true,capture:true});
 });
+window.addEventListener('scroll',()=>{
+ if(pendingPublicLiveRender&&window.scrollY<=80){
+  pendingPublicLiveRender=false;
+  requestAnimationFrame(()=>render({liveUpdate:true}));
+ }
+},{passive:true});
 function render(options){
   const _prevY = window.scrollY || document.documentElement.scrollTop || 0;
   const _scrollInputVersion = publicScrollInputVersion;
@@ -4379,6 +4385,12 @@ function render(options){
 
   const _admSlug=(S&&S.settings&&S.settings.admin_slug)||'krd-kontrol';
   const r=location.hash.startsWith('#/'+_admSlug)||location.hash.startsWith('#/yonetici-gizli');
+  // Canlı veri güncellemesi #app'i bütünüyle değiştireceğinden, kullanıcı aşağıdayken DOM'a dokunma.
+  if(!r&&options&&options.liveUpdate&&_prevY>80){
+    pendingPublicLiveRender=true;
+    return false;
+  }
+  if(!(options&&options.liveUpdate))pendingPublicLiveRender=false;
   const app = $('#app');
   const nextMarkup=!r?home():!ME.admin?login():panel();
   if (!r && nextMarkup === lastPublicRenderMarkup) {
