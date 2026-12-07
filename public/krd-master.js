@@ -1578,32 +1578,12 @@
       });
     });
 
-    // D. En altta tekrar eden ikinci H2H blokunu gizle (ortadaki tam H2H karti kalsin)
-    var h2hCount = 0;
-    document.querySelectorAll('div, section').forEach(function(el) {
-      var t = (el.textContent || '').trim();
-      if (t.indexOf('Kafa Kafaya (H2H) Rekabet & PNG Tablo İndir') === 0 && el.children.length <= 4) {
-        h2hCount++;
-        // Baslik satirini sadece "PNG Tablo Indir" olarak sadeleştir
-        var hdr = el.firstElementChild;
-        if (hdr && hdr.textContent.indexOf('Kafa Kafaya') !== -1) {
-          hdr.innerHTML = '📸 Puan Tablosunu Kaydet & Paylaş';
-        }
-      }
-    });
-
-    // E. 1v1 Tahmin Oyunu metin sarma, Simulator basligi ve Sag alt Yukari Cik (↑) konumu
+    // D. 1v1 Tahmin Oyunu metin sarma ve Sag alt Yukari Cik (↑) konumu
     document.querySelectorAll('div, p, span, button, a, summary').forEach(function(el) {
       var txt = el.textContent || '';
       if (txt.indexOf('1v1 Tahmin Oyunu') !== -1 && el.children.length <= 2) {
         el.style.whiteSpace = 'normal';
         el.style.wordBreak = 'break-word';
-      }
-      if (txt.indexOf('Canlı Şampiyonluk & Averaj Simülatörü') !== -1 && txt.indexOf('Tahmini Skor Gir') !== -1 && el.children.length >= 2) {
-        el.style.display = 'flex';
-        el.style.flexDirection = 'column';
-        el.style.alignItems = 'flex-start';
-        el.style.gap = '4px';
       }
       var t = txt.trim();
       if ((t === '↑' || t === '▲') && el.offsetWidth > 0 && el.offsetWidth < 55) {

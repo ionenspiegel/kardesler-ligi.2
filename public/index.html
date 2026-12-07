@@ -1110,14 +1110,7 @@ header, .topbar, .nav, [class*="header"], [class*="topbar"] {
     padding-right: 14px !important;
   }
 
-  /* 3. Canli Sampiyonluk & Averaj Simulatoru baslik ve 'Tahmini Skor Gir' sikismasini coz */
   @media (max-width: 600px) {
-    .sim-header, .simulator-header, [id*="sim"] > .card-head, [class*="sim"] > .head {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 6px !important;
-    }
     /* 4. Yukari cik butonu Sohbet butonunun ustune binmesin */
     #scrollTopBtn, .scroll-top-btn, button[aria-label*="Yukarı"], button[title*="Yukarı"] {
       bottom: 78px !important;
@@ -3279,7 +3272,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </div><div class="wrap" id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,h2hA=0,h2hB=0,bump=null;
+window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,bump=null;
 let sfxOn=localStorage.getItem('kl_sfx')!=='0';
 
 function playSfx(type){
@@ -3512,34 +3505,6 @@ function applyPreset(sel){
  };
  const v=map[sel.value];
  if(v){f.pts.value=v[0];f.reason.value=v[1];f.sanction.value=v[2];}
-}
-
-function h2hSection(){
- if(S.teams.length<2)return '';
- if(!h2hA||!S.teams.some(t=>t.id===h2hA))h2hA=S.teams[0].id;
- if(!h2hB||!S.teams.some(t=>t.id===h2hB)||h2hB===h2hA)h2hB=(S.teams.find(t=>t.id!==h2hA)||S.teams[1]).id;
- const tA=T(h2hA),tB=T(h2hB);
- const duos=S.matches.filter(m=>m.played&&((m.home_id===h2hA&&m.away_id===h2hB)||(m.home_id===h2hB&&m.away_id===h2hA)));
- let wA=0,wB=0,dr=0,gA=0,gB=0;
- duos.forEach(m=>{
-  const aHome=m.home_id===h2hA,sA=aHome?m.hs:m.aws,sB=aHome?m.aws:m.hs;
-  gA+=sA;gB+=sB;if(sA>sB)wA++;else if(sB>sA)wB++;else dr++;
- });
- return `<div class="sh"><h2>Kafa Kafaya Rekabet (H2H)</h2></div>
- <div class="card">
-  <div class="row">
-   <select aria-label="Secim listesi" onchange="h2hA=+this.value;render()">${S.teams.map(t=>`<option value="${t.id}" ${t.id===h2hA?'selected':''}>${esc(t.name)}`).join('')}</select>
-   <select aria-label="Secim listesi" onchange="h2hB=+this.value;render()">${S.teams.map(t=>`<option value="${t.id}" ${t.id===h2hB?'selected':''}>${esc(t.name)}`).join('')}</select>
-  </div>
-  <div class="h2h-grid">
-   <div>${badgePure(tA,46)}<div style="margin-top:6px;font-weight:700">${esc(tA.name)}</div><div class="mut">Toplam ${gA} gol</div></div>
-   <div class="h2h-mid">
-    <div class="h2h-nums"><span style="color:var(--g)">${wA}</span><span class="mut">-</span><span>${dr}</span><span class="mut">-</span><span style="color:var(--b)">${wB}</span></div>
-    <div class="mut">${duos.length?`${duos.length} maç (G - B - G)`:'Henüz karşılaşmadılar'}</div>
-   </div>
-   <div>${badgePure(tB,46)}<div style="margin-top:6px;font-weight:700">${esc(tB.name)}</div><div class="mut">Toplam ${gB} gol</div></div>
-  </div>
- </div>`;
 }
 
 function copyTable(){
@@ -3968,7 +3933,7 @@ function home(){const s=S.settings,pl=S.matches.filter(m=>m.played).sort((a,b)=>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
  <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:'<div class="empty">Henüz takım yok.</div>'}</div>
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
- ${h2hSection()}${playoffSection()}
+ ${playoffSection()}
  
  ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="tabs"><button class="${htab==='ozet'?'on':''}" onclick="htab='ozet';render()">Özet</button>${weeks.map(w=>`<button class="${htab===w?'on':''}" onclick="htab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:mSec}
  <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>${ars.length?`<div class="grid">${ars.map(a=>`<div class="champ" onclick="archView=${a.id};render()"><div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b></div><span class="tag">Tabloyu Gör →</span></div>`).join('')}</div>`:`<div class="card mut" style="border:1px dashed rgba(250,204,21,.35);text-align:center;padding:16px;">👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!</div>`}
@@ -7859,7 +7824,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=20261207-ui-stability-03"></script>
+<script defer src="/krd-master.js?v=20261207-ui-stability-04"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -7950,289 +7915,8 @@ var isAdm = window.isAdm;
   setInterval(() => syncCheck(false), 10000);
 })();
 </script>
-<script id="krdChampSimulator">
-(function(){
-  function mountSimulator() {
-    if (typeof S === 'undefined' || !Array.isArray(S.teams) || !Array.isArray(S.matches)) return;
-    const slug = (S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
-    if (location.hash.startsWith('#/yonetici') || location.hash.startsWith('#/' + slug)) return;
-    const app = document.getElementById('app');
-    if (!app || document.getElementById('krdSimBox')) return;
 
-    const rem = S.matches.filter(m => !m.played);
-    if (!rem.length) return;
-    const tMap = Object.fromEntries(S.teams.map(t => [t.id, t]));
 
-    const box = document.createElement('details');
-    box.id = 'krdSimBox';
-    box.className = 'card';
-    box.style.marginTop = '12px';
-    box.innerHTML = `
-      <summary style="cursor:pointer;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;">
-        <span>🧮 Canlı Şampiyonluk & Averaj Simülatörü (${rem.length} Kalan Maç)</span>
-        <span style="font-size:11px;opacity:.75;font-weight:600;">Tahmini Skor Gir ▾</span>
-      </summary>
-      <div style="margin-top:10px;font-size:12px;opacity:.82;">Kalan maçlara tahmini skor yaz; şampiyonluk yarışını ve averaj sıralamasını canlı gör (veritabanını değiştirmez).</div>
-      <div id="krdSimMatches" style="display:grid;gap:6px;margin-top:10px;max-height:240px;overflow-y:auto;padding-right:4px;">
-        ${rem.map(m => `
-          <div data-sim-mid="${m.id}" data-hid="${m.home_id}" data-aid="${m.away_id}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;background:rgba(15,23,42,0.55);border-radius:8px;font-size:12.5px;">
-            <span style="font-size:10.5px;opacity:.65;min-width:26px;">H${m.week}</span>
-            <span style="flex:1;text-align:right;font-weight:700;">${(tMap[m.home_id]?.name || 'Ev')}</span>
-            <input type="number" min="0" max="30" placeholder="-" data-shs style="width:40px;text-align:center;padding:3px;border-radius:6px;">
-            <span>:</span>
-            <input type="number" min="0" max="30" placeholder="-" data-saws style="width:40px;text-align:center;padding:3px;border-radius:6px;">
-            <span style="flex:1;text-align:left;font-weight:700;">${(tMap[m.away_id]?.name || 'Dep')}</span>
-          </div>
-        `).join('')}
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-        <button type="button" id="krdSimReset" class="xs">↺ Tahminleri Sıfırla</button>
-      </div>
-      <div id="krdSimTable" style="margin-top:10px;"></div>
-    `;
-
-    app.appendChild(box);
-
-    function calcSim() {
-      const stats = {};
-      S.teams.forEach(t => { stats[t.id] = { id: t.id, name: t.name, o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 }; });
-      const allMatches = S.matches.map(m => ({ ...m }));
-      box.querySelectorAll('[data-sim-mid]').forEach(row => {
-        const hsVal = row.querySelector('[data-shs]').value;
-        const awsVal = row.querySelector('[data-saws]').value;
-        if (hsVal !== '' && awsVal !== '') {
-          const target = allMatches.find(x => String(x.id) === row.dataset.simMid);
-          if (target) { target.played = 1; target.hs = parseInt(hsVal, 10) || 0; target.aws = parseInt(awsVal, 10) || 0; }
-        }
-      });
-      allMatches.filter(m => m.played).forEach(m => {
-        const h = stats[m.home_id], a = stats[m.away_id];
-        if (!h || !a) return;
-        h.o++; a.o++; h.ag += m.hs; h.yg += m.aws; a.ag += m.aws; a.yg += m.hs;
-        if (m.hs > m.aws) { h.g++; h.p += 3; a.m++; }
-        else if (m.hs < m.aws) { a.g++; a.p += 3; h.m++; }
-        else { h.b++; a.b++; h.p++; a.p++; }
-      });
-      const playedList = allMatches.filter(m => m.played);
-      const list = Object.values(stats).sort((x, y) => {
-        if (y.p !== x.p) return y.p - x.p;
-        const h2h = playedList.filter(m => (m.home_id === x.id && m.away_id === y.id) || (m.home_id === y.id && m.away_id === x.id));
-        if (h2h.length) {
-          let xp = 0, yp = 0, xgd = 0, ygd = 0;
-          h2h.forEach(m => {
-            if (m.home_id === x.id) {
-              xgd += (m.hs - m.aws); ygd += (m.aws - m.hs);
-              if (m.hs > m.aws) xp += 3; else if (m.hs < m.aws) yp += 3; else { xp++; yp++; }
-            } else {
-              ygd += (m.hs - m.aws); xgd += (m.aws - m.hs);
-              if (m.hs > m.aws) yp += 3; else if (m.hs < m.aws) xp += 3; else { xp++; yp++; }
-            }
-          });
-          if (yp !== xp) return yp - xp;
-          if (ygd !== xgd) return ygd - xgd;
-        }
-        return ((y.ag - y.yg) - (x.ag - x.yg)) || (y.ag - x.ag);
-      });
-      document.getElementById('krdSimTable').innerHTML = `
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead><tr style="opacity:.75;border-bottom:1px solid rgba(148,163,184,0.2);">
-            <th style="text-align:left;padding:4px;">#</th><th style="text-align:left;padding:4px;">Takım</th>
-            <th style="padding:4px;">O</th><th style="padding:4px;">AV</th><th style="padding:4px;">P</th>
-          </tr></thead>
-          <tbody>
-            ${list.map((t, idx) => `
-              <tr style="border-bottom:1px solid rgba(148,163,184,0.1);${idx === 0 ? 'background:rgba(22,163,74,0.18);font-weight:800;' : ''}">
-                <td style="padding:5px 4px;">${idx === 0 ? '👑' : idx + 1}</td>
-                <td style="padding:5px 4px;">${t.name}</td>
-                <td style="text-align:center;padding:5px 4px;">${t.o}</td>
-                <td style="text-align:center;padding:5px 4px;">${(t.ag - t.yg) > 0 ? '+' + (t.ag - t.yg) : (t.ag - t.yg)}</td>
-                <td style="text-align:center;padding:5px 4px;font-weight:800;">${t.p}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-    }
-
-    box.addEventListener('input', calcSim);
-    document.getElementById('krdSimReset').addEventListener('click', () => {
-      box.querySelectorAll('input').forEach(i => i.value = '');
-      calcSim();
-    });
-    calcSim();
-  }
-  setInterval(mountSimulator, 3500);
-})();
-</script>
-<script id="krdH2hAndPngSuite">
-(function(){
-  function getFullTable() {
-    const stats = {};
-    (S.teams || []).forEach(t => { stats[t.id] = { id: t.id, name: t.name, o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 }; });
-    const played = (S.matches || []).filter(m => m.played);
-    played.forEach(m => {
-      const h = stats[m.home_id], a = stats[m.away_id];
-      if (!h || !a) return;
-      h.o++; a.o++; h.ag += m.hs; h.yg += m.aws; a.ag += m.aws; a.yg += m.hs;
-      if (m.hs > m.aws) { h.g++; h.p += 3; a.m++; }
-      else if (m.hs < m.aws) { a.g++; a.p += 3; h.m++; }
-      else { h.b++; a.b++; h.p++; a.p++; }
-    });
-    return Object.values(stats).sort((x, y) => {
-      if (y.p !== x.p) return y.p - x.p;
-      const h2h = played.filter(m => (m.home_id === x.id && m.away_id === y.id) || (m.home_id === y.id && m.away_id === x.id));
-      if (h2h.length) {
-        let xp = 0, yp = 0, xgd = 0, ygd = 0;
-        h2h.forEach(m => {
-          if (m.home_id === x.id) {
-            xgd += (m.hs - m.aws); ygd += (m.aws - m.hs);
-            if (m.hs > m.aws) xp += 3; else if (m.hs < m.aws) yp += 3; else { xp++; yp++; }
-          } else {
-            ygd += (m.hs - m.aws); xgd += (m.aws - m.hs);
-            if (m.hs > m.aws) yp += 3; else if (m.hs < m.aws) xp += 3; else { xp++; yp++; }
-          }
-        });
-        if (yp !== xp) return yp - xp;
-        if (ygd !== xgd) return ygd - xgd;
-      }
-      return ((y.ag - y.yg) - (x.ag - x.yg)) || (y.ag - x.ag);
-    });
-  }
-
-  window.downloadKrdStandingsPng = function() {
-    if (typeof S === 'undefined' || !Array.isArray(S.teams)) return;
-    const rows = getFullTable();
-    const w = 960, rowH = 56, headH = 175, footH = 68;
-    const h = headH + (rows.length * rowH) + footH;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#090d16'); bg.addColorStop(1, '#111827');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = '#22c55e';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('🏆 İONELSPIEGEL SUNAR • RESMİ PUAN DURUMU', 44, 52);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 34px sans-serif';
-    ctx.fillText((S.settings && S.settings.title) ? S.settings.title : 'KRD PES LİGİ', 44, 96);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 16px sans-serif';
-    ctx.fillText(new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }), 44, 126);
-
-    ctx.fillStyle = 'rgba(30,41,59,0.9)';
-    ctx.fillRect(36, 142, w - 72, 34);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('#', 54, 164); ctx.fillText('OYUNCU / TAKIM', 100, 164);
-    ctx.fillText('O', 520, 164); ctx.fillText('G', 580, 164); ctx.fillText('B', 640, 164);
-    ctx.fillText('M', 700, 164); ctx.fillText('AV', 765, 164); ctx.fillText('PUAN', 845, 164);
-
-    rows.forEach((t, i) => {
-      const y = headH + (i * rowH);
-      ctx.fillStyle = i === 0 ? 'rgba(22,163,74,0.22)' : (i % 2 === 0 ? 'rgba(15,23,42,0.75)' : 'rgba(30,41,59,0.45)');
-      ctx.fillRect(36, y, w - 72, rowH - 4);
-      ctx.fillStyle = i === 0 ? '#4ade80' : '#f8fafc';
-      ctx.font = i === 0 ? '900 20px sans-serif' : '700 19px sans-serif';
-      ctx.fillText(i === 0 ? '👑' : String(i + 1), 52, y + 34);
-      ctx.fillText(String(t.name).slice(0, 24), 100, y + 34);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText(String(t.o), 520, y + 34);
-      ctx.fillText(String(t.g), 580, y + 34);
-      ctx.fillText(String(t.b), 640, y + 34);
-      ctx.fillText(String(t.m), 700, y + 34);
-      const av = t.ag - t.yg;
-      ctx.fillText(av > 0 ? '+' + av : String(av), 765, y + 34);
-      ctx.fillStyle = i === 0 ? '#4ade80' : '#ffffff';
-      ctx.font = '900 21px sans-serif';
-      ctx.fillText(String(t.p), 858, y + 34);
-    });
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = '600 14px sans-serif';
-    ctx.fillText('kardesler-ligi-2.onrender.com • İkili Averaj Kuralı Aktif', 44, h - 24);
-
-    const a = document.createElement('a');
-    a.download = 'krd-ligi-puan-durumu.png';
-    a.href = c.toDataURL('image/png');
-    a.click();
-  };
-
-  function mountTools() {
-    if (typeof S === 'undefined' || !Array.isArray(S.teams) || S.teams.length < 2) return;
-    const slug = (S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
-    if (location.hash.startsWith('#/yonetici') || location.hash.startsWith('#/' + slug)) return;
-    const app = document.getElementById('app');
-    if (!app || document.getElementById('krdH2hBox')) return;
-
-    const opts = S.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
-    const box = document.createElement('details');
-    box.id = 'krdH2hBox';
-    box.className = 'card';
-    box.style.marginTop = '12px';
-    box.innerHTML = `
-      <summary style="cursor:pointer;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span>⚔️ Kafa Kafaya (H2H) Rekabet & PNG Tablo İndir</span>
-        <span class="tag">AÇ / KAPAT</span>
-      </summary>
-      <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-        <button type="button" class="sm pri" onclick="downloadKrdStandingsPng()">📸 Puan Tablosunu PNG İndir</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <select aria-label="Secim listesi" id="krdH2hA" style="flex:1;min-width:120px;padding:7px;border-radius:8px;">${opts}</select>
-        <span style="font-weight:900;opacity:.7;">VS</span>
-        <select aria-label="Secim listesi" id="krdH2hB" style="flex:1;min-width:120px;padding:7px;border-radius:8px;">${opts}</select>
-      </div>
-      <div id="krdH2hResult" style="margin-top:10px;"></div>
-    `;
-    app.appendChild(box);
-
-    const selA = document.getElementById('krdH2hA');
-    const selB = document.getElementById('krdH2hB');
-    if (S.teams.length > 1) selB.selectedIndex = 1;
-
-    function renderH2h() {
-      const idA = Number(selA.value), idB = Number(selB.value);
-      const out = document.getElementById('krdH2hResult');
-      if (idA === idB) { out.innerHTML = '<div style="font-size:12px;opacity:.75;">Karşılaştırma için iki farklı takım seç.</div>'; return; }
-      const nameA = S.teams.find(t => t.id === idA)?.name || 'Takım 1';
-      const nameB = S.teams.find(t => t.id === idB)?.name || 'Takım 2';
-      const duels = (S.matches || []).filter(m => m.played && ((m.home_id === idA && m.away_id === idB) || (m.home_id === idB && m.away_id === idA)));
-      let wA = 0, wB = 0, dr = 0, gA = 0, gB = 0;
-      duels.forEach(m => {
-        const sA = m.home_id === idA ? m.hs : m.aws;
-        const sB = m.home_id === idA ? m.aws : m.hs;
-        gA += sA; gB += sB;
-        if (sA > sB) wA++; else if (sB > sA) wB++; else dr++;
-      });
-      out.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;background:rgba(15,23,42,0.6);padding:10px;border-radius:10px;">
-          <div><div style="font-size:11px;opacity:.75;">${nameA}</div><div style="font-size:20px;font-weight:900;color:#4ade80;">${wA} G</div><div style="font-size:11px;opacity:.7;">${gA} Gol</div></div>
-          <div><div style="font-size:11px;opacity:.75;">Beraberlik</div><div style="font-size:20px;font-weight:900;">${dr}</div><div style="font-size:11px;opacity:.7;">${duels.length} Maç</div></div>
-          <div><div style="font-size:11px;opacity:.75;">${nameB}</div><div style="font-size:20px;font-weight:900;color:#60a5fa;">${wB} G</div><div style="font-size:11px;opacity:.7;">${gB} Gol</div></div>
-        </div>
-        <div style="display:grid;gap:5px;margin-top:8px;">
-          ${duels.length ? duels.map(m => {
-            const hName = m.home_id === idA ? nameA : nameB;
-            const aName = m.away_id === idA ? nameA : nameB;
-            return `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:rgba(30,41,59,0.5);border-radius:6px;font-size:12px;"><span>H${m.week} • ${hName} - ${aName}</span><b>${m.hs} - ${m.aws}</b></div>`;
-          }).join('') : '<div style="font-size:12px;opacity:.7;text-align:center;padding:6px;">Bu iki rakip arasında henüz oynanmış maç yok.</div>'}
-        </div>
-      `;
-    }
-
-    selA.addEventListener('change', renderH2h);
-    selB.addEventListener('change', renderH2h);
-    renderH2h();
-  }
-  setInterval(mountTools, 3500);
-})();
-</script>
 </main>
 
 <script id="krd-nextgen-logic">
@@ -8657,14 +8341,6 @@ var isAdm = window.isAdm;
       else eqBars.classList.remove('playing');
     }
 
-    // B. En alttaki ikinci tekrarlanan H2H Ac/Kapat kutusunu gizle
-    document.querySelectorAll('div, section, details').forEach(function(el) {
-      if (el.children.length <= 3 && /Kafa Kafaya (H2H) Rekabet & PNG Tablo İndir/i.test(el.textContent || '') && el.offsetHeight > 0 && el.offsetHeight < 120) {
-        el.style.display = 'none';
-      }
-    });
-
-    // C. Sohbet ustundeki ayni ismin cift rozetini (IonelSpiegel + IonelSpiegel{admin}) tek rozete indir
     var cb = document.getElementById('krdChatBox');
     if (cb) {
       var seenNames = {};
@@ -8823,14 +8499,6 @@ var isAdm = window.isAdm;
         }
       });
     }
-
-    // C. Tekrarlanan alttaki H2H Ac/Kapat kutusunu gizle
-    document.querySelectorAll('div, section, details').forEach(function(el) {
-      var txt = (el.textContent || '').trim();
-      if (txt.indexOf('Kafa Kafaya (H2H) Rekabet & PNG Tablo İndir') !== -1 && el.offsetHeight > 0 && el.offsetHeight < 140) {
-        el.style.display = 'none';
-      }
-    });
 
     // D. Tarihi farkli skor kutularini (5+ fark) vurgula
     document.querySelectorAll('#app .grid > div').forEach(function(card) {
