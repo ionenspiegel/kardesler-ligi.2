@@ -399,7 +399,7 @@
     return origFetch.apply(this, [input, init]);
   };
 
-  setInterval(syncAllUi, 350);
+  setInterval(syncAllUi, 3500);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAllUi);
   else syncAllUi();
 
@@ -710,7 +710,7 @@
     window.krdRefreshAdminTelemetry();
   }
 
-  setInterval(mountAdminCommandCenter, 1000);
+  setInterval(mountAdminCommandCenter, 3500);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAdminCommandCenter);
   else mountAdminCommandCenter();
 })();
@@ -1034,7 +1034,7 @@
     }
   }
 
-  setInterval(tickSuite, 800);
+  setInterval(tickSuite, 3500);
   window.krdLoadPublicLiveTicker(false);
   setInterval(() => window.krdLoadPublicLiveTicker(false), 25000);
 })();

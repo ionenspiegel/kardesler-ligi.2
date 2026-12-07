@@ -242,10 +242,17 @@
     setTimeout(runAll, 900);
     setTimeout(runAll, 1800);
     if (document.body) {
+      let observerTimer = null;
+      let observerLocked = false;
       const obs = new MutationObserver(() => {
-        cleanPuanTabAndRadar();
-        setupFixtureToolbar();
-        scheduleFilter();
+        if (observerLocked || observerTimer) return;
+        observerTimer = setTimeout(() => {
+          observerTimer = null;
+          if (observerLocked || location.hash.startsWith('#/yonetici')) return;
+          observerLocked = true;
+          try { cleanPuanTabAndRadar(); setupFixtureToolbar(); scheduleFilter(); }
+          finally { setTimeout(() => { observerLocked = false; }, 500); }
+        }, 350);
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }

@@ -5309,7 +5309,7 @@ events.onmessage = async () => {
     if (typeof window.krdRefreshInfraCard === 'function') window.krdRefreshInfraCard();
   }
 
-  setInterval(mountFounderInfraCard, 900);
+  setInterval(mountFounderInfraCard, 3500);
 
   window.krdRefreshInfraCard = async function () {
     const box = document.getElementById('krdInfraMonitorBody');
@@ -5413,7 +5413,7 @@ events.onmessage = async () => {
       });
     }
 
-    setInterval(removeDuplicateInlineFormBadges, 600);
+    setInterval(removeDuplicateInlineFormBadges, 3500);
     document.addEventListener('DOMContentLoaded', removeDuplicateInlineFormBadges);
   })();
   
@@ -5616,7 +5616,7 @@ events.onmessage = async () => {
       }
     }, true);
 
-    setInterval(applyMenuCleanup, 500);
+    document.addEventListener("hashchange", applyMenuCleanup);
     document.addEventListener('DOMContentLoaded', function () {
       applyMenuCleanup();
       renderCleanChampionsLeague();
@@ -6264,7 +6264,7 @@ events.onmessage = async () => {
     // AI Kontrol Merkezi dogrudan panel() sablonuna gomulu
   }
 
-  setInterval(() => { mountAiWidgets(); if (typeof window.krdApplyAiVisibilityRules === "function") window.krdApplyAiVisibilityRules(); }, 1100);
+  setInterval(() => { mountAiWidgets(); if (typeof window.krdApplyAiVisibilityRules === "function") window.krdApplyAiVisibilityRules(); }, 3500);
 })();
 
 </script>
@@ -7118,7 +7118,7 @@ events.onmessage = async () => {
     }
   }
 
-  setInterval(enhanceUI, 900);
+  setInterval(enhanceUI, 3500);
 })();
 </script>
 
@@ -7178,7 +7178,7 @@ events.onmessage = async () => {
     }).join('');
   }
 
-  setInterval(renderPublicLiveBar, 1200);
+  setInterval(renderPublicLiveBar, 3500);
 })();
 </script>
 
@@ -7329,7 +7329,7 @@ events.onmessage = async () => {
     if (hasOpen) document.body.classList.add('krd-modal-open');
     else document.body.classList.remove('krd-modal-open');
   }
-  setInterval(syncModalState, 250);
+  setInterval(syncModalState, 1000);
   document.addEventListener('click', () => setTimeout(syncModalState, 50));
 })();
 </script>
@@ -7762,7 +7762,7 @@ events.onmessage = async () => {
   }
 
   // Tek hafif motor (1.1 sn)
-  setInterval(syncCleanUI, 1100);
+  setInterval(syncCleanUI, 3500);
 })();
 </script>
 
@@ -8157,7 +8157,7 @@ var isAdm = window.isAdm;
     });
     calcSim();
   }
-  setInterval(mountSimulator, 1200);
+  setInterval(mountSimulator, 3500);
 })();
 </script>
 <script id="krdH2hAndPngSuite">
@@ -8326,7 +8326,7 @@ var isAdm = window.isAdm;
     selB.addEventListener('change', renderH2h);
     renderH2h();
   }
-  setInterval(mountTools, 1200);
+  setInterval(mountTools, 3500);
 })();
 </script>
 </main>
@@ -8408,7 +8408,7 @@ var isAdm = window.isAdm;
     h2hBox.insertAdjacentElement('beforebegin', panel);
   }
 
-  setInterval(mountTitleOddsPanel, 1300);
+  setInterval(mountTitleOddsPanel, 3500);
 })();
 </script>
 
@@ -8720,7 +8720,7 @@ var isAdm = window.isAdm;
     });
   }
 
-  setInterval(mountAdminChatPanel, 1200);
+  setInterval(mountAdminChatPanel, 3500);
 })();
 </script>
 <script id="krd-unified-master-js">
@@ -8858,7 +8858,7 @@ var isAdm = window.isAdm;
   }
 
   enhanceLiveUi();
-  setInterval(enhanceLiveUi, 1000);
+  setInterval(enhanceLiveUi, 3500);
 })();
 </script>
 <script id="krd-pro-suite-js">
@@ -9038,7 +9038,7 @@ var isAdm = window.isAdm;
   }
 
   syncProSuite();
-  setInterval(syncProSuite, 450);
+  setInterval(syncProSuite, 3500);
 })();
 </script>
 <script id="krd-cyber-admin-js">
@@ -9138,7 +9138,7 @@ var isAdm = window.isAdm;
   }
 
   syncCyberAdminTheme();
-  setInterval(syncCyberAdminTheme, 1000);
+  setInterval(syncCyberAdminTheme, 3500);
   window.addEventListener('hashchange', syncCyberAdminTheme);
 })();
 </script>
@@ -9321,7 +9321,7 @@ var isAdm = window.isAdm;
   }
 
   renderHomeRadar();
-  setInterval(renderHomeRadar, 2000);
+  setInterval(renderHomeRadar, 5000);
   window.addEventListener('hashchange', renderHomeRadar);
 })();
 </script>
@@ -9436,7 +9436,7 @@ var isAdm = window.isAdm;
     }
 
   enhanceHomeDerbyAndForms();
-  setInterval(enhanceHomeDerbyAndForms, 1500);
+  setInterval(enhanceHomeDerbyAndForms, 3500);
   window.addEventListener('hashchange', enhanceHomeDerbyAndForms);
 })();
 </script>
@@ -9467,7 +9467,7 @@ var isAdm = window.isAdm;
     }
   }
 
-  setInterval(enforceSubAdminSwitchLock, 500);
+  setInterval(enforceSubAdminSwitchLock, 3500);
 })();
 </script>
 <script id="krd-test-notify-js">
@@ -10038,7 +10038,7 @@ window.adminClTab = function() {
     bar.insertBefore(dock, bar.firstChild);
   }
 
-  setInterval(mountTopLeftBar, 500);
+  setInterval(mountTopLeftBar, 3500);
   if (document.readyState !== 'loading') mountTopLeftBar();
   else document.addEventListener('DOMContentLoaded', mountTopLeftBar);
 })();
@@ -10076,7 +10076,7 @@ window.adminClTab = function() {
       app.parentNode.insertBefore(box, app.nextSibling);
     }
 
-    box.innerHTML = `
+    const nextHtml = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:8px;">
         <div style="font-size:15px;font-weight:900;color:#fde047;display:flex;align-items:center;gap:7px;">
           <span>📜</span><span>KRD LİGİ RESMİ KURALLARI</span>
@@ -10095,9 +10095,13 @@ window.adminClTab = function() {
         `).join('')}
       </div>
     `;
+    if (box.dataset.krdRulesRendered !== "1") {
+      box.innerHTML = nextHtml;
+      box.dataset.krdRulesRendered = "1";
+    }
   }
 
-  setInterval(renderOfficialRules, 800);
+  setInterval(renderOfficialRules, 3500);
   if (document.readyState !== 'loading') renderOfficialRules();
   else document.addEventListener('DOMContentLoaded', renderOfficialRules);
 })();
@@ -10183,7 +10187,7 @@ setInterval(function() {
   btn.textContent = '🃏 Derbi Afişi İndir';
   btn.onclick = function() { window.krdDownloadH2HPoster(selA.value, selB.value); };
   wrap.appendChild(btn);
-}, 900);
+}, 3500);
 </script>
 <script id="krd-top-studio-redesign-js">
 (function() {
@@ -10281,7 +10285,7 @@ setInterval(function() {
     }
   }
 
-  setInterval(upgradeStudioTopBar, 700);
+  setInterval(upgradeStudioTopBar, 3500);
   if (document.readyState !== 'loading') upgradeStudioTopBar();
   else document.addEventListener('DOMContentLoaded', upgradeStudioTopBar);
 })();
@@ -10328,7 +10332,7 @@ setInterval(function() {
         window.krdGoToBottomChat();
       };
     }
-  }, 600);
+  }, 3500);
 })();
 </script>
 <script id="krd-bell-studio-js">
@@ -10480,10 +10484,7 @@ setInterval(function() {
 
   // Sayfa acildiginda izin zaten verilmişse aboneligi arka planda tazele
   setTimeout(function() { syncPushSubscription(true).then(refreshStudioBell); }, 1200);
-  setInterval(function() {
-    refreshStudioBell();
-    document.querySelectorAll('#krdPushBtn, .krd-push-btn, #krdPushBellBtn, #krdNotifBellBtn, .krd-bell-fab, #krdChatFab, #krdTopQuickBar').forEach(el => el.remove());
-  }, 800);
+  setInterval(refreshStudioBell, 3500);
 })();
 </script>
 <script id="krd-admin-pro-overhaul-js">
@@ -10564,7 +10565,7 @@ setInterval(function() {
     }
   }
 
-  setInterval(syncAdminLayout, 450);
+  setInterval(syncAdminLayout, 3500);
   window.addEventListener('hashchange', syncAdminLayout);
   if (document.readyState !== 'loading') syncAdminLayout();
   else document.addEventListener('DOMContentLoaded', syncAdminLayout);
@@ -10857,7 +10858,7 @@ setInterval(function() {
   setInterval(() => {
     injectAchievementsToDom();
     mountAdminStudioTools();
-  }, 800);
+  }, 3500);
 })();
 </script>
 <script id="krd-live-draw-sync-js">
@@ -10910,7 +10911,7 @@ setInterval(function() {
       ? pairs.map((p, i) => '<div class="krd-live-draw-pair-item"><span>🏆 ' + (i + 1) + '. Eşleşme</span><span>' + p + '</span></div>').join('')
       : '<div style="text-align:center;font-size:13px;color:#fde047;padding:8px;">🎲 Torba karıştırılıyor, eşleşmeler birazdan düşecek...</div>';
 
-    card.innerHTML =
+    const nextHtml =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="background:#ef4444;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:900;">🔴 CANLI KURA YAYINI</span>' +
@@ -10920,6 +10921,10 @@ setInterval(function() {
       '</div>' +
       '<div class="krd-draw-drum ' + (drawData.spinning ? 'spinning' : '') + '">' + (drawData.currentDrum || '🏆 KURA TORBASI') + '</div>' +
       '<div style="display:grid;gap:7px;margin-top:10px;">' + pairsHtml + '</div>';
+    if (card.dataset.krdHtml !== nextHtml) {
+      card.dataset.krdHtml = nextHtml;
+      card.innerHTML = nextHtml;
+    }
   }
 
   window.krdOpenLiveDrawModal = function() {
@@ -11129,12 +11134,12 @@ setInterval(function() {
     };
   };
 
-  setInterval(renderMainMenuLiveDraw, 600);
+  setInterval(renderMainMenuLiveDraw, 1500);
 })();
 </script>
 <script src="/js/draw.js" defer></script>
-    <script src="/js/admin-login.js?v=20261202k" defer></script>
-  <script src="/js/home-layout-fix.js?v=20261202q" defer></script>
+    <script src="/js/admin-login.js?v=20261207m1" defer></script>
+  <script src="/js/home-layout-fix.js?v=20261207m1" defer></script>
 <script id="krdTypingScrollLock">
 (function(){
   let lockedScrollY = null;
@@ -11295,11 +11300,11 @@ setInterval(function() {
     }
   }
 
-  setInterval(injectNavButtons, 400);
+  setInterval(injectNavButtons, 3500);
   document.addEventListener('DOMContentLoaded', injectNavButtons);
 })();
 </script>
-<script src="/js/krd-ai-studio.js?v=202612160"></script>
+<script src="/js/krd-ai-studio.js?v=20261207m1"></script>
 <style id="krdMasterArena2026">
   /* === KRD CHAMPIONS ARENA 2026 — TEK PARCA MODERN ARAYUZ === */
   :root {
@@ -11538,7 +11543,7 @@ setInterval(function() {
     }
   }
 
-  setInterval(applyCleanDom, 650);
+  setInterval(applyCleanDom, 3500);
   document.addEventListener('DOMContentLoaded', applyCleanDom);
 })();
 </script>
@@ -11751,11 +11756,11 @@ setInterval(function() {
 
     // Eger #app icinde .tabs veya .login gorunmuyorsa render() tetikle
     var app = document.getElementById('app');
-    if (app && !app.querySelector('.tabs') && !app.querySelector('.login') && typeof render === 'function') {
+    if (app && app.children.length === 0 && !app.querySelector('.tabs, .login, input[type="password"], form') && typeof render === 'function') {
       render();
     }
   }
-  setInterval(cleanAdminView, 500);
+  setInterval(cleanAdminView, 3500);
   window.addEventListener('hashchange', cleanAdminView);
   document.addEventListener('DOMContentLoaded', cleanAdminView);
 })();

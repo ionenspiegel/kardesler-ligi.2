@@ -113,7 +113,7 @@
       const obs = new MutationObserver(() => enhanceAdmin());
       obs.observe(document.body, { childList: true, subtree: true });
     }
-    setInterval(enhanceAdmin, 400);
+    setInterval(enhanceAdmin, 3500);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
