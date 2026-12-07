@@ -501,28 +501,6 @@
       });
     }
 
-    if (played.length && table.length && !document.getElementById('krdPodium')) {
-      const pod = document.createElement('div'); pod.id = 'krdPodium';
-      const atk = [...table].sort((a, b) => b.ag - a.ag)[0];
-      const def = [...table].filter(x => x.o > 0).sort((a, b) => (a.yg / a.o) - (b.yg / b.o))[0] || table[0];
-      const hm = [...played].sort((a, b) => ((+b.hs + +b.aws) - (+a.hs + +a.aws)))[0];
-      pod.innerHTML = `
-        <div class="krd-pod-item"><span style="font-size:10px;font-weight:800;color:#facc15;">⚽ ALTIN AYAKKABI</span><b>${esc(atk.name)}</b><span style="font-size:11px;opacity:.8;">${atk.ag} Gol</span></div>
-        <div class="krd-pod-item"><span style="font-size:10px;font-weight:800;color:#38bdf8;">🧤 ALTIN ELDİVEN</span><b>${esc(def.name)}</b><span style="font-size:11px;opacity:.8;">${def.yg} Yenen Gol</span></div>
-        <div class="krd-pod-item"><span style="font-size:10px;font-weight:800;color:#fb7185;">⚡ EN GOLLÜ MAÇ</span><b>${esc(tMap[hm.home_id] || 'Ev')} ${hm.hs}-${hm.aws} ${esc(tMap[hm.away_id] || 'Dep')}</b><span style="font-size:11px;opacity:.8;">Hafta ${hm.week}</span></div>`;
-      const anc = document.getElementById('krdLeagueHubDrawer') || tbl;
-      if (anc && anc.parentNode) anc.parentNode.insertBefore(pod, anc.nextSibling);
-    }
-
-    const hubBody = document.querySelector('#krdLeagueHubDrawer .krd-hub-body');
-    if (hubBody && !document.getElementById('krdPngTableBtn')) {
-      const b = document.createElement('button'); b.id = 'krdPngTableBtn'; b.type = 'button'; b.className = 'pri';
-      b.style.cssText = 'width:100%;font-size:12px;font-weight:800;';
-      b.textContent = '📸 Puan Tablosu Afişi İndir (PNG)';
-      b.onclick = window.krdStandingsPng;
-      hubBody.appendChild(b);
-    }
-
     const grid = app.querySelector('.grid');
     if (grid) {
       Array.from(grid.children).forEach(card => {
@@ -2016,50 +1994,7 @@
     });
   }
 
-  // 2. HERKESIN KALAN MACI OZET CUBUGU (Siradaki Maclar ustunde aktif fikstur ozeti)
-  function renderRemainingSummaryBar() {
-    if (document.getElementById('krdRemainingBar')) return;
-    var headings = Array.from(document.querySelectorAll('h2, h3, .sh, div')).filter(function(el) {
-      return (el.textContent || '').trim() === 'Sıradaki Maçlar';
-    });
-    if (!headings.length) return;
-
-    var data = window.__lastLeagueData || window.DATA || {};
-    var matches = Array.isArray(data.matches) ? data.matches : [];
-    var remaining = matches.filter(function(m) {
-      if (!m || m.played) return false;
-      var h = String(m.home || m.h || ''), a = String(m.away || m.a || '');
-      // Hukmen tamamlanan Mert ve Omer maclarini aktif fiksturden ayir
-      if (/^(Mert|Ömer|Omer)$/i.test(h) || /^(Mert|Ömer|Omer)$/i.test(a)) return false;
-      return true;
-    });
-    if (!remaining.length) return;
-
-    var counts = {};
-    remaining.forEach(function(m) {
-      var h = m.home || m.h, a = m.away || m.a;
-      counts[h] = (counts[h] || 0) + 1;
-      counts[a] = (counts[a] || 0) + 1;
-    });
-
-    var pills = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).map(function(p) {
-      return '<span style="background:#1e293b;border:1px solid rgba(56,189,248,0.3);padding:4px 9px;border-radius:8px;font-size:11px;white-space:nowrap">' +
-        '<b>' + p + '</b>: <span style="color:#38bdf8;font-weight:700">' + counts[p] + ' maç</span>' +
-      '</span>';
-    }).join('');
-
-    var bar = document.createElement('div');
-    bar.id = 'krdRemainingBar';
-    bar.style.cssText = 'background:#0f172a;border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:10px 12px;margin:8px 0 12px';
-    bar.innerHTML =
-      '<div style="font-size:11px;font-weight:800;color:#10b981;margin-bottom:6px">📅 AKTİF KALAN MAÇ SAYILARI (TOPLAM ' + remaining.length + ' MAÇ)</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px">' + pills + '</div>';
-
-    var target = headings[0].closest('.sh') || headings[0];
-    target.parentElement.insertBefore(bar, target.nextSibling);
-  }
-
-  // 3. YONETICI PANELINDE "BITIR" BUTONUNA BASILDIGINDA CANLI AKISA OTOMATIK SKOR BILDIRIMI
+  // 2. YONETICI PANELINDE "BITIR" BUTONUNA BASILDIGINDA CANLI AKISA OTOMATIK SKOR BILDIRIMI
   function hookAdminFinishTicker() {
     document.querySelectorAll('button').forEach(function(btn) {
       if ((btn.textContent || '').trim() !== '✓ Bitir' || btn.dataset.tickerHooked === '1') return;
@@ -2083,7 +2018,6 @@
 
   setInterval(function() {
     bindMatchPosterButtons();
-    renderRemainingSummaryBar();
     hookAdminFinishTicker();
   }, 900);
 })();

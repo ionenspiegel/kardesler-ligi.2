@@ -37,6 +37,12 @@ assert.ok(/window\.krdArchiveOnlyNow\s*=\s*async function/.test(html), 'Şampiyo
 assert.ok(/window\.krdFinishSeasonNow\s*=\s*async function/.test(html), 'Sezon bitirme handlerı window üzerinde tanımlı olmalı');
 assert.ok(html.includes("'/api/admin/archive-champion'"), 'Şampiyon arşivleme mevcut API uç noktasını kullanmalı');
 assert.ok(html.includes("'/api/admin/season'"), 'Sezon bitirme mevcut API uç noktasını kullanmalı');
+assert.ok(!html.includes('function statsBar()'), 'Ana sayfa özet istatistik şablonu kaldırılmış olmalı');
+assert.ok(!html.includes('function seasonAwardsSection()'), 'Ana sayfa sezon ödülleri şablonu kaldırılmış olmalı');
+assert.ok(!html.includes('<h2>Son Maçlar</h2>'), 'Ana sayfa oynanan maç özeti kaldırılmış olmalı');
+assert.ok(!html.includes('<h2>Sıradaki Maçlar</h2>'), 'Ana sayfa sıradaki maç özeti kaldırılmış olmalı');
+assert.ok(html.includes('#app:not(:has(#admPanel, #adminPanel)) :is('), 'Gizleme CSS kuralı yönetici panelini kapsam dışında bırakmalı');
+assert.ok(html.includes('#krdHomeRadarWrap') && html.includes('#krdLeagueHubDrawer'), 'Eski dinamik istatistik ve Lig Merkezi blokları CSS ile de gizlenmeli');
 
 console.log('3/4 [Inline Script Dogrulama] Tum HTML ici JS bloklari derleniyor...');
 const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -50,6 +56,10 @@ assert.ok(count > 0, 'En az bir inline script dogrulanmali');
 console.log('4/4 [Harici JS Modulu] public/js/draw.js sozdizimi kontrol ediliyor...');
 const drawJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'draw.js'), 'utf8');
 new Function(drawJs);
+const masterJs = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');
+new Function(masterJs);
+const layoutFixJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'home-layout-fix.js'), 'utf8');
+new Function(layoutFixJs);
 
 console.log('5/5 [Guvenlik & Sema Kontrolleri] server.js kurallari denetleniyor...');
 const srvCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
