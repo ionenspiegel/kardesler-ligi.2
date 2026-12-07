@@ -3647,7 +3647,7 @@ function predBar(m){
     +'</div>'+statusHtml+'</div>';
 }
 
-function predictionLeaderboard(){
+function predictionLeaderboard(){ return ""; 
   if(getPlayoffCfg().hide_pred_board)return '';
   const preds=allPredictions();
   const scores={};
@@ -3842,7 +3842,7 @@ function adminExtrasTab(){
   return '<div class="card"><h3>🎨 Eklemeler ve Görüntü Ayarları</h3>'
     +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px">'
     +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_news" '+(!cfg.hide_news?'checked':'')+'> 📰 Spor Gazetesi Manşetleri</label>'
-    +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_pred" '+(!cfg.hide_pred_board?'checked':'')+'> 🎯 Tahmin Kralı Tablosu</label>'
+    
     +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_po" '+(!cfg.hidden?'checked':'')+'> 🏆 Kupa / Play-Off Ağacı</label>'
     +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_conf" '+(!cfg.no_confetti?'checked':'')+'> 🎉 Gol / Maç Sonu Konfetisi</label>'
     +'</div>'
@@ -3873,7 +3873,7 @@ function adminExtrasTab(){
     +'</div>'
     +(news.length?news.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><span><b style="color:#fbbf24">['+esc(n.kicker)+']</b> '+esc(n.title)+'</span><button type="button" class="xs bad" onclick="delCustomHeadline('+i+')">Sil</button></div>').join(''):'<div class="mut" style="font-size:12px">Henüz özel manşet eklenmedi (otomatik manşetler aktif).</div>')
     +'</div>'
-    +'<div class="card"><h3>🎯 Tahmin Kralı & Oy Yönetimi</h3>'
+    +'<div class="card" style="display:none"><h3>🎯 Tahmin Kralı & Oy Yönetimi</h3>'
     +(users.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+users.map(u=>'<span class="tag" style="display:inline-flex;align-items:center;gap:6px">👤 '+esc(u)+' <button type="button" class="xs bad" data-user="'+esc(u)+'" onclick="delPredictorUser(this.dataset.user)">×</button></span>').join('')+'</div>':'<div class="mut" style="font-size:12px;margin-bottom:10px">Henüz kayıtlı tahminci yok.</div>')
     +'<button type="button" class="sm bad" onclick="resetAllPredictions()">🗑 Tüm Tahminleri Sıfırla</button></div>';
 }
@@ -4066,7 +4066,7 @@ function home(){const s=S.settings,pl=S.matches.filter(m=>m.played).sort((a,b)=>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
  <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:'<div class="empty">Henüz takım yok.</div>'}</div>
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
- ${h2hSection()}${predictionLeaderboard()}${playoffSection()}
+ ${h2hSection()}${playoffSection()}
  
  ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="tabs"><button class="${htab==='ozet'?'on':''}" onclick="htab='ozet';render()">Özet</button>${weeks.map(w=>`<button class="${htab===w?'on':''}" onclick="htab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:mSec}
  <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>${ars.length?`<div class="grid">${ars.map(a=>`<div class="champ" onclick="archView=${a.id};render()"><div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b></div><span class="tag">Tabloyu Gör →</span></div>`).join('')}</div>`:`<div class="card mut" style="border:1px dashed rgba(250,204,21,.35);text-align:center;padding:16px;">👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!</div>`}

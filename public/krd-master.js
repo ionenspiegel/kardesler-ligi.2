@@ -463,7 +463,7 @@
     } else if (tab === 'predict') {
       const up = matches.filter(m => !m.played).slice(0, 8);
       const playedMap = Object.fromEntries(matches.filter(m => m.played).map(m => [String(m.id), m]));
-      const nick = localStorage.getItem('krd_pred_nick') || '';
+      return; const nick = '';
       const preds = (window._krdData && window._krdData.predictions) || {};
       const myP = preds[nick] || {};
 
