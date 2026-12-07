@@ -833,7 +833,7 @@
     } catch {}
   }
 
-  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 3000);
+  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) pollMaintenanceStatus();
   });
@@ -1204,11 +1204,12 @@
     }
 
     const trackHtml = items.join('<span class="krd-tick-sep">✦</span>');
-    bar.innerHTML =
+    const markup =
       '<div class="krd-ticker-label"><span class="krd-pulse-dot"></span>CANLI AKIŞ</div>' +
       '<div class="krd-ticker-viewport">' +
         '<div class="krd-ticker-track">' + trackHtml + '<span class="krd-tick-sep">✦</span>' + trackHtml + '</div>' +
       '</div>';
+    if (bar.innerHTML !== markup) bar.innerHTML = markup;
   }
 
   let lastAnnouncement = '';
@@ -1251,9 +1252,9 @@
 
   window.addEventListener('load', () => {
     fixButtonsAndContrast();
-    // Ilk acilista sayfanin kendi /api/league istegiyle birlessin diye 1.2sn sonra baslat, sonra 7sn aralikla kontrol et
+    // Ilk acilista sayfanin kendi /api/league istegiyle birlessin diye 1.2sn sonra baslat.
     setTimeout(pollOnce, 1200);
-    setInterval(pollOnce, 7000);
+    setInterval(pollOnce, 10000);
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -1390,7 +1391,7 @@
   var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
   var isAdminRoute = (location.hash || '').startsWith('#/yonetici') ||
     (location.hash || '').startsWith('#/' + adminSlug);
-  setInterval(checkAdminUI, isAdminRoute ? 600 : 4000);
+  setInterval(checkAdminUI, isAdminRoute ? 600 : 10000);
   window.addEventListener('hashchange', checkAdminUI);
 })();
 
@@ -1503,7 +1504,7 @@
     var layoutTimer = null;
     var layoutObserver = new MutationObserver(function() {
       clearTimeout(layoutTimer);
-      layoutTimer = setTimeout(polishLayout, 150);
+      layoutTimer = setTimeout(polishLayout, 1000);
     });
     layoutObserver.observe(app, { childList: true });
   }
@@ -1606,7 +1607,7 @@
     var polishTimer = null;
     var polishObserver = new MutationObserver(function() {
       clearTimeout(polishTimer);
-      polishTimer = setTimeout(applyVisitorOnlyPolish, 150);
+      polishTimer = setTimeout(applyVisitorOnlyPolish, 1000);
     });
     polishObserver.observe(app, { childList: true });
   }
@@ -1903,7 +1904,7 @@
     highlightMatchOfTheWeek();
     bindStandingsClick();
     injectBulletinButton();
-  }, 900);
+  }, 10000);
 })();
 
 
@@ -2085,7 +2086,7 @@
     bindMatchPosterButtons();
     renderRemainingSummaryBar();
     hookAdminFinishTicker();
-  }, 900);
+  }, 10000);
 })();
 
 
@@ -2153,44 +2154,48 @@
     var iso = getDeadlineIso();
     var note = getDeadlineNote();
     if (!iso || iso === 'off') {
-      bar.style.display = 'none';
+      if (bar.style.display !== 'none') bar.style.display = 'none';
       return;
     }
-    bar.style.display = 'flex';
+    if (bar.style.display !== 'flex') bar.style.display = 'flex';
 
     var targetMs = new Date(iso).getTime();
     if (isNaN(targetMs)) {
-      bar.style.display = 'none';
+      if (bar.style.display !== 'none') bar.style.display = 'none';
       return;
     }
 
     var diff = targetMs - Date.now();
+    var expired = diff <= 0;
     var dtObj = new Date(targetMs);
     var dateLabel = dtObj.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) + ' ' +
                     dtObj.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-
-    if (diff > 0) {
+    var timeStr = 'SÜRE BİTTİ';
+    if (!expired) {
       var d = Math.floor(diff / 86400000);
       var h = Math.floor((diff % 86400000) / 3600000);
       var m = Math.floor((diff % 3600000) / 60000);
       var s = Math.floor((diff % 60000) / 1000);
       var pad = function(n) { return n < 10 ? '0' + n : String(n); };
-      var timeStr = (d > 0 ? d + 'g ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
-
-      bar.innerHTML =
-        '<div style="display:flex;flex-direction:column;gap:2px">' +
-          '<span style="color:#facc15;font-weight:800;font-size:11.5px">⏳ ' + note + '</span>' +
-          '<span style="color:#94a3b8;font-size:10.5px">Son Teslim: ' + dateLabel + '</span>' +
-        '</div>' +
-        '<span class="krd-cd-badge">' + timeStr + '</span>';
-    } else {
-      bar.innerHTML =
-        '<div style="display:flex;flex-direction:column;gap:2px">' +
-          '<span style="color:#f87171;font-weight:800;font-size:11.5px">⚠️ ' + note + ' Doldu</span>' +
-          '<span style="color:#cbd5e1;font-size:10.5px">Oynanmayan maçlar 0-0 / hükmen işleminde</span>' +
-        '</div>' +
-        '<span class="krd-cd-badge" style="background:rgba(239,68,68,0.3);color:#fff">SÜRE BİTTİ</span>';
+      timeStr = (d > 0 ? d + 'g ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
     }
+
+    var signature = [note, dateLabel, expired ? 'expired' : 'active'].join('|');
+    if (bar.dataset.krdCountdownSignature !== signature) {
+      bar.innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:2px">' +
+          '<span style="color:' + (expired ? '#f87171' : '#facc15') + ';font-weight:800;font-size:11.5px">' +
+            (expired ? '⚠️ ' + note + ' Doldu' : '⏳ ' + note) +
+          '</span>' +
+          '<span style="color:' + (expired ? '#cbd5e1' : '#94a3b8') + ';font-size:10.5px">' +
+            (expired ? 'Oynanmayan maçlar 0-0 / hükmen işleminde' : 'Son Teslim: ' + dateLabel) +
+          '</span>' +
+        '</div>' +
+        '<span class="krd-cd-badge"' + (expired ? ' style="background:rgba(239,68,68,0.3);color:#fff"' : '') + '></span>';
+      bar.dataset.krdCountdownSignature = signature;
+    }
+    var badge = bar.querySelector('.krd-cd-badge');
+    if (badge && badge.textContent !== timeStr) badge.textContent = timeStr;
   }
 
   // Yönetici ekranındaki aktif sekme kartının içine doğrudan Maç Teslim Süresi ayar kutusu ekler
@@ -2280,10 +2285,8 @@
     };
   }
 
-  setInterval(function() {
-    renderGeneralCountdown();
-    injectAdminDeadlineControl();
-  }, 600);
+  setInterval(renderGeneralCountdown, 1000);
+  setInterval(injectAdminDeadlineControl, 10000);
 })();
 
 
@@ -2298,7 +2301,7 @@
   var recentMatchesText = '';
 
   function findTickerMarquee() {
-    var tickerBar = document.getElementById('krdLiveTickerBar') || document.querySelector('.ticker');
+    var tickerBar = document.querySelector('.ticker');
     if (!tickerBar) return null;
     return tickerBar.querySelector('marquee, .marquee, span:last-child, div:last-child');
   }
@@ -2359,7 +2362,7 @@
   }
 
   refreshRecentMatchesForTicker();
-  setInterval(applyCombinedTicker, 3000);
+  setInterval(applyCombinedTicker, 10000);
   setInterval(refreshRecentMatchesForTicker, 30000);
 })();
 
@@ -2373,8 +2376,15 @@
   window.__krdModalEscapeFix = true;
 
   function portalActiveModals() {
+    if (document.body.classList.contains('krd-admin-page') ||
+        document.body.classList.contains('krd-is-admin') ||
+        document.querySelector('#admPanel, #adminPanel')) return;
     var modals = document.querySelectorAll('.modal');
     modals.forEach(function(m) {
+      var state = window.getComputedStyle(m);
+      var isOpen = m.matches('.open, .show, [aria-hidden="false"]') ||
+        (state.display !== 'none' && state.visibility !== 'hidden' && state.opacity !== '0' && m.offsetHeight > 40);
+      if (!isOpen) return;
       if (m.parentElement !== document.body) {
         document.body.appendChild(m);
       }
@@ -2396,7 +2406,7 @@
   var modalTimer = null;
   var obs = new MutationObserver(function() {
     clearTimeout(modalTimer);
-    modalTimer = setTimeout(portalActiveModals, 100);
+    modalTimer = setTimeout(portalActiveModals, 1000);
   });
 
   if (document.body) {
