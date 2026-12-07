@@ -75,13 +75,17 @@ const masterJs = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js')
 new Function(masterJs);
 assert.ok(masterJs.includes('bar.dataset.krdStableMarkup !== nextMarkup'), 'Canlı akış şeridi aynı içerikte yeniden çizilmemeli');
 assert.ok(masterJs.includes("if (el.id === 'krdChampionsMuseum')"), 'Şampiyonlar Müzesi sekme filtrelerinde gizlenmemeli');
+assert.ok(!masterJs.includes('⚔️ Kafa Kafaya (H2H) Rekabet Analizi'), 'H2H rekabet kartı public dedicated panel içinde üretilmemeli');
+assert.ok(masterJs.includes("tab === 'all' || tab === 'table' || tab === 'fixtures'"), 'H2H içeren public fikstür paneli oluşturulmamalı');
+assert.ok(masterJs.includes(':has(.krd-h2h-grid) { display: none !important; }') && masterJs.includes('function hidePublicH2HCard()'), 'Public H2H kartı CSS ve render sonrası temizliğiyle gizlenmeli');
+assert.ok(masterJs.includes("if (isAdm() || document.body.classList.contains('krd-admin-page')) return;"), 'H2H temizliği yönetici sayfasını kapsamamalı');
 const layoutFixJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'home-layout-fix.js'), 'utf8');
 new Function(layoutFixJs);
 
 console.log('5/5 [Guvenlik & Sema Kontrolleri] server.js kurallari denetleniyor...');
 const srvCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 const swCode = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
-assert.ok(swCode.includes('krd-cache-20261207-ui-stability-14'), 'Service worker cache sürümü güncellenmeli');
+assert.ok(swCode.includes('krd-cache-20261207-ui-stability-15'), 'Service worker cache sürümü güncellenmeli');
 assert.ok(srvCode.includes("P === '/api/admin/archive-champion'") && srvCode.includes('INSERT INTO ${ARCHIVES}(season,champion,data,archived_at)'), 'Şampiyon arşivleme APIsi PostgreSQL arşiv tablosuna yazmalı');
 assert.ok(srvCode.includes("Content-Type': 'application/json; charset=utf-8'") && srvCode.includes('res.end(JSON.stringify(obj))'), 'API yanıtları geçerli JSON olarak dönmeli');
 const archiveRouteStart = srvCode.indexOf("if (M === 'POST' && P === '/api/admin/archive-champion')");

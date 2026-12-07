@@ -158,11 +158,7 @@
         background: rgba(15, 23, 42, .92); border: 1px solid rgba(250, 204, 21, .28);
         border-radius: 12px; padding: 9px 11px; display: grid; gap: 2px;
       }
-      .krd-h2h-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
-      .krd-h2h-grid select {
-        padding: 8px; border-radius: 9px; border: 1px solid #334155;
-        background: #020617; color: #fff; font-size: 12.5px; font-weight: 700;
-      }
+      body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdDedicatedView .krd-clean-card:has(.krd-h2h-grid) { display: none !important; }
       .krd-derby { border: 1.5px solid rgba(250,204,21,.7) !important; box-shadow: 0 0 18px rgba(250,204,21,.18); }
       .krd-derby-badge {
         display: inline-block; margin-bottom: 5px; padding: 2px 8px; border-radius: 999px;
@@ -311,41 +307,6 @@
     }
   };
 
-  window.krdUpdateH2H = function () {
-    const st = getS() || {};
-    const t1 = Number(document.getElementById('krdH2H_A')?.value);
-    const t2 = Number(document.getElementById('krdH2H_B')?.value);
-    const out = document.getElementById('krdH2HResult');
-    if (!out || !t1 || !t2 || t1 === t2) {
-      if (out) out.innerHTML = '<div class="mut" style="font-size:12px;">Karşılaştırmak için iki farklı kulüp seçin.</div>';
-      return;
-    }
-    const tMap = Object.fromEntries((st.teams || []).map(t => [t.id, t.name]));
-    const between = (st.matches || []).filter(m =>
-      m.played && ((m.home_id === t1 && m.away_id === t2) || (m.home_id === t2 && m.away_id === t1))
-    );
-    if (!between.length) {
-      out.innerHTML = '<div class="mut" style="font-size:12px;">Bu iki kulüp arasında henüz oynanmış maç yok.</div>';
-      return;
-    }
-    let w1 = 0, w2 = 0, dr = 0, g1 = 0, g2 = 0;
-    between.forEach(m => {
-      const s1 = m.home_id === t1 ? +m.hs : +m.aws;
-      const s2 = m.home_id === t1 ? +m.aws : +m.hs;
-      g1 += s1; g2 += s2;
-      if (s1 > s2) w1++; else if (s2 > s1) w2++; else dr++;
-    });
-    out.innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;text-align:center;background:rgba(2,6,23,.65);padding:10px;border-radius:10px;border:1px solid rgba(56,189,248,.25);">
-        <div><b style="color:#38bdf8;font-size:18px;">${w1}</b><div style="font-size:11px;">${esc(tMap[t1])} Galibiyet (${g1} Gol)</div></div>
-        <div style="padding:0 12px;"><b style="color:#facc15;font-size:18px;">${dr}</b><div style="font-size:11px;">Beraberlik</div></div>
-        <div><b style="color:#fb7185;font-size:18px;">${w2}</b><div style="font-size:11px;">${esc(tMap[t2])} Galibiyet (${g2} Gol)</div></div>
-      </div>
-      <div style="margin-top:6px;display:grid;gap:4px;font-size:12px;">
-        ${between.map(m => `<div style="padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.04);">Hafta ${m.week}: <b>${esc(tMap[m.home_id])} ${m.hs} - ${m.aws} ${esc(tMap[m.away_id])}</b></div>`).join('')}
-      </div>`;
-  };
-
   function ensurePersistentChrome() {
     const app = document.getElementById('app');
     if (!app || !app.parentNode) return;
@@ -397,7 +358,7 @@
     const tab = window._krdActiveTab || 'all';
     let host = document.getElementById('krdDedicatedView');
 
-    if (tab === 'all' || tab === 'table') {
+    if (tab === 'all' || tab === 'table' || tab === 'fixtures') {
       if (host) host.remove();
       return;
     }
@@ -408,27 +369,9 @@
       app.parentNode.insertBefore(host, app);
     }
 
-    const st = getS() || {};
-    const teams = st.teams || [];
-    const matches = st.matches || [];
-    const tMap = Object.fromEntries(teams.map(t => [t.id, t.name]));
     const ex = (window._krdData && window._krdData.extras) || {};
 
-    if (tab === 'fixtures') {
-      const opts = teams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-      const opts2 = teams.map((t, i) => `<option value="${t.id}" ${i === 1 ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
-      host.innerHTML = `
-        <div class="krd-clean-card">
-          <b style="color:#38bdf8;font-size:14px;">⚔️ Kafa Kafaya (H2H) Rekabet Analizi</b>
-          <div class="krd-h2h-grid">
-            <select id="krdH2H_A" onchange="window.krdUpdateH2H()">${opts}</select>
-            <b style="color:#facc15;">VS</b>
-            <select id="krdH2H_B" onchange="window.krdUpdateH2H()">${opts2}</select>
-          </div>
-          <div id="krdH2HResult"></div>
-        </div>`;
-      window.krdUpdateH2H();
-    } else if (tab === 'rules') {
+    if (tab === 'rules') {
       const txt = (ex.rules && ex.rules.trim()) ? ex.rules : DEFAULT_RULES;
       host.innerHTML = `
         <div class="krd-clean-card">
@@ -731,6 +674,19 @@
     } finally {
       _isApplying = false;
     }
+    hidePublicH2HCard();
+  }
+
+  function hidePublicH2HCard() {
+    if (isAdm() || document.body.classList.contains('krd-admin-page')) return;
+    const headings = document.querySelectorAll('#app h1, #app h2, #app h3, #app b, #krdDedicatedView h1, #krdDedicatedView h2, #krdDedicatedView h3, #krdDedicatedView b');
+    headings.forEach(heading => {
+      if (heading.closest('#admPanel, #adminPanel')) return;
+      const text = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text.includes('Kafa Kafaya') || !text.includes('H2H') || !text.includes('Rekabet Analizi')) return;
+      const card = heading.closest('.card, .krd-clean-card') || heading.parentElement;
+      if (card) card.style.setProperty('display', 'none', 'important');
+    });
   }
 
   function attachAppObserver() {
