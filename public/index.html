@@ -3299,10 +3299,10 @@ function playSfx(type){
 }
 function toggleSfx(){sfxOn=!sfxOn;localStorage.setItem('kl_sfx',sfxOn?'1':'0');toast(sfxOn?'Ses efektleri açıldı':'Ses efektleri kapatıldı');render()}
 
-window.api = async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-KL':'1'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Hata');return d}
+window.api = async function api(m,u,b,options){const init={method:m,headers:{'Content-Type':'application/json','X-KL':'1'},body:b?JSON.stringify(b):undefined,credentials:'same-origin'};if(options&&options.signal)init.signal=options.signal;const r=await fetch(u,init);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Hata');return d}
 function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
-async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);window.S=S;if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
+async function load(options){const requestOptions=options&&options.signal?{signal:options.signal}:undefined;[S,ME]=await Promise.all([api('GET','/api/league',undefined,requestOptions),api('GET','/api/me',undefined,requestOptions)]);window.S=S;if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
 function liveRenderSignature(){return JSON.stringify([S,ME])}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
 function champStars(name){
@@ -4480,17 +4480,24 @@ async function runSeasonAction(button,url,payload,confirmMessage,successMessage,
  if(!confirm(confirmMessage))return false;
  seasonActionBusy=true;
  const oldText=button?button.textContent:'';
- if(button){button.disabled=true;button.textContent='⏳ İşleniyor...';}
+ const oldDisabled=button?button.disabled:false;
+ let controller=null,timeoutId=null;
+ let timedOut=false;
  try{
-  await window.api('POST',url,payload);
+  controller=new AbortController();
+  timeoutId=setTimeout(()=>{timedOut=true;controller.abort()},12000);
+  if(button){button.disabled=true;button.textContent='⏳ İşleniyor...';}
+  const result=await window.api('POST',url,payload,{signal:controller.signal});
+  if(!result||(result.ok!==1&&result.ok!==true))throw new Error(result&&result.error||'Sunucu geçerli bir başarı yanıtı vermedi.');
   toast(successMessage);
-  try{await load();render()}
-  catch(e){toast('İşlem tamamlandı ancak yönetici ekranı yenilenemedi: '+(e.message||'Bilinmeyen hata'),1)}
+  try{await load({signal:controller.signal});render()}
+  catch(e){toast('İşlem kaydedildi ancak ekran yenilenemedi: '+(timedOut?'12 saniyede yanıt alınamadı.':(e.message||'Bilinmeyen hata')),1)}
  }catch(e){
-  toast(errorPrefix+': '+(e.message||'Bilinmeyen hata'),1);
+  toast(timedOut?'İstek 12 saniye içinde yanıt vermedi; tekrar denemeden önce arşiv durumunu kontrol edin.':errorPrefix+': '+(e.message||'Bilinmeyen hata'),1);
  }finally{
+  clearTimeout(timeoutId);
   seasonActionBusy=false;
-  if(button){button.disabled=false;button.textContent=oldText}
+  if(button){button.disabled=oldDisabled;button.textContent=oldText}
  }
  return false;
 }
@@ -11578,12 +11585,18 @@ setInterval(function() {
     height: 100% !important;
     margin: 0 !important;
   }
-  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app #krdChampionsMuseum {
+  #app #krdChampionsMuseum {
     display: grid !important;
     gap: 10px !important;
     margin: 18px 0 28px !important;
     scroll-margin-top: 96px;
     visibility: visible !important;
+  }
+  html:has(#krdChampionsMuseum),
+  body:has(#krdChampionsMuseum),
+  body:has(#krdChampionsMuseum) #main-content,
+  body:has(#krdChampionsMuseum) #app {
+    overflow-anchor: auto !important;
   }
   #krdChampionsMuseumSec { display: block !important; visibility: visible !important; }
   #krdChampionsMuseum .krd-champions-museum-grid {
