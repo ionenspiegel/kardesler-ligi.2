@@ -49,7 +49,6 @@
       ]);
       if (r1.ok) { const d1 = await r1.json(); window._krdData.extras = d1.extras || {}; }
       if (r3.ok) { const d3 = await r3.json(); window._krdData.badges = d3.badges || {}; window._krdData.cup = d3.cup || {}; }
-      window.dispatchEvent(new Event('krd-public-extras-updated'));
     } catch {}
   }
 
@@ -738,46 +737,38 @@
     _isApplying = true;
     try {
       injectStyles();
+      ensurePersistentChrome(); updateLastSyncBadge();
       if (isAdm()) {
-        document.body.classList.add('krd-admin-active');
-        ensurePersistentChrome();
-        updateLastSyncBadge();
         renderAdminPanel();
       } else {
-        document.body.classList.remove('krd-admin-active');
-        document.querySelectorAll('#krdNavTabs, #krdDedicatedView, #krdPinnedAnn, #krdSyncClock').forEach(el => el.remove());
+        document.querySelectorAll('#krdMasterAdmBox, .krd-adm-box').forEach(el => el.remove());
+        enhanceTableAndFixtures();
+        filterAppChildren();
+        if (rebuildDedicated) buildDedicatedPanels();
       }
     } finally {
       _isApplying = false;
     }
   }
 
-  let appObserver = null;
-  let appObserverTimer = null;
   function attachAppObserver() {
     const app = document.getElementById('app');
-    if (!isAdm()) {
-      if (appObserver) appObserver.disconnect();
-      appObserver = null;
-      if (app) delete app.dataset.krdObs;
-      clearTimeout(appObserverTimer);
-      return;
-    }
     if (!app || app.dataset.krdObs) return;
     app.dataset.krdObs = '1';
-    appObserver = new MutationObserver(() => {
+    let timer = null;
+    const obs = new MutationObserver(() => {
       if (_isApplying) return;
-      clearTimeout(appObserverTimer);
-      appObserverTimer = setTimeout(() => {
-        appObserver.disconnect();
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        obs.disconnect();
         try {
           syncView(false);
         } finally {
-          if (appObserver && app.isConnected && isAdm()) appObserver.observe(app, { childList: true });
+          if (app.isConnected) obs.observe(app, { childList: true });
         }
       }, 160);
     });
-    appObserver.observe(app, { childList: true });
+    obs.observe(app, { childList: true });
   }
 
   pullAll().then(() => {
@@ -842,7 +833,7 @@
     } catch {}
   }
 
-  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 15000);
+  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 3000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) pollMaintenanceStatus();
   });
@@ -1168,8 +1159,8 @@
 
     const items = [];
     matches.slice(-14).reverse().forEach(m => {
-      const h = resolveName(m.home ?? m.homeId ?? m.home_id ?? m.h ?? m.ev ?? m.teamA ?? m.team1 ?? m.t1);
-      const a = resolveName(m.away ?? m.awayId ?? m.away_id ?? m.a ?? m.dep ?? m.teamB ?? m.team2 ?? m.t2);
+      const h = resolveName(m.home ?? m.homeId ?? m.ev ?? m.teamA ?? m.team1 ?? m.t1);
+      const a = resolveName(m.away ?? m.awayId ?? m.dep ?? m.teamB ?? m.team2 ?? m.t2);
       if (!h || !a) return;
 
       if (isExcl(h) || isExcl(a)) {
@@ -1178,14 +1169,12 @@
         return;
       }
 
-      const hg = m.homeGoals ?? m.homeScore ?? m.hs ?? m.evGol ?? m.score1;
-      const ag = m.awayGoals ?? m.awayScore ?? m.aws ?? m.depGol ?? m.score2;
+      const hg = m.homeGoals ?? m.homeScore ?? m.evGol ?? m.score1;
+      const ag = m.awayGoals ?? m.awayScore ?? m.depGol ?? m.score2;
       const hasScore = hg !== undefined && hg !== null && String(hg).trim() !== '' &&
                        ag !== undefined && ag !== null && String(ag).trim() !== '';
-      const isPlayed = m.played === true || m.played === 1 || m.status === 'played' ||
-                       (m.played == null && hasScore);
 
-      if (isPlayed && hasScore) {
+      if (hasScore) {
         items.push('<span class="krd-tick-item krd-tick-done"><span class="krd-badge-done">MS</span> ' + h + ' <b>' + hg + ' - ' + ag + '</b> ' + a + '</span>');
       } else {
         items.push('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span><span class="krd-badge-live">SIRADAKİ</span> ' + h + ' <b>vs</b> ' + a + '</span>');
@@ -1215,12 +1204,11 @@
     }
 
     const trackHtml = items.join('<span class="krd-tick-sep">✦</span>');
-    const nextHtml =
+    bar.innerHTML =
       '<div class="krd-ticker-label"><span class="krd-pulse-dot"></span>CANLI AKIŞ</div>' +
       '<div class="krd-ticker-viewport">' +
         '<div class="krd-ticker-track">' + trackHtml + '<span class="krd-tick-sep">✦</span>' + trackHtml + '</div>' +
       '</div>';
-    if (bar.innerHTML !== nextHtml) bar.innerHTML = nextHtml;
   }
 
   let lastAnnouncement = '';
@@ -1238,14 +1226,7 @@
 
       const ann = String(data.announcement || data.duyuru || data.banner || (data.news && data.news[0] && (data.news[0].title || data.news[0])) || '').trim();
       const matches = Array.isArray(data.matches) ? data.matches : [];
-      const matchesSig = matches.map(m => [
-        m.id || '',
-        m.home_id ?? m.home ?? m.h ?? '',
-        m.away_id ?? m.away ?? m.a ?? '',
-        m.hs ?? m.homeGoals ?? m.evGol ?? '',
-        m.aws ?? m.awayGoals ?? m.depGol ?? '',
-        m.played ?? m.status ?? ''
-      ].join(':')).join('|');
+      const matchesSig = matches.map(m => (m.id || '') + ':' + (m.homeGoals ?? m.evGol ?? '') + '-' + (m.awayGoals ?? m.depGol ?? '') + ':' + (m.played || m.status || '')).join('|');
 
       if (!initialized) {
         lastAnnouncement = ann;
@@ -1409,7 +1390,7 @@
   var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
   var isAdminRoute = (location.hash || '').startsWith('#/yonetici') ||
     (location.hash || '').startsWith('#/' + adminSlug);
-  setInterval(checkAdminUI, isAdminRoute ? 600 : 15000);
+  setInterval(checkAdminUI, isAdminRoute ? 600 : 4000);
   window.addEventListener('hashchange', checkAdminUI);
 })();
 
@@ -1424,7 +1405,6 @@
     var isAdmin = (location.hash && location.hash.indexOf('admin') !== -1) ||
                   !!document.querySelector('[onclick*="saveAdminExtra"], [onclick*="/api/admin/"]') ||
                   document.body.textContent.indexOf('Notu Kaydet') !== -1;
-    if (!isAdmin) return;
 
     // 1. Sadece metni olmayan (icerisinde "Bildirim" yazisi bulunmayan) kucuk yuzen zili sol alta al
     document.querySelectorAll('button, a, div').forEach(function(el) {
@@ -1533,7 +1513,6 @@
 ;(function(){
   if (window.__krdSafeVisitorPolish) return;
   window.__krdSafeVisitorPolish = true;
-  return;
 
   function isAdminScreen() { return isAdm(); }
 
@@ -1919,6 +1898,12 @@
     targetBtn.parentElement.appendChild(btn);
   }
 
+  setInterval(function() {
+    mergePredictionRows();
+    highlightMatchOfTheWeek();
+    bindStandingsClick();
+    injectBulletinButton();
+  }, 900);
 })();
 
 
@@ -2096,21 +2081,11 @@
     });
   }
 
-  document.addEventListener('click', function(event) {
-    const button = event.target.closest('button');
-    if (!button || (button.textContent || '').trim() !== '✓ Bitir') return;
-    const card = button.closest('.card') || button.parentElement;
-    if (!card) return;
-    const txt = (card.textContent || '').replace(/\s+/g, ' ').trim();
-    const match = txt.match(/([A-Za-zÇĞİÖŞÜçğıöşü0-9_]+)\s+(\d+)\s*-\s*(\d+)\s+(?:Bitti|Oynanmadı|H\d+)?[^A-Za-z0-9_]*([A-Za-zÇĞİÖŞÜçğıöşü0-9_]+)/);
-    if (!match) return;
-    const autoMsg = '⚽ MAÇ SONUCU: ' + match[1] + ' ' + match[2] + ' - ' + match[3] + ' ' + match[4] + ' (Puan durumu güncellendi!)';
-    fetch('/api/ticker', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: autoMsg })
-    }).catch(function(){});
-  }, true);
+  setInterval(function() {
+    bindMatchPosterButtons();
+    renderRemainingSummaryBar();
+    hookAdminFinishTicker();
+  }, 900);
 })();
 
 
@@ -2278,6 +2253,8 @@
           });
         } catch (e) {}
       }
+      mountTopQuickChatBar();
+    renderGeneralCountdown();
       if (typeof toast === 'function') toast('Maç teslim süresi güncellendi!');
     }
 
@@ -2303,14 +2280,90 @@
     };
   }
 
-  function syncAdminDeadlineControl() {
-    var slug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
-    var hash = location.hash || '';
-    if (hash.startsWith('#/yonetici') || hash.startsWith('#/' + slug)) injectAdminDeadlineControl();
-  }
-  setInterval(syncAdminDeadlineControl, 3500);
-  window.addEventListener('hashchange', syncAdminDeadlineControl);
+  setInterval(function() {
+    renderGeneralCountdown();
+    injectAdminDeadlineControl();
+  }, 600);
 })();
+
+
+
+
+;(function(){
+  if (window.__krdAutoTickerAndExportFix) return;
+  window.__krdAutoTickerAndExportFix = true;
+
+  var DEADLINE_MS = new Date('2026-11-24T22:30:00+03:00').getTime();
+  var baseAdminText = '';
+  var recentMatchesText = '';
+
+  function findTickerMarquee() {
+    var tickerBar = document.getElementById('krdLiveTickerBar') || document.querySelector('.ticker');
+    if (!tickerBar) return null;
+    return tickerBar.querySelector('marquee, .marquee, span:last-child, div:last-child');
+  }
+
+  function applyCombinedTicker() {
+    var el = findTickerMarquee();
+    if (!el) return;
+
+    var current = (el.textContent || '').trim();
+    if (!baseAdminText) {
+      baseAdminText = current.split(' • ⚽ SON MAÇLAR:')[0].trim();
+    } else if (current.indexOf(' • ⚽ SON MAÇLAR:') === -1 && current !== baseAdminText) {
+      baseAdminText = current;
+    }
+
+    if (Date.now() >= DEADLINE_MS && baseAdminText.indexOf('24 kasım salı 22:30') !== -1) {
+      baseAdminText = '📢 H6 Teslim Süresi Tamamlandı • H7 ve Kalan Fikstür Maçları Başladı';
+    }
+
+    var combined = recentMatchesText
+      ? (baseAdminText + '   •   ⚽ SON MAÇLAR: ' + recentMatchesText)
+      : baseAdminText;
+
+    if (el.textContent !== combined) {
+      el.textContent = combined;
+    }
+  }
+
+  async function refreshRecentMatchesForTicker() {
+    try {
+      var res = await fetch('/api/league?t=' + Date.now());
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!data || !Array.isArray(data.matches) || !Array.isArray(data.teams)) return;
+
+      var teamMap = {};
+      data.teams.forEach(function(t) { teamMap[String(t.id)] = t.name; });
+
+      var played = data.matches
+        .filter(function(m) { return Number(m.played) === 1; })
+        .sort(function(a, b) {
+          var ta = a.updated ? new Date(a.updated).getTime() : 0;
+          var tb = b.updated ? new Date(b.updated).getTime() : 0;
+          if (tb !== ta) return tb - ta;
+          return Number(b.id) - Number(a.id);
+        })
+        .slice(0, 6);
+
+      if (played.length > 0) {
+        recentMatchesText = played.map(function(m) {
+          var h = teamMap[String(m.home_id)] || m.home_id;
+          var a = teamMap[String(m.away_id)] || m.away_id;
+          return '[H' + m.week + '] ' + h + ' ' + m.hs + ' - ' + m.aws + ' ' + a;
+        }).join('  |  ');
+      }
+      applyCombinedTicker();
+    } catch (e) {}
+  }
+
+  refreshRecentMatchesForTicker();
+  setInterval(applyCombinedTicker, 3000);
+  setInterval(refreshRecentMatchesForTicker, 30000);
+})();
+
+
 
 
 
@@ -2318,7 +2371,6 @@
 ;(function(){
   if (window.__krdModalEscapeFix) return;
   window.__krdModalEscapeFix = true;
-  return;
 
   function portalActiveModals() {
     var modals = document.querySelectorAll('.modal');
