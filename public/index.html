@@ -3310,6 +3310,7 @@ window.api = async function api(m,u,b){const r=await fetch(u,{method:m,headers:{
 function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
 async function load(){[S,ME]=await Promise.all([api('GET','/api/league'),api('GET','/api/me')]);if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`}
+function liveRenderSignature(){return JSON.stringify([S,ME])}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
 function champStars(name){
   const n=String(name||'').trim().toLowerCase();
@@ -4470,7 +4471,7 @@ function restoreJson(inp){
  rd.readAsText(file);
 }
 
-function render(){
+function render(options){
   const _prevY = window.scrollY || document.documentElement.scrollTop || 0;
   const _ae = document.activeElement;
   const _aeId = (_ae && _ae.id) ? _ae.id : '';
@@ -4480,7 +4481,9 @@ function render(){
 
   const _admSlug=(S&&S.settings&&S.settings.admin_slug)||'krd-kontrol';
   const r=location.hash.startsWith('#/'+_admSlug)||location.hash.startsWith('#/yonetici-gizli');
-  $('#app').innerHTML=!r?home():!ME.admin?login():panel();
+  const app = $('#app');
+  app.classList.toggle('krd-live-refresh', Boolean(options && options.liveUpdate));
+  app.innerHTML=!r?home():!ME.admin?login():panel();
   bump=null;
 
   // Alt-yoneticilerde (Yusuf olmayan ve 'kupa' yetkisi bulunmayan) Duyuru/Bakim/Kurallar gecis barini gizle
@@ -4538,10 +4541,12 @@ events.onmessage = async () => {
   const inp = document.getElementById('krdChatInput');
   const inChat = (inp && document.activeElement === inp) || (cb && cb.getBoundingClientRect().top < window.innerHeight + 120);
   if (inChat) return;
-  const __keepScrollY = window.scrollY;
+  const previousState = liveRenderSignature();
   try {
     await load();
-    if (!location.hash.startsWith('#/yonetici')) render();
+    if (previousState !== liveRenderSignature() && !location.hash.startsWith('#/yonetici')) {
+      render({ liveUpdate: true });
+    }
   } catch (e) {
     console.error('Canlı güncelleme hatası:', e);
   }
@@ -7854,7 +7859,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=20261207-ui-stability-02"></script>
+<script defer src="/krd-master.js?v=20261207-ui-stability-03"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -11964,6 +11969,13 @@ setInterval(function() {
 </script>
 <style id="krdPublicLayoutStability">
   html, body, #app { overflow-anchor: none !important; }
+  #app.krd-live-refresh .card,
+  #app.krd-live-refresh .m,
+  #app.krd-live-refresh .hero,
+  #app.krd-live-refresh .news-item,
+  #app.krd-live-refresh tbody tr {
+    animation: none !important;
+  }
   body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .tabs,
   body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) > .hero {
     display: none !important;
