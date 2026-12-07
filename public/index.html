@@ -11684,6 +11684,82 @@ setInterval(function() {
     color: #95A5BC;
   }
 </style>
+<style id="krdAdminPanelFullRestore2026">
+  /* Yonetici ekraninda bos yesil kutuyu ve ana sayfa Devler Ligi kutusunu gizle */
+  body.krd-admin-page #krdClCleanBox,
+  body.krd-admin-page .krd-legacy-matrix-bar {
+    display: none !important;
+  }
+
+  /* Yonetici panelindeki tum sekmelerin (.tabs) ve iceriklerin tam gorunmesini sagla */
+  body.krd-admin-page #app > .top,
+  body.krd-admin-page #app > .tabs,
+  body.krd-admin-page #app .tabs,
+  body.krd-admin-page #app .grid,
+  body.krd-admin-page #app form.card,
+  body.krd-admin-page #app .card,
+  body.krd-admin-page #app .sh,
+  body.krd-admin-page #app .login {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.krd-admin-page #app .grid,
+  body.krd-admin-page #app form.card,
+  body.krd-admin-page #app .card,
+  body.krd-admin-page #app .sh,
+  body.krd-admin-page #app .login {
+    display: block !important;
+  }
+  body.krd-admin-page #app .tabs {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 12px 0 !important;
+  }
+  body.krd-admin-page .login form.card {
+    max-width: 420px !important;
+    margin: 30px auto !important;
+    padding: 24px !important;
+    display: grid !important;
+    gap: 12px !important;
+  }
+</style>
+<script id="krdAdminPanelFullRestore2026Js">
+(function(){
+  function cleanAdminView(){
+    var slug = (typeof S !== 'undefined' && S && S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
+    var h = location.hash || '';
+    var isAdmHash = h.startsWith('#/' + slug) || h.startsWith('#/yonetici-gizli');
+    if (!isAdmHash) {
+      document.body.classList.remove('krd-admin-page');
+      return;
+    }
+    document.body.classList.add('krd-admin-page');
+
+    // Ustteki bos yesil cerceveli kutuyu ve ana sayfa Devler Ligi kutusunu gizle
+    var clBox = document.getElementById('krdClCleanBox');
+    if (clBox) clBox.style.setProperty('display', 'none', 'important');
+
+    document.querySelectorAll('#app > div, body > div').forEach(function(el){
+      if (el.id === 'app' || el.id === 'krdAdmTopStudioBar' || el.id === 'krdAiFab' || el.id === 'krdAiDrawer') return;
+      if (el.querySelector('input, button, table, form')) return;
+      var txt = (el.textContent || '').trim();
+      if (txt.length <= 4 && el.offsetHeight >= 40 && el.offsetHeight <= 180) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // Eger #app icinde .tabs veya .login gorunmuyorsa render() tetikle
+    var app = document.getElementById('app');
+    if (app && !app.querySelector('.tabs') && !app.querySelector('.login') && typeof render === 'function') {
+      render();
+    }
+  }
+  setInterval(cleanAdminView, 500);
+  window.addEventListener('hashchange', cleanAdminView);
+  document.addEventListener('DOMContentLoaded', cleanAdminView);
+})();
+</script>
 </body></html>
 
 
