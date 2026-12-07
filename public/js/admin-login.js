@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 (function () {
   function findLoginCard() {
     const inputs = Array.from(document.querySelectorAll('input[data-krd-login-pass="1"], input[type="password"]'));
@@ -26,7 +26,7 @@
 
     document.body.classList.add('krd-admin-page');
 
-    // Eski yesil terminal / bos kutulari gizle
+    // Eski terminal barlarini gizle
     document.querySelectorAll('div, section, header').forEach(el => {
       if (el.closest('.krd-pro-login-card') || el.querySelector('input, button, table')) return;
       const txt = (el.textContent || '').trim();
@@ -34,10 +34,8 @@
         txt.includes('AUTH://GATEWAY-LOCKED') ||
         txt.includes('root@yusuf') ||
         txt.includes('ACCESS: GRANTED') ||
-        txt.includes('NODE: TR-IST') ||
-        (txt.length <= 5 && el.offsetHeight >= 35 && el.offsetHeight <= 150 && el.getBoundingClientRect().top < 250)
+        txt.includes('NODE: TR-IST')
       ) {
-        el.classList.add('krd-legacy-matrix-bar');
         el.style.setProperty('display', 'none', 'important');
       }
     });
@@ -56,17 +54,6 @@
     }
 
     document.body.classList.add('krd-admin-locked');
-
-    document.querySelectorAll('div, section, header').forEach(el => {
-      const txt = (el.textContent || '').trim();
-      if (
-        (txt.includes('KRD LİGİ KONTROL MERKEZİ') || txt.includes('Aktif Oturum: Yönetici')) &&
-        txt.length < 450 &&
-        !el.querySelector('input')
-      ) {
-        el.classList.add('krd-admin-only-hidden');
-      }
-    });
 
     const { box: container, passInput } = found;
     passInput.setAttribute('data-krd-login-pass', '1');

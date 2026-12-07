@@ -11606,6 +11606,84 @@ setInterval(function() {
   }
 </style>
 <link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-team-modal-fix">
+<style id="krdAdminRestoreAndGuard2026">
+  /* Yonetici Kontrol Merkezi altindaki tum iceriklerin ve kartlarin gizlenmesini engelle */
+  body.krd-admin-page .card,
+  body.krd-admin-page .panel,
+  body.krd-admin-page #admPanel,
+  body.krd-admin-page #adminPanel,
+  body.krd-admin-page .sh,
+  body.krd-admin-page .row,
+  body.krd-admin-page .tw {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.krd-admin-page .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+  }
+  /* Yonetici giris karti estetik gorunumu */
+  .krd-pro-login-card {
+    max-width: 440px !important;
+    margin: 28px auto !important;
+    padding: 24px !important;
+    background: linear-gradient(145deg, #111A2B, #080D18) !important;
+    border: 1px solid #30415B !important;
+    border-radius: 18px !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55) !important;
+  }
+  .krd-pro-login-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(85, 185, 255, 0.14);
+    border: 1px solid rgba(85, 185, 255, 0.35);
+    color: #8BD0FF;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .krd-pro-login-title {
+    margin: 0 0 6px 0 !important;
+    font-size: 24px !important;
+    color: #F4F7FC !important;
+  }
+  .krd-pro-login-sub {
+    margin: 0 0 16px 0 !important;
+    font-size: 13px !important;
+    color: #B8C4D6 !important;
+  }
+  .krd-pass-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .krd-pass-toggle {
+    position: absolute;
+    right: 8px;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 4px 6px !important;
+    min-height: 0 !important;
+  }
+  .krd-pro-login-btn {
+    width: 100%;
+    margin-top: 12px;
+    background: linear-gradient(135deg, #55B9FF, #2563EB) !important;
+    color: #061522 !important;
+    font-weight: 800 !important;
+  }
+  .krd-pro-login-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #30415B;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #95A5BC;
+  }
+</style>
 </body></html>
 
 
