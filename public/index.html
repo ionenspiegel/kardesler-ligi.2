@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><script src="/js/krd-stability.js"></script>
+<html lang="tr"><head>
 <script>
 (function(){
   if(window.__krdFastFetchDedupe) return;
@@ -3378,7 +3378,7 @@ function seasonAwardsSection(){
     potw=Object.values(wMap).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)[0];
   }
   return `<div class="sh"><h2>🏅 Sezon Ödülleri & Haftanın Yıldızları</h2></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+  <div class="krd-season-awards-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
     <div class="card" style="border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(14,116,144,.25),rgba(15,23,42,.9));display:flex;align-items:center;gap:10px;">
       <div style="font-size:26px;">🧤</div>
       <div><div class="mut" style="font-size:11px;font-weight:800;">ALTIN ELDİVEN (SAVUNMA LİDERİ)</div><div style="font-weight:900;font-size:14px;color:#7dd3fc;">${esc(bestKeeper.name)}</div><div class="mut" style="font-size:11.5px;">Maç başı <b>${(bestKeeper.ga/bestKeeper.p).toFixed(2)}</b> gol yedi (${bestKeeper.ga} YG)</div></div>
@@ -3616,60 +3616,8 @@ async function votePick(mid,pick){
   }catch(e){toast(e.message||'Oy kaydedilemedi',1)}
 }
 
-function predBar(m){ return ""; 
-  const k=String(m.id);
-  const preds=allPredictions();
-  const map=preds[k]||{};
-  const my=(MY_NICK&&map[MY_NICK])||VOTES[k]||'';
-  if(m.played){
-    if(!my)return '';
-    const out=matchOutcome(m);
-    return '<div class="pred-box">'+(my===out
-      ?'<div class="pred-res ok">✅ Tahminin Tuttu! (+3 Puan)</div>'
-      :'<div class="pred-res no">❌ Tahminin Yattı</div>')+'</div>';
-  }
-  const entries=Object.entries(map);
-  let cH=0,cD=0,cA=0;
-  for(const [,v] of entries){if(v==='H')cH++;else if(v==='D')cD++;else if(v==='A')cA++;}
-  if(my && !entries.some(([u])=>u===MY_NICK)){
-    if(my==='H')cH++;else if(my==='D')cD++;else if(my==='A')cA++;
-  }
-  const tot=cH+cD+cA;
-  const rH=tot?Math.round(cH*100/tot):0;
-  const rD=tot?Math.round(cD*100/tot):0;
-  const rA=tot?Math.max(0,100-rH-rD):0;
-  const h=T(m.home_id),a=T(m.away_id);
-  const statusHtml='<div class="mut" style="text-align:center;font-size:11px;margin-top:5px">'+(tot?tot+' kişi oy verdi':'İlk tahmini sen yap!')+(MY_NICK?' · 👤 '+esc(MY_NICK):'')+'</div>';
-  return '<div class="pred-box"><div class="pred-row">'
-    +'<button type="button" class="xs pred-btn '+(my==='H'?'pri picked':'')+'" onclick="votePick('+m.id+',\'H\')">'+esc(h.short||h.name)+' '+(tot?'(%'+rH+')':'')+'</button>'
-    +'<button type="button" class="xs pred-btn '+(my==='D'?'pri picked':'')+'" onclick="votePick('+m.id+',\'D\')">Berabere '+(tot?'(%'+rD+')':'')+'</button>'
-    +'<button type="button" class="xs pred-btn '+(my==='A'?'pri picked':'')+'" onclick="votePick('+m.id+',\'A\')">'+esc(a.short||a.name)+' '+(tot?'(%'+rA+')':'')+'</button>'
-    +'</div>'+statusHtml+'</div>';
-}
-
-function predictionLeaderboard(){ return "";  return "";  return "";  return ""; 
-  if(getPlayoffCfg().hide_pred_board)return '';
-  const preds=allPredictions();
-  const scores={};
-  for(const m of S.matches){
-    if(!m.played)continue;
-    const out=matchOutcome(m);
-    const map=preds[String(m.id)]||{};
-    for(const [user,pick] of Object.entries(map)){
-      if(!scores[user])scores[user]={user,pts:0,hit:0,tot:0};
-      scores[user].tot++;
-      if(pick===out){scores[user].hit++;scores[user].pts+=3;}
-    }
-  }
-  const rows=Object.values(scores).sort((a,b)=>b.pts-a.pts||b.hit-a.hit||a.tot-b.tot);
-  const nickStrip='<div class="nick-bar"><span>🎯 <b>1v1 Tahmin Oyunu</b> '+(MY_NICK?'— Aktif Oyuncu: <b style="color:#4ade80">'+esc(MY_NICK)+'</b>':'— Oy vermek için rumuzunu seç')+'</span><button type="button" class="sm" onclick="setNick()">'+(MY_NICK?'✏️ İsmi Değiştir':'👤 İsim Gir')+'</button></div>';
-  if(!rows.length){
-    return '<div class="sh"><h2>🎯 Tahmin Kralı Sıralaması</h2></div><div class="card">'+nickStrip+'<div class="mut" style="font-size:13px">Henüz sonuçlanan maçlarda puan kazanan tahmin yok. Sıradaki maçlara oy ver, maçlar bittikçe doğru tahmin başına <b>+3 puan</b> kazan!</div></div>';
-  }
-  return '<div class="sh"><h2>🎯 Tahmin Kralı Sıralaması</h2></div><div class="card tw">'+nickStrip+'<table><thead><tr><th>#<th class="n">Tahminci<th>Oynanan<th>İsabet<th>Oran<th>Puan</tr></thead><tbody>'
-    +rows.map((r,i)=>'<tr><td><span class="pos">'+(i+1)+'</span><td class="n"><b>'+(i===0?'👑 ':'')+esc(r.user)+'</b><td>'+r.tot+'<td>'+r.hit+'<td>%'+Math.round(r.hit*100/Math.max(1,r.tot))+'<td class="pts">'+r.pts+'</tr>').join('')
-    +'</tbody></table></div>';
-}
+function predBar(){ return ''; }
+function predictionLeaderboard(){ return ''; }
 
 function getPlayoffCfg(){
   let cfg={};
@@ -4861,7 +4809,7 @@ events.onmessage = async () => {
         if (!activeMatchId) return;
         const el = document.getElementById('krdStadiumClockText');
         if (el) el.textContent = formatClock(computeElapsedSec(activeMatchId));
-      }, 250);
+      }, 1000);
     }
     if (!syncTimer) {
       syncTimer = setInterval(() => {
@@ -5619,9 +5567,7 @@ events.onmessage = async () => {
     document.addEventListener("hashchange", applyMenuCleanup);
     document.addEventListener('DOMContentLoaded', function () {
       applyMenuCleanup();
-      renderCleanChampionsLeague();
     });
-    setTimeout(renderCleanChampionsLeague, 900);
   })();
 
   
@@ -7955,7 +7901,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=20261205_clean"></script>
+<script defer src="/krd-master.js?v=20261207-ui-stability-01"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -8349,66 +8295,6 @@ var isAdm = window.isAdm;
     }
   });
 
-  function mountTitleOddsPanel() {
-    if (typeof S === 'undefined' || !Array.isArray(S.teams) || S.teams.length < 2) return;
-    var slug = (S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
-    if (location.hash.startsWith('#/yonetici') || location.hash.startsWith('#/' + slug)) return;
-
-    var h2hBox = document.getElementById('krdH2hBox');
-    if (!h2hBox || document.getElementById('krdOddsPanel')) return;
-
-    var totalPerTeam = (S.teams.length - 1) * 2;
-    var st = (typeof liveStandings === 'function') ? liveStandings().rows : [];
-    if (!st.length) return;
-
-    var leaderPts = st[0].pts;
-    var fourthPts = st[Math.min(3, st.length - 1)].pts;
-
-    var rowsHtml = st.map(function(t, i) {
-      var rem = Math.max(0, totalPerTeam - (t.p || 0));
-      var maxPts = t.pts + (rem * 3);
-      var diffLeader = leaderPts - t.pts;
-      var tagText = '';
-      var tagColor = '#94a3b8';
-
-      if (i === 0 && rem === 0) {
-        tagText = '🏆 ŞAMPİYON'; tagColor = '#ffd23f';
-      } else if (i === 0) {
-        tagText = '👑 LİDER • Kontrol Elinde'; tagColor = '#22e08a';
-      } else if (maxPts >= leaderPts) {
-        tagText = '🔥 Şampiyonluk Potasında (-' + diffLeader + 'P)'; tagColor = '#38bdf8';
-      } else if (maxPts >= fourthPts) {
-        tagText = '⚔️ İlk 4 / Play-Off Yarışı'; tagColor = '#c084fc';
-      } else {
-        tagText = '🎯 Sıralama Mücadelesi'; tagColor = '#94a3b8';
-      }
-
-      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">' +
-        '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<span style="font-weight:800;color:#94a3b8;min-width:22px;">#' + (i + 1) + '</span>' +
-          '<b style="font-size:13.5px;">' + String(t.name).replace(/[<>&]/g, '') + '</b>' +
-          '<span style="font-size:11.5px;color:#8fa0c8;">(' + t.pts + 'P • Kalan ' + rem + 'M • Tavan ' + maxPts + 'P)</span>' +
-        '</div>' +
-        '<span style="font-size:11.5px;font-weight:800;color:' + tagColor + ';">' + tagText + '</span>' +
-      '</div>';
-    }).join('');
-
-    var panel = document.createElement('details');
-    panel.id = 'krdOddsPanel';
-    panel.className = 'card';
-    panel.open = true;
-    panel.style.marginTop = '12px';
-    panel.innerHTML =
-      '<summary style="cursor:pointer;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-        '<span>🎯 Canlı Şampiyonluk & Puan Tavanı Analizi</span>' +
-        '<span class="tag" style="color:#22e08a;border:1px solid rgba(34,224,138,0.35);">CANLI HESAPLAMA</span>' +
-      '</summary>' +
-      '<div style="display:grid;gap:6px;margin-top:12px;">' + rowsHtml + '</div>';
-
-    h2hBox.insertAdjacentElement('beforebegin', panel);
-  }
-
-  setInterval(mountTitleOddsPanel, 3500);
 })();
 </script>
 
@@ -11139,7 +11025,7 @@ setInterval(function() {
 </script>
 <script src="/js/draw.js" defer></script>
     <script src="/js/admin-login.js?v=20261207m1" defer></script>
-  <script src="/js/home-layout-fix.js?v=20261207m1" defer></script>
+  <script src="/js/home-layout-fix.js?v=20261207-ui-stability-01" defer></script>
 <script id="krdTypingScrollLock">
 (function(){
   let lockedScrollY = null;
@@ -11300,7 +11186,6 @@ setInterval(function() {
     }
   }
 
-  setInterval(injectNavButtons, 3500);
   /* krdStoppedInjectNavDom */
 })();
 </script>
@@ -11454,8 +11339,12 @@ setInterval(function() {
   }
 
   function applyCleanDom(){
+    var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
+    if (location.hash.startsWith('#/yonetici') || location.hash.startsWith('#/' + adminSlug)) return;
+    var app = document.getElementById('app');
+    if (!app) return;
     // 1. Ustteki Gazete / Basin ve Gece / Stadyum tema butonlarini kaldir
-    document.querySelectorAll('button, a, span').forEach(function(el){
+    app.querySelectorAll('button, a, span').forEach(function(el){
       if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
       var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
       if (/^(📰\s*)?(Basın|Gazete)$/i.test(t) || /^(🌌|☀️|🏟️)\s*(Gece|Gündüz|Stadyum)$/i.test(t)) {
@@ -11505,7 +11394,7 @@ setInterval(function() {
 
     // 2. Tek satir hizli gecis cubugunu koru ve butonlarini bagla
     var raw = [];
-    document.querySelectorAll('div, nav').forEach(function(el){
+    app.querySelectorAll('div, nav').forEach(function(el){
       if (el.closest('#admPanel') || el.closest('#adminPanel')) return;
       var txt = (el.textContent || '');
       if (txt.includes('Puan & İstatistik') && txt.includes('Fikstür & H2H') && txt.length < 320) {
@@ -11516,24 +11405,24 @@ setInterval(function() {
       return !raw.some(function(other){ return other !== el && el.contains(other); });
     });
     var existing = document.getElementById('krdQuickJumpBar');
-    if (innerBars.length > 0) {
+    if (innerBars.length > 0 || (existing && existing.dataset.krdQuickJumpConfigured !== '1')) {
       var targetBar = existing || innerBars[0];
       innerBars.forEach(function(b){ if (b !== targetBar) b.remove(); });
-      if (targetBar.id !== 'krdQuickJumpBar') {
-        targetBar.id = 'krdQuickJumpBar';
+      targetBar.id = 'krdQuickJumpBar';
+      targetBar.classList.remove('tabs');
+      if (targetBar.dataset.krdQuickJumpConfigured !== '1') {
         targetBar.innerHTML =
           '<button type="button" data-j="table">📊 Puan Durumu</button>' +
           '<button type="button" data-j="matches">⚽ Maçlar & Fikstür</button>' +
-          '<button type="button" data-j="cl">🌟 Şampiyonlar Ligi</button>' +
           '<button type="button" data-j="museum">🏆 Şampiyonlar Müzesi</button>' +
           '<button type="button" data-j="chat">💬 Lig Sohbeti</button>' +
           '<button type="button" data-j="rules">📜 Kurallar</button>';
+        targetBar.dataset.krdQuickJumpConfigured = '1';
         targetBar.querySelectorAll('button').forEach(function(btn){
           btn.onclick = function(){
             var k = btn.getAttribute('data-j');
             if (k === 'table') highlightAndScroll(findBestElementByText(/^Puan\s*Durumu$/i));
             else if (k === 'matches') highlightAndScroll(findBestElementByText(/Tahmin\s*Kralı|Maçlar\s*&\s*Fikstür/i));
-            else if (k === 'cl') highlightAndScroll(findBestElementByText(/Devler\s*Ligi|Şampiyonlar\s*Ligi/i, 'krdClCleanBox'));
             else if (k === 'museum') highlightAndScroll(findBestElementByText(/Şampiyonlar\s*Müzesi/i, 'krdChampionsMuseumSec'));
             else if (k === 'chat') highlightAndScroll(findBestElementByText(/Lig\s*Sohbeti/i));
             else if (k === 'rules') highlightAndScroll(findBestElementByText(/KRD\s*LİGİ\s*RESMİ\s*KURALLARI|RESMİ\s*KURALLARI/i));
@@ -11543,8 +11432,16 @@ setInterval(function() {
     }
   }
 
-  setInterval(applyCleanDom, 3500);
-  document.addEventListener('DOMContentLoaded', applyCleanDom);
+  applyCleanDom();
+  var app = document.getElementById('app');
+  if (app) {
+    var cleanupTimer = null;
+    var cleanupObserver = new MutationObserver(function() {
+      clearTimeout(cleanupTimer);
+      cleanupTimer = setTimeout(applyCleanDom, 150);
+    });
+    cleanupObserver.observe(app, { childList: true, subtree: true });
+  }
 })();
 </script>
 <style id="krdRealClassesTheme2026">
@@ -11838,19 +11735,6 @@ setInterval(function() {
   window.__krdUltimateGuard = true;
 
   // 1. Arka plan render/yenileme sirasinda kullanicinin kaydirma konumunu (scrollY) koru
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function() {
-      var y = window.scrollY || document.documentElement.scrollTop || 0;
-      var r = origRender.apply(this, arguments);
-      if (y > 60) {
-        requestAnimationFrame(function(){ window.scrollTo(0, y); });
-        setTimeout(function(){ window.scrollTo(0, y); }, 50);
-      }
-      return r;
-    };
-  }
-
   // 2. Hizli gecis cubugundan 'Sampiyonlar Ligi' butonunu temizle ve tek satir tut
   function cleanQuickBar() {
     var qb = document.getElementById('krdQuickJumpBar');
@@ -11864,8 +11748,6 @@ setInterval(function() {
     var sbTab = document.getElementById('krdNavSkorbordTab');
     if (sbTab) sbTab.remove();
   }
-  setInterval(cleanQuickBar, 1500);
-  document.addEventListener('DOMContentLoaded', cleanQuickBar);
 })();
 </script>
 <style id="krdTopHeaderAndMenuClean2026">
@@ -11939,9 +11821,6 @@ setInterval(function() {
     });
   }
 
-  setInterval(alignHeaderAndHideLegacyTabs, 1200);
-  if (document.readyState !== 'loading') alignHeaderAndHideLegacyTabs();
-  else document.addEventListener('DOMContentLoaded', alignHeaderAndHideLegacyTabs);
 })();
 </script>
 <style id="krdAllInOneCleanFix2026">
@@ -12017,18 +11896,6 @@ setInterval(function() {
   window.__krdAllInOneCleanDone = true;
 
   // Kaydirma konumunu (scrollY) arka plan yenilemelerinde koru
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function() {
-      var y = window.scrollY || document.documentElement.scrollTop || 0;
-      var r = origRender.apply(this, arguments);
-      if (y > 80) {
-        requestAnimationFrame(function(){ window.scrollTo(0, y); });
-      }
-      return r;
-    };
-  }
-
   function cleanPageElements() {
     // A. 'Canli Sampiyonluk & Puan Tavani Analizi' kutusunu gizle
     document.querySelectorAll('.card, section, div').forEach(function(el){
@@ -12062,9 +11929,6 @@ setInterval(function() {
     });
   }
 
-  setInterval(cleanPageElements, 1500);
-  if (document.readyState !== 'loading') cleanPageElements();
-  else document.addEventListener('DOMContentLoaded', cleanPageElements);
 })();
 </script>
 <style id="krdFinalFreezeAndBounceFix2026">
@@ -12096,45 +11960,154 @@ setInterval(function() {
   if (window.__krdFreezeBounceDone) return;
   window.__krdFreezeBounceDone = true;
 
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
+  var render = window.render;
+  if (typeof render === 'function') {
     window.render = function() {
-      var y = window.scrollY || document.documentElement.scrollTop || 0;
-      var r = origRender.apply(this, arguments);
-      if (y > 80) requestAnimationFrame(function(){ window.scrollTo(0, y); });
-      return r;
+      var scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      var result = render.apply(this, arguments);
+      if (scrollY > 80) requestAnimationFrame(function() { window.scrollTo(0, scrollY); });
+      return result;
     };
   }
 
-  function cleanOnce() {
-    document.querySelectorAll('.card, section, div').forEach(function(el){
-      if (el.closest('#admPanel')) return;
-      var t = (el.textContent || '');
-      if (t.indexOf('Canlı Şampiyonluk & Puan Tavanı Analizi') !== -1 && t.indexOf('Kalan') !== -1 && el.querySelectorAll('.card, section').length === 0) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
-    var chatBtn = document.getElementById('krdStudioChatBtn');
-    var pushBtn = document.getElementById('krdPushBtn') || Array.from(document.querySelectorAll('button')).find(function(b){
-      return /Bildirim\s*Tercihleri/i.test(b.textContent || '') && !b.closest('#admPanel');
-    });
-    if (chatBtn && pushBtn && chatBtn.parentElement && pushBtn.parentElement !== chatBtn.parentElement) {
-      pushBtn.style.position = 'static';
-      pushBtn.style.margin = '0';
-      chatBtn.parentElement.insertBefore(pushBtn, chatBtn.nextSibling);
-    }
-    document.querySelectorAll('div, nav').forEach(function(el){
-      if (el.id === 'krdQuickJumpBar' || el.closest('#krdQuickJumpBar') || el.closest('#admPanel')) return;
-      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (txt.indexOf('Puan & İstatistik') !== -1 && (txt.indexOf('Tahmin & Kupa') !== -1 || txt.indexOf('Fikstür & H2H') !== -1) && el.querySelectorAll('button').length >= 3 && el.querySelectorAll('button').length <= 8) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
+  function isAdminRoute() {
+    var slug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
+    return document.body.classList.contains('krd-admin-page') ||
+      document.body.classList.contains('krd-is-admin') ||
+      Boolean(document.querySelector('#admPanel, #adminPanel')) ||
+      location.hash.startsWith('#/' + slug) ||
+      location.hash.startsWith('#/yonetici');
   }
-  setTimeout(cleanOnce, 300);
-  setInterval(cleanOnce, 8000);
+
+  function cleanPublicApp() {
+    if (isAdminRoute()) return;
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    app.querySelectorAll('.krd-stadium-trigger, .pred-box, .pred-row, .pred-btn, .nick-bar, .pbtn, #krdNavSkorbordTab, #krdNavClTab, #krdOddsPanel')
+      .forEach(function(el) {
+        if (!el.closest('#admPanel, #adminPanel')) el.remove();
+      });
+
+    var quickBar = document.getElementById('krdQuickJumpBar');
+    if (quickBar && !quickBar.closest('#admPanel, #adminPanel')) {
+      quickBar.querySelectorAll('button').forEach(function(button) {
+        if (/Skorbord|Şampiyonlar\s*Ligi/i.test(button.textContent || '')) button.remove();
+      });
+    }
+  }
+
+  cleanPublicApp();
+  var app = document.getElementById('app');
+  if (app) {
+    var cleanupTimer = null;
+    var observer = new MutationObserver(function() {
+      clearTimeout(cleanupTimer);
+      cleanupTimer = setTimeout(cleanPublicApp, 120);
+    });
+    observer.observe(app, { childList: true, subtree: true });
+  }
 })();
 </script>
+<style id="krdPublicLayoutStability">
+  html, body, #app { overflow-anchor: none !important; }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .tabs,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) > .hero {
+    display: none !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdNavTabs {
+    display: none !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+    grid-auto-rows: max-content;
+    align-items: start !important;
+    gap: 12px !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .grid > .m {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 112px;
+    height: auto;
+    margin: 0 !important;
+    align-self: start;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .pred-box,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .pred-row,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .pred-btn,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .nick-bar,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .pbtn,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .krd-stadium-trigger,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) #krdNavSkorbordTab,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) #krdNavClTab,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) #krdOddsPanel {
+    display: none !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .krd-season-awards-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+    grid-auto-rows: 1fr;
+    align-items: stretch !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app:not(:has(#admPanel, #adminPanel)) .krd-season-awards-grid > .card {
+    box-sizing: border-box;
+    min-height: 84px !important;
+    height: 100% !important;
+    margin: 0 !important;
+  }
+  #krdStudioHeader {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+  #krdStudioHeader .krd-studio-top-row {
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    min-width: 0;
+  }
+  #krdStudioHeader .krd-studio-brand { flex: 1 1 auto; min-width: 0; }
+  #krdStudioHeader .krd-studio-actions {
+    display: flex !important;
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  #krdStudioHeader #krdStudioChatBtn,
+  #krdStudioHeader #krdStudioBellBtn {
+    position: static !important;
+    flex: 0 0 auto;
+    transform: none !important;
+    margin: 0 !important;
+  }
+  #krdStudioHeader .krd-studio-sub {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdQuickJumpBar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+  }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdQuickJumpBar::-webkit-scrollbar { display: none !important; }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdQuickJumpBar > button { flex: 0 0 auto !important; white-space: nowrap !important; }
+  @media (max-width: 560px) {
+    #krdStudioHeader { padding: 8px !important; gap: 6px !important; }
+    #krdStudioHeader .krd-studio-emblem { width: 32px; height: 32px; font-size: 16px; }
+    #krdStudioHeader .krd-studio-title { font-size: 16px !important; }
+    #krdStudioHeader .krd-studio-pill { padding: 6px 8px !important; font-size: 10px !important; }
+    #krdStudioHeader .krd-studio-brand { gap: 5px; }
+    #krdStudioHeader .krd-studio-sub { font-size: 9px; }
+  }
+</style>
 </body></html>
 
 

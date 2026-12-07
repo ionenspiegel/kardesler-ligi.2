@@ -838,7 +838,14 @@
     const obs = new MutationObserver(() => {
       if (_isApplying) return;
       clearTimeout(timer);
-      timer = setTimeout(() => syncView(false), 160);
+      timer = setTimeout(() => {
+        obs.disconnect();
+        try {
+          syncView(false);
+        } finally {
+          if (app.isConnected) obs.observe(app, { childList: true });
+        }
+      }, 160);
     });
     obs.observe(app, { childList: true });
   }
@@ -1459,7 +1466,11 @@
 
   fetchTicker();
   setInterval(fetchTicker, 10000);
-  setInterval(checkAdminUI, 600);
+  var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
+  var isAdminRoute = (location.hash || '').startsWith('#/yonetici') ||
+    (location.hash || '').startsWith('#/' + adminSlug);
+  setInterval(checkAdminUI, isAdminRoute ? 600 : 4000);
+  window.addEventListener('hashchange', checkAdminUI);
 })();
 
 
@@ -1565,7 +1576,16 @@
   }
 
   polishLayout();
-  setInterval(polishLayout, 700);
+  window.addEventListener('hashchange', polishLayout);
+  var app = document.getElementById('app');
+  if (app) {
+    var layoutTimer = null;
+    var layoutObserver = new MutationObserver(function() {
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(polishLayout, 150);
+    });
+    layoutObserver.observe(app, { childList: true });
+  }
 })();
 
 
@@ -1679,7 +1699,16 @@
   }
 
   applyVisitorOnlyPolish();
-  setInterval(applyVisitorOnlyPolish, 700);
+  window.addEventListener('hashchange', applyVisitorOnlyPolish);
+  var app = document.getElementById('app');
+  if (app) {
+    var polishTimer = null;
+    var polishObserver = new MutationObserver(function() {
+      clearTimeout(polishTimer);
+      polishTimer = setTimeout(applyVisitorOnlyPolish, 150);
+    });
+    polishObserver.observe(app, { childList: true });
+  }
 })();
 
 
@@ -2463,8 +2492,10 @@
     });
   }
 
+  var modalTimer = null;
   var obs = new MutationObserver(function() {
-    portalActiveModals();
+    clearTimeout(modalTimer);
+    modalTimer = setTimeout(portalActiveModals, 100);
   });
 
   if (document.body) {
@@ -2489,4 +2520,13 @@
   });
 })();
 
-;/*krdHideThemeBtnMaster*/ setInterval(function(){ var b=document.getElementById('krdThemeBtn'); if(b) b.remove(); }, 500);
+;/*krdHideThemeBtnMaster*/
+function removeLegacyThemeButton() {
+  var button = document.getElementById('krdThemeBtn');
+  if (button && !button.closest('#admPanel, #adminPanel')) button.remove();
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', removeLegacyThemeButton, { once: true });
+} else {
+  removeLegacyThemeButton();
+}
