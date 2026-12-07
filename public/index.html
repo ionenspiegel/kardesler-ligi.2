@@ -3371,7 +3371,7 @@ function seasonAwardsSection(){
     });
     potw=Object.values(wMap).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)[0];
   }
-  return `<div class="sh"><h2>🏅 Sezon Ödülleri & Haftanın Yıldızları</h2></div>
+  return `<div class="krd-layout-probe-hidden"><div class="sh"><h2>🏅 Sezon Ödülleri & Haftanın Yıldızları</h2></div>
   <div class="krd-season-awards-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
     <div class="card" style="border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(14,116,144,.25),rgba(15,23,42,.9));display:flex;align-items:center;gap:10px;">
       <div style="font-size:26px;">🧤</div>
@@ -3385,7 +3385,7 @@ function seasonAwardsSection(){
       <div style="font-size:26px;">⚡</div>
       <div><div class="mut" style="font-size:11px;font-weight:800;">GOL MAKİNESİ (HÜCUM LİDERİ)</div><div style="font-weight:900;font-size:14px;color:#6ee7b7;">${esc(bestAttack.name)}</div><div class="mut" style="font-size:11.5px;">Maç başı <b>${(bestAttack.gf/bestAttack.p).toFixed(2)}</b> gol ort. (${bestAttack.gf} AG)</div></div>
     </div>
-  </div>`;
+  </div></div>`;
 }
 
 function statsBar(){
@@ -3406,11 +3406,11 @@ function statsBar(){
  const totGoals=pl.reduce((s,m)=>s+m.hs+m.aws,0),avg=(totGoals/pl.length).toFixed(1);
  const sc=scorerBoard()[0];
  return `<div class="stats">
-  <div class="st"><small>🔥 En Golcü Takım</small><b>${esc(topG.name)} (${topG.gf} gol)</b></div>
-  ${topD?`<div class="st"><small>🛡️ En İyi Savunma</small><b>${esc(topD.name)} (${topD.ga} gol yedi)</b></div>`:''}
-  <div class="st"><small>⚡ En Farklı Skor (H${big.week})</small><b>${esc(bh.name)} ${big.hs} - ${big.aws} ${esc(ba.name)}</b></div>
-  ${bestStreak.cnt>1?`<div class="st"><small>🚀 En Uzun Galibiyet Serisi</small><b>${esc(bestStreak.name)} (${bestStreak.cnt} maç)</b></div>`:''}
-  <div class="st"><small>⚽ Gol Ortalaması</small><b>Maç başı ${avg} gol</b></div>
+  <div class="st krd-layout-probe-hidden"><small>🔥 En Golcü Takım</small><b>${esc(topG.name)} (${topG.gf} gol)</b></div>
+  ${topD?`<div class="st krd-layout-probe-hidden"><small>🛡️ En İyi Savunma</small><b>${esc(topD.name)} (${topD.ga} gol yedi)</b></div>`:''}
+  <div class="st krd-layout-probe-hidden"><small>⚡ En Farklı Skor (H${big.week})</small><b>${esc(bh.name)} ${big.hs} - ${big.aws} ${esc(ba.name)}</b></div>
+  ${bestStreak.cnt>1?`<div class="st krd-layout-probe-hidden"><small>🚀 En Uzun Galibiyet Serisi</small><b>${esc(bestStreak.name)} (${bestStreak.cnt} maç)</b></div>`:''}
+  <div class="st krd-layout-probe-hidden"><small>⚽ Gol Ortalaması</small><b>Maç başı ${avg} gol</b></div>
   ${sc?`<div class="st"><small>👑 Gol Kralı</small><b>${esc(sc.player)} (${sc.goals} gol)</b></div>`:''}
  </div>`;
 }
@@ -3922,8 +3922,8 @@ function home(){const s=S.settings,pl=S.matches.filter(m=>m.played).sort((a,b)=>
  const st=liveStandings(),sb=scorerBoard(),ars=S.archives||[];
  let mSec='';
  if(htab==='ozet'){
-  mSec=`<div class="sh"><h2>Son Maçlar</h2></div>${pl.length?`<div class="grid">${pl.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Henüz oynanan maç yok.</div>'}
-  ${nx.length?`<div class="sh"><h2>Sıradaki Maçlar</h2></div><div class="grid">${nx.map(m=>mcard(m)).join('')}</div>`:''}`;
+  mSec=`<div class="krd-layout-probe-hidden"><div class="sh"><h2>Son Maçlar</h2></div>${pl.length?`<div class="grid">${pl.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Henüz oynanan maç yok.</div>'}
+  ${nx.length?`<div class="sh"><h2>Sıradaki Maçlar</h2></div><div class="grid">${nx.map(m=>mcard(m)).join('')}</div>`:''}</div>`;
  }else{
   const list=htab==='all'?S.matches:S.matches.filter(m=>m.week===htab);
   mSec=list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Bu seçimde maç yok.</div>';
@@ -7494,7 +7494,7 @@ events.onmessage = async () => {
 
         const drawer = document.createElement('details');
         drawer.id = 'krdLeagueHubDrawer';
-        drawer.className = 'card';
+        drawer.className = 'card krd-layout-probe-hidden';
         const optsA = S.teams.map((t, i) => `<option value="${t.id}" ${i === 0 ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
         const optsB = S.teams.map((t, i) => `<option value="${t.id}" ${i === 1 ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
 
@@ -11224,6 +11224,9 @@ setInterval(function() {
 </script>
 <style id="krdPublicLayoutStability">
   html, body, #app { overflow-anchor: none !important; }
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #app .krd-layout-probe-hidden {
+    display: none !important;
+  }
   #app.krd-live-refresh .card,
   #app.krd-live-refresh .m,
   #app.krd-live-refresh .hero,
