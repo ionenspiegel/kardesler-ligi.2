@@ -3616,7 +3616,7 @@ async function votePick(mid,pick){
   }catch(e){toast(e.message||'Oy kaydedilemedi',1)}
 }
 
-function predBar(m){
+function predBar(m){ return ""; 
   const k=String(m.id);
   const preds=allPredictions();
   const map=preds[k]||{};
@@ -3647,7 +3647,7 @@ function predBar(m){
     +'</div>'+statusHtml+'</div>';
 }
 
-function predictionLeaderboard(){ return "";  return "";  return ""; 
+function predictionLeaderboard(){ return "";  return "";  return "";  return ""; 
   if(getPlayoffCfg().hide_pred_board)return '';
   const preds=allPredictions();
   const scores={};
@@ -7178,7 +7178,7 @@ events.onmessage = async () => {
     }).join('');
   }
 
-  setInterval(renderPublicLiveBar, 3500);
+  setInterval(renderPublicLiveBar, 15000);
 })();
 </script>
 
@@ -9321,7 +9321,7 @@ var isAdm = window.isAdm;
   }
 
   renderHomeRadar();
-  setInterval(renderHomeRadar, 5000);
+  setInterval(renderHomeRadar, 15000);
   window.addEventListener('hashchange', renderHomeRadar);
 })();
 </script>
@@ -10101,7 +10101,7 @@ window.adminClTab = function() {
     }
   }
 
-  setInterval(renderOfficialRules, 3500);
+  setInterval(renderOfficialRules, 15000);
   if (document.readyState !== 'loading') renderOfficialRules();
   else document.addEventListener('DOMContentLoaded', renderOfficialRules);
 })();
@@ -11134,7 +11134,7 @@ setInterval(function() {
     };
   };
 
-  setInterval(renderMainMenuLiveDraw, 1500);
+  setInterval(renderMainMenuLiveDraw, 15000);
 })();
 </script>
 <script src="/js/draw.js" defer></script>
@@ -12065,6 +12065,74 @@ setInterval(function() {
   setInterval(cleanPageElements, 1500);
   if (document.readyState !== 'loading') cleanPageElements();
   else document.addEventListener('DOMContentLoaded', cleanPageElements);
+})();
+</script>
+<style id="krdFinalFreezeAndBounceFix2026">
+  html, body { overflow-anchor: none !important; scroll-behavior: auto !important; }
+  .pred-box, .pred-row, .pred-btn, .nick-bar, .krd-hidden-champ-radar { display: none !important; }
+  #krdStudioHeader {
+    display: flex !important; flex-wrap: wrap !important;
+    align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+  }
+  #krdPushBtn, button[id*="Push"], button[onclick*="Push"] {
+    position: static !important; inset: auto !important; transform: none !important; margin: 0 !important;
+  }
+  #app > .tabs, .krd-legacy-tabs-hidden { display: none !important; }
+  #krdQuickJumpBar {
+    display: flex !important; flex-wrap: nowrap !important; justify-content: center !important;
+    overflow-x: auto !important; gap: 8px !important; scrollbar-width: none !important;
+  }
+  #krdQuickJumpBar::-webkit-scrollbar { display: none !important; }
+  #krdQuickJumpBar button { flex: 0 0 auto !important; white-space: nowrap !important; }
+  body:not(.krd-admin-page) #app > .hero { display: none !important; }
+  #app .grid {
+    display: grid !important; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important; gap: 12px !important;
+  }
+  #app .grid > .card { margin: 0 !important; padding: 12px !important; }
+  #app .grid > .card .pbtn { display: none !important; }
+</style>
+<script id="krdFinalFreezeAndBounceScript2026">
+(function(){
+  if (window.__krdFreezeBounceDone) return;
+  window.__krdFreezeBounceDone = true;
+
+  var origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      var r = origRender.apply(this, arguments);
+      if (y > 80) requestAnimationFrame(function(){ window.scrollTo(0, y); });
+      return r;
+    };
+  }
+
+  function cleanOnce() {
+    document.querySelectorAll('.card, section, div').forEach(function(el){
+      if (el.closest('#admPanel')) return;
+      var t = (el.textContent || '');
+      if (t.indexOf('Canlı Şampiyonluk & Puan Tavanı Analizi') !== -1 && t.indexOf('Kalan') !== -1 && el.querySelectorAll('.card, section').length === 0) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+    var chatBtn = document.getElementById('krdStudioChatBtn');
+    var pushBtn = document.getElementById('krdPushBtn') || Array.from(document.querySelectorAll('button')).find(function(b){
+      return /Bildirim\s*Tercihleri/i.test(b.textContent || '') && !b.closest('#admPanel');
+    });
+    if (chatBtn && pushBtn && chatBtn.parentElement && pushBtn.parentElement !== chatBtn.parentElement) {
+      pushBtn.style.position = 'static';
+      pushBtn.style.margin = '0';
+      chatBtn.parentElement.insertBefore(pushBtn, chatBtn.nextSibling);
+    }
+    document.querySelectorAll('div, nav').forEach(function(el){
+      if (el.id === 'krdQuickJumpBar' || el.closest('#krdQuickJumpBar') || el.closest('#admPanel')) return;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.indexOf('Puan & İstatistik') !== -1 && (txt.indexOf('Tahmin & Kupa') !== -1 || txt.indexOf('Fikstür & H2H') !== -1) && el.querySelectorAll('button').length >= 3 && el.querySelectorAll('button').length <= 8) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+  setTimeout(cleanOnce, 300);
+  setInterval(cleanOnce, 8000);
 })();
 </script>
 </body></html>
