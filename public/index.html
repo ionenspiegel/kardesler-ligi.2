@@ -3272,7 +3272,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </div><div class="wrap" id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,bump=null;
+window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,bump=null,lastPublicRenderMarkup=null;
 let sfxOn=localStorage.getItem('kl_sfx')!=='0';
 
 function playSfx(type){
@@ -4447,8 +4447,14 @@ function render(options){
   const _admSlug=(S&&S.settings&&S.settings.admin_slug)||'krd-kontrol';
   const r=location.hash.startsWith('#/'+_admSlug)||location.hash.startsWith('#/yonetici-gizli');
   const app = $('#app');
+  const nextMarkup=!r?home():!ME.admin?login():panel();
+  if (!r && nextMarkup === lastPublicRenderMarkup) {
+    bump=null;
+    return false;
+  }
   app.classList.toggle('krd-live-refresh', Boolean(options && options.liveUpdate));
-  app.innerHTML=!r?home():!ME.admin?login():panel();
+  app.innerHTML=nextMarkup;
+  lastPublicRenderMarkup=r?null:nextMarkup;
   bump=null;
 
   // Alt-yoneticilerde (Yusuf olmayan ve 'kupa' yetkisi bulunmayan) Duyuru/Bakim/Kurallar gecis barini gizle
@@ -4458,7 +4464,7 @@ function render(options){
 
   // Kaydirma konumunu ve aktif input odagini geri yukle (sayfa yukari kaymaz)
   requestAnimationFrame(() => {
-    window.scrollTo(0, _prevY);
+    if (_prevY > 80) window.scrollTo(0, _prevY);
     if (_aeId || _aeName) {
       const _nextEl = _aeId ? document.getElementById(_aeId) : document.querySelector('[name="' + _aeName + '"]');
       if (_nextEl && document.body.contains(_nextEl)) {
@@ -4495,6 +4501,7 @@ const sv=e=>{const x=f(e),b={};new FormData(x).forEach((v,k)=>b[k]=v);act(()=>ap
 const pw=e=>{const x=f(e);act(()=>api('POST','/api/admin/password',{current:x.c.value,next:x.n.value}),'Şifre değişti');x.reset();return false};
 const boot = () => load().then(render).catch(e => {
   console.error(e);
+  lastPublicRenderMarkup=null;
   document.getElementById('app').innerHTML = '<div class="card" style="max-width:460px;margin:15vh auto;text-align:center"><h3>Bağlantı veya Yükleme Hatası</h3><p class="mut">' + esc(e.message || 'Sunucuya ulaşılamadı') + '</p><button class="pri" onclick="boot()">Tekrar Dene</button></div>';
 });
 addEventListener('hashchange', boot);
@@ -11585,16 +11592,6 @@ setInterval(function() {
 (function(){
   if (window.__krdFreezeBounceDone) return;
   window.__krdFreezeBounceDone = true;
-
-  var render = window.render;
-  if (typeof render === 'function') {
-    window.render = function() {
-      var scrollY = window.scrollY || document.documentElement.scrollTop || 0;
-      var result = render.apply(this, arguments);
-      if (scrollY > 80) requestAnimationFrame(function() { window.scrollTo(0, scrollY); });
-      return result;
-    };
-  }
 
   function isAdminRoute() {
     var slug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
