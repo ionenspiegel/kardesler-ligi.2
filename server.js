@@ -1384,26 +1384,29 @@ Kurallar:
     return send(res, 200, { weeks: wCnt });
   }
   if (M === 'POST' && P === '/api/admin/archive-champion') {
-    const b = await body(req);
     const curS = clean(b.season || (await settings()).season || '2026');
     const tbl = await standings();
     const champName = clean(b.champion || (tbl[0] && tbl[0].name) || '');
     if (!champName) throw E(400, 'Şampiyon adı gerekli');
     const archiveData = await buildSeasonArchiveData(tbl);
-    await run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, champName, archiveData, new Date().toISOString());
+    const inserted = await run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4) RETURNING id,season,champion,archived_at`, curS, champName, archiveData, new Date().toISOString());
+    const row = inserted.rows[0];
     if (typeof pushAudit === 'function') pushAudit('Şampiyon Müzeye Kaydedildi', curS + ' • ' + champName);
     if (typeof notifyClients === 'function') notifyClients();
-    return send(res, 200, { ok: 1 });
+    return send(res, 200, { ok: true, archived: { id: Number(row.id), season: row.season, champion: row.champion, archived_at: row.archived_at } });
   }
   if (kind === 'season' && M === 'POST') {
     const n = clean(b.name); if (!n) throw E(400, 'Sezon adı gerekli');
     const curS = (await settings()).season || '2026';
     const tbl = await standings();
     const hasPlayed = await one(`SELECT 1 x FROM ${MATCHES} WHERE played=1`);
-    const archiveData = await buildSeasonArchiveData(tbl);
+    const archiveData = !b.skipArchive && hasPlayed && tbl.length ? await buildSeasonArchiveData(tbl) : null;
+    let archived = null;
     await tx(async t => {
       if (!b.skipArchive && hasPlayed && tbl.length) {
-        await t.run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4)`, curS, tbl[0].name, archiveData, new Date().toISOString());
+        const inserted = await t.run(`INSERT INTO ${ARCHIVES}(season,champion,data,archived_at) VALUES($1,$2,$3,$4) RETURNING id,season,champion,archived_at`, curS, tbl[0].name, archiveData, new Date().toISOString());
+        const row = inserted.rows[0];
+        archived = { id: Number(row.id), season: row.season, champion: row.champion, archived_at: row.archived_at };
       }
       await t.run(`DELETE FROM ${GOALS}`);
       await t.run(`DELETE FROM ${MATCHES}`);
@@ -1416,7 +1419,7 @@ Kurallar:
     });
     if (typeof notifyClients === 'function') notifyClients();
     sendPushAll({ title: '🏆 Yeni Sezon Başladı! — KRD Ligi', body: n + ' heyecanı resmen başladı! Tüm takımlara başarılar.', category: 'fixtures' });
-    return send(res, 200, { ok: 1 });
+    return send(res, 200, { ok: true, archived });
   }
   if (kind === 'settings' && M === 'PUT') {
     if (b.live_draw_state !== undefined) {

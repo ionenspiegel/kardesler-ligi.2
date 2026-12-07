@@ -4481,19 +4481,50 @@ async function runSeasonAction(button,url,payload,confirmMessage,successMessage,
  seasonActionBusy=true;
  const oldText=button?button.textContent:'';
  const oldDisabled=button?button.disabled:false;
- let controller=null,timeoutId=null;
+ const startedAt=Date.now();
+ const existingArchiveIds=new Set((S.archives||[]).map(a=>String(a.id)));
+ const previousSeason=String(S.settings&&S.settings.season||'');
+ const previousMatchCount=(S.matches||[]).length;
+ let timeoutId=null;
  let timedOut=false;
+ const actionApplied=()=>{
+  if(url==='/api/admin/archive-champion'){
+   return (S.archives||[]).some(a=>
+    !existingArchiveIds.has(String(a.id))&&
+    String(a.season||'').trim()===String(payload.season||'').trim()&&
+    String(a.champion||'').trim()===String(payload.champion||'').trim()&&
+    (!a.archived_at||Date.parse(a.archived_at)>=startedAt-1000)
+   );
+  }
+  return url==='/api/admin/season'&&
+   String(S.settings&&S.settings.season||'')===String(payload.name||'')&&
+   (S.matches||[]).length===0&&
+   (previousSeason!==String(payload.name||'')||previousMatchCount>0);
+ };
+ const refreshState=async()=>{
+  const controller=new AbortController();
+  const refreshTimeout=setTimeout(()=>controller.abort(),10000);
+  try{await load({signal:controller.signal});render()}
+  finally{clearTimeout(refreshTimeout)}
+ };
  try{
-  controller=new AbortController();
-  timeoutId=setTimeout(()=>{timedOut=true;controller.abort()},12000);
+  const controller=new AbortController();
+  timeoutId=setTimeout(()=>{timedOut=true;controller.abort()},30000);
   if(button){button.disabled=true;button.textContent='⏳ İşleniyor...';}
   const result=await window.api('POST',url,payload,{signal:controller.signal});
   if(!result||(result.ok!==1&&result.ok!==true))throw new Error(result&&result.error||'Sunucu geçerli bir başarı yanıtı vermedi.');
+  clearTimeout(timeoutId);timeoutId=null;
   toast(successMessage);
-  try{await load({signal:controller.signal});render()}
-  catch(e){toast('İşlem kaydedildi ancak ekran yenilenemedi: '+(timedOut?'12 saniyede yanıt alınamadı.':(e.message||'Bilinmeyen hata')),1)}
+  try{await refreshState()}
+  catch(e){toast('İşlem kaydedildi ancak liste yenilenemedi: '+(e.message||'Bilinmeyen hata'),1)}
  }catch(e){
-  toast(timedOut?'İstek 12 saniye içinde yanıt vermedi; tekrar denemeden önce arşiv durumunu kontrol edin.':errorPrefix+': '+(e.message||'Bilinmeyen hata'),1);
+  clearTimeout(timeoutId);timeoutId=null;
+  let refreshErrorMessage='';
+  try{
+   await refreshState();
+   if(actionApplied()){toast(successMessage);return false}
+  }catch(refreshError){refreshErrorMessage=refreshError.message||'Bilinmeyen hata'}
+  toast(timedOut?'İstek 30 saniye içinde yanıt vermedi ve kayıt doğrulanamadı.'+(refreshErrorMessage?' Liste de yenilenemedi: '+refreshErrorMessage:' Listeyi yenileyip durumu kontrol edin.'):errorPrefix+': '+(e.message||'Bilinmeyen hata')+(refreshErrorMessage?' (Durum kontrolü başarısız: '+refreshErrorMessage+')':''),1);
  }finally{
   clearTimeout(timeoutId);
   seasonActionBusy=false;
