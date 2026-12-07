@@ -11868,6 +11868,82 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', cleanQuickBar);
 })();
 </script>
+<style id="krdTopHeaderAndMenuClean2026">
+  /* 1. Bildirim Tercihleri butonunun alt yazinin ustune binmesini engelle, Sohbet yanina hizala */
+  #krdStudioHeader {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+  #krdPushBtn, button[id*="Push"], button[onclick*="Push"], button[onclick*="notif"] {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  /* 2. Ustteki cift menu karmasasini ve 'Tahmin & Kupa' iceren eski sekme cubugunu kaldir */
+  #app > .tabs,
+  .krd-legacy-tabs-hidden {
+    display: none !important;
+  }
+
+  /* Ustteki 5'li hizli menuyu ortali, tek satir ve duzenli tut */
+  #krdQuickJumpBar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+  }
+  #krdQuickJumpBar::-webkit-scrollbar { display: none !important; }
+  #krdQuickJumpBar button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* 3. Alttaki ikinci dev yesil 'KRD PES LIGI' (.hero) kutusunu ana sayfada kaldir (sayfa ziplamasini keser) */
+  body:not(.krd-admin-page) #app > .hero {
+    display: none !important;
+  }
+</style>
+<script id="krdTopHeaderAlignScript2026">
+(function(){
+  if (window.__krdTopHeaderAlignDone) return;
+  window.__krdTopHeaderAlignDone = true;
+
+  function alignHeaderAndHideLegacyTabs() {
+    // A. 'Bildirim Tercihleri' butonunu sagdaki 'Sohbet' butonunun yanina tasi
+    var chatBtn = document.getElementById('krdStudioChatBtn');
+    var pushBtn = document.getElementById('krdPushBtn') || Array.from(document.querySelectorAll('button')).find(function(b){
+      return /Bildirim\s*Tercihleri/i.test(b.textContent || '') && !b.closest('#admPanel');
+    });
+    if (chatBtn && pushBtn && chatBtn.parentElement && pushBtn.parentElement !== chatBtn.parentElement) {
+      pushBtn.style.position = 'static';
+      pushBtn.style.margin = '0';
+      chatBtn.parentElement.insertBefore(pushBtn, chatBtn.nextSibling);
+    }
+
+    // B. 'Tumu | Puan & Istatistik | Tahmin & Kupa' iceren eski ikinci cubugu gizle
+    document.querySelectorAll('div, nav').forEach(function(el){
+      if (el.id === 'krdQuickJumpBar' || el.closest('#krdQuickJumpBar') || el.closest('#admPanel')) return;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.indexOf('Puan & İstatistik') !== -1 && (txt.indexOf('Tahmin & Kupa') !== -1 || txt.indexOf('Fikstür & H2H') !== -1) && el.querySelectorAll('button').length >= 3 && el.querySelectorAll('button').length <= 8) {
+        el.classList.add('krd-legacy-tabs-hidden');
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  setInterval(alignHeaderAndHideLegacyTabs, 1200);
+  if (document.readyState !== 'loading') alignHeaderAndHideLegacyTabs();
+  else document.addEventListener('DOMContentLoaded', alignHeaderAndHideLegacyTabs);
+})();
+</script>
 </body></html>
 
 
