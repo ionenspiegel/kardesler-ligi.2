@@ -11944,6 +11944,129 @@ setInterval(function() {
   else document.addEventListener('DOMContentLoaded', alignHeaderAndHideLegacyTabs);
 })();
 </script>
+<style id="krdAllInOneCleanFix2026">
+  html, body {
+    overflow-anchor: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* 1. Canli Sampiyonluk & Puan Tavani Analizi kutusunu gizle */
+  .krd-hidden-champ-radar {
+    display: none !important;
+  }
+
+  /* 2. Bildirim Tercihleri butonunu Sohbet yanina hizala */
+  #krdStudioHeader {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+  #krdPushBtn, button[id*="Push"], button[onclick*="Push"], button[onclick*="notif"] {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  /* 3. Ustteki cift menu karmasasini ve alttaki eski sekme cubugunu kaldir */
+  #app > .tabs,
+  .krd-legacy-tabs-hidden {
+    display: none !important;
+  }
+  #krdQuickJumpBar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+  }
+  #krdQuickJumpBar::-webkit-scrollbar { display: none !important; }
+  #krdQuickJumpBar button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* 4. Ikinci dev yesil 'KRD PES LIGI' (.hero) kutusunu ana sayfada kaldir */
+  body:not(.krd-admin-page) #app > .hero {
+    display: none !important;
+  }
+
+  /* 5. Mac kartlarinin tek sutun dev uzamasini ve sag ustteki telefon ikonunu duzelt */
+  #app .grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+    gap: 12px !important;
+  }
+  #app .grid > .card {
+    margin: 0 !important;
+    padding: 12px !important;
+    min-height: 96px !important;
+  }
+  #app .grid > .card [title*="Hikâye"],
+  #app .grid > .card button[onclick*="story"] {
+    display: none !important;
+  }
+</style>
+<script id="krdAllInOneCleanScript2026">
+(function(){
+  if (window.__krdAllInOneCleanDone) return;
+  window.__krdAllInOneCleanDone = true;
+
+  // Kaydirma konumunu (scrollY) arka plan yenilemelerinde koru
+  var origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      var r = origRender.apply(this, arguments);
+      if (y > 80) {
+        requestAnimationFrame(function(){ window.scrollTo(0, y); });
+      }
+      return r;
+    };
+  }
+
+  function cleanPageElements() {
+    // A. 'Canli Sampiyonluk & Puan Tavani Analizi' kutusunu gizle
+    document.querySelectorAll('.card, section, div').forEach(function(el){
+      if (el.closest('#admPanel')) return;
+      var t = (el.textContent || '');
+      if (t.indexOf('Canlı Şampiyonluk & Puan Tavanı Analizi') !== -1 && t.indexOf('Kalan') !== -1 && el.querySelectorAll('.card, section').length === 0) {
+        el.classList.add('krd-hidden-champ-radar');
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // B. 'Bildirim Tercihleri' butonunu sagdaki 'Sohbet' butonunun yanina tasi
+    var chatBtn = document.getElementById('krdStudioChatBtn');
+    var pushBtn = document.getElementById('krdPushBtn') || Array.from(document.querySelectorAll('button')).find(function(b){
+      return /Bildirim\s*Tercihleri/i.test(b.textContent || '') && !b.closest('#admPanel');
+    });
+    if (chatBtn && pushBtn && chatBtn.parentElement && pushBtn.parentElement !== chatBtn.parentElement) {
+      pushBtn.style.position = 'static';
+      pushBtn.style.margin = '0';
+      chatBtn.parentElement.insertBefore(pushBtn, chatBtn.nextSibling);
+    }
+
+    // C. Eski ikinci menu cubugunu gizle
+    document.querySelectorAll('div, nav').forEach(function(el){
+      if (el.id === 'krdQuickJumpBar' || el.closest('#krdQuickJumpBar') || el.closest('#admPanel')) return;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.indexOf('Puan & İstatistik') !== -1 && (txt.indexOf('Tahmin & Kupa') !== -1 || txt.indexOf('Fikstür & H2H') !== -1) && el.querySelectorAll('button').length >= 3 && el.querySelectorAll('button').length <= 8) {
+        el.classList.add('krd-legacy-tabs-hidden');
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  setInterval(cleanPageElements, 1500);
+  if (document.readyState !== 'loading') cleanPageElements();
+  else document.addEventListener('DOMContentLoaded', cleanPageElements);
+})();
+</script>
 </body></html>
 
 
