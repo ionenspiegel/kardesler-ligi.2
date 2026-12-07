@@ -3647,7 +3647,7 @@ function predBar(m){
     +'</div>'+statusHtml+'</div>';
 }
 
-function predictionLeaderboard(){ return ""; 
+function predictionLeaderboard(){ return "";  return ""; 
   if(getPlayoffCfg().hide_pred_board)return '';
   const preds=allPredictions();
   const scores={};
@@ -11760,6 +11760,20 @@ setInterval(function() {
   document.addEventListener('DOMContentLoaded', cleanAdminView);
 })();
 </script>
+<style id="krdNoPredAndFixedAwards2026">
+  .pred-box, .nick-bar { display: none !important; }
+  /* Sezon Odulleri kartlarinin yukseklik/sutun oynamasini durdur */
+  #app > div[style*="minmax(220px"] {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+    gap: 10px !important;
+  }
+  #app > div[style*="minmax(220px"] > .card {
+    min-height: 76px !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+</style>
 </body></html>
 
 

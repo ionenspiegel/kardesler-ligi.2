@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 (function () {
   let activeMode = 'upcoming'; // 'upcoming' | 'played'
   let activeWeek = 'ALL';      // 'ALL' | '1'..'26'
@@ -66,7 +66,7 @@
     // Puan tablosu satirlarini veya tahmin siralamasini asla mac karti sanma
     if (t.includes('Tahmin Kralı') || t.includes('1v1 Tahmin') || t.includes('Puan Durumu')) return false;
 
-    const hasCardMarker = /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(t);
+    const hasCardMarker = /Bittis*•s*Hd+|Maç Sonucu Afişi/i.test(t);
     if (!hasCardMarker) return false;
 
     const hasScore = /d+s*-s*d+/.test(t);
@@ -75,7 +75,7 @@
     // En icteki tekil karti sec (birden fazla karti saran dis kapsayiciyi alma)
     const childHasCard = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
       const ct = (ch.textContent || '').trim();
-      return ct.length >= 20 && /d+s*-s*d+/.test(ct) && /Bittis*•s*Hd+|Maç Sonucu Afişi|İlk tahmini sen yap|kişi oy verdi|Haftas*d+/i.test(ct);
+      return ct.length >= 20 && /d+s*-s*d+/.test(ct) && /Bittis*•s*Hd+|Maç Sonucu Afişi/i.test(ct);
     });
     return !childHasCard;
   }
