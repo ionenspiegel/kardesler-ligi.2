@@ -30,7 +30,7 @@
   return h.startsWith('#/yonetici') || h.startsWith('#/' + sl.toLowerCase());
 };
 
-  window._krdData = { extras: {}, predictions: {}, archive: [], badges: {}, cup: {} };
+  window._krdData = { extras: {}, badges: {}, cup: {} };
   window._krdActiveTab = window._krdActiveTab || 'all';
   let _isApplying = false;
 
@@ -43,13 +43,11 @@
 
   async function pullAll() {
     try {
-      const [r1, r2, r3] = await Promise.all([
+      const [r1, r3] = await Promise.all([
         origFetch('/api/krd-extras?_=' + Date.now()),
-        origFetch('/api/krd-mega-data?_=' + Date.now()),
         origFetch('/api/krd-pro5-data?_=' + Date.now())
       ]);
       if (r1.ok) { const d1 = await r1.json(); window._krdData.extras = d1.extras || {}; }
-      if (r2.ok) { const d2 = await r2.json(); window._krdData.predictions = d2.predictions || {}; window._krdData.archive = d2.archive || []; }
       if (r3.ok) { const d3 = await r3.json(); window._krdData.badges = d3.badges || {}; window._krdData.cup = d3.cup || {}; }
     } catch {}
   }
@@ -159,21 +157,6 @@
       .krd-pod-item {
         background: rgba(15, 23, 42, .92); border: 1px solid rgba(250, 204, 21, .28);
         border-radius: 12px; padding: 9px 11px; display: grid; gap: 2px;
-      }
-      .krd-pred-line {
-        display: grid; grid-template-columns: 1fr 44px 12px 44px 1fr auto;
-        align-items: center; gap: 5px; padding: 6px 8px; border-radius: 9px;
-        background: rgba(15, 23, 42, .75); border: 1px solid rgba(148, 163, 184, .18); font-size: 11.5px;
-      }
-      .krd-pred-line input {
-        width: 100%; text-align: center; padding: 3px; border-radius: 6px;
-        border: 1px solid #334155; background: #020617; color: #fff; font-weight: 800;
-      }
-      .krd-cup-grid { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      @media(max-width: 540px) { .krd-cup-grid { grid-template-columns: 1fr; } }
-      .krd-cup-box {
-        background: rgba(2, 6, 23, .65); border: 1px solid rgba(56, 189, 248, .25);
-        border-radius: 10px; padding: 8px 10px; font-size: 12px; display: grid; gap: 4px;
       }
       .krd-h2h-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
       .krd-h2h-grid select {
@@ -313,20 +296,6 @@
     openPoster('🃏 Maç Sonucu Afişi', c.toDataURL('image/png'), 'mac-sonucu-h' + m.week + '.png');
   };
 
-  window.krdSendPredict = async function (mid) {
-    const nick = (document.getElementById('krdPredNick')?.value || localStorage.getItem('krd_pred_nick') || '').trim();
-    if (!nick) return alert('Lütfen adınızı yazın.');
-    localStorage.setItem('krd_pred_nick', nick);
-    const hs = Number(document.getElementById('phs_' + mid)?.value), aws = Number(document.getElementById('paws_' + mid)?.value);
-    if (Number.isNaN(hs) || Number.isNaN(aws)) return alert('Skor girin.');
-    const r = await origFetch('/api/krd-predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, matchId: mid, hs, aws }) });
-    const d = await r.json();
-    if (!r.ok) return alert(d.error || 'Hata');
-    window._krdData.predictions = d.predictions || {};
-    if (typeof toast === 'function') toast('🎯 Tahminin kaydedildi!');
-    buildDedicatedPanels();
-  };
-
   window.krdSendReport = async function () {
     const sender = (document.getElementById('krdRepSender')?.value || '').trim() || 'Ziyaretçi';
     const msg = (document.getElementById('krdRepMsg')?.value || '').trim();
@@ -413,7 +382,6 @@
         { id: 'all', label: '🏠 Tümü' },
         { id: 'table', label: '📊 Puan & İstatistik' },
         { id: 'fixtures', label: '📅 Fikstür & H2H' },
-        { id: 'predict', label: '🎯 Tahmin & Kupa' },
         { id: 'rules', label: '📜 Kurallar & Bildir' }
       ];
       bar.innerHTML = tabs.map(t =>
@@ -460,54 +428,6 @@
           <div id="krdH2HResult"></div>
         </div>`;
       window.krdUpdateH2H();
-    } else if (tab === 'predict') {
-      const up = matches.filter(m => !m.played).slice(0, 8);
-      const playedMap = Object.fromEntries(matches.filter(m => m.played).map(m => [String(m.id), m]));
-      return; const nick = '';
-      const preds = (window._krdData && window._krdData.predictions) || {};
-      const myP = preds[nick] || {};
-
-      const board = Object.entries(preds).map(([nk, uP]) => {
-        let pts = 0, exact = 0;
-        for (const [mid, p] of Object.entries(uP || {})) {
-          const m = playedMap[mid]; if (!m) continue;
-          if (p.hs === +m.hs && p.aws === +m.aws) { pts += 3; exact++; }
-          else if (Math.sign(p.hs - p.aws) === Math.sign(+m.hs - +m.aws)) pts += 1;
-        }
-        return { nk, pts, exact };
-      }).sort((a, b) => (b.pts - a.pts) || (b.exact - a.exact));
-
-      const { table } = calcStats();
-      const cD = (window._krdData && window._krdData.cup) || {};
-      let cupHtml = '<div class="mut" style="font-size:12px;">Süper Kupa eşleşmeleri için en az 4 kulüp gereklidir.</div>';
-      if (table.length >= 4) {
-        const [c1, c2, c3, c4] = table;
-        const sf1Ok = cD.sf1_h !== '' && cD.sf1_h !== undefined && cD.sf1_a !== '' && cD.sf1_a !== undefined;
-        const sf2Ok = cD.sf2_h !== '' && cD.sf2_h !== undefined && cD.sf2_a !== '' && cD.sf2_a !== undefined;
-        const f1 = sf1Ok ? (Number(cD.sf1_h) >= Number(cD.sf1_a) ? c1 : c4) : { name: '1. Yarı Final Galibi' };
-        const f2 = sf2Ok ? (Number(cD.sf2_h) >= Number(cD.sf2_a) ? c2 : c3) : { name: '2. Yarı Final Galibi' };
-        cupHtml = `
-          <div class="krd-cup-grid">
-            <div class="krd-cup-box"><b style="color:#facc15;">YARI FİNAL 1 (1. vs 4.)</b><div>${esc(c1.name)} <b>${sf1Ok ? cD.sf1_h : '-'}</b></div><div>${esc(c4.name)} <b>${sf1Ok ? cD.sf1_a : '-'}</b></div></div>
-            <div class="krd-cup-box"><b style="color:#facc15;">YARI FİNAL 2 (2. vs 3.)</b><div>${esc(c2.name)} <b>${sf2Ok ? cD.sf2_h : '-'}</b></div><div>${esc(c3.name)} <b>${sf2Ok ? cD.sf2_a : '-'}</b></div></div>
-          </div>
-          <div class="krd-cup-box" style="margin-top:6px;border-color:rgba(250,204,21,.45);"><b style="color:#4ade80;">👑 SÜPER KUPA FİNALİ</b><div>${esc(f1.name)} <b>${cD.f_h !== undefined && cD.f_h !== '' ? cD.f_h : '-'}</b> vs <b>${cD.f_a !== undefined && cD.f_a !== '' ? cD.f_a : '-'}</b> ${esc(f2.name)}</div></div>`;
-      }
-
-      host.innerHTML = `
-        <div class="krd-clean-card">
-          <b style="color:#c084fc;font-size:14px;">🎯 Haftalık Skor Tahmini</b>
-          <input type="text" id="krdPredNick" value="${esc(nick)}" placeholder="Adınız / Lakabınız" style="padding:8px 10px;border-radius:9px;border:1px solid rgba(192,132,252,.45);background:#020617;color:#fff;font-size:12.5px;">
-          ${up.length ? up.map(m => {
-            const o = myP[String(m.id)];
-            return `<div class="krd-pred-line"><span style="text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(tMap[m.home_id] || 'Ev')}</span><input type="number" id="phs_${m.id}" value="${o ? o.hs : ''}" placeholder="0"><span>-</span><input type="number" id="paws_${m.id}" value="${o ? o.aws : ''}" placeholder="0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(tMap[m.away_id] || 'Dep')}</span><button type="button" onclick="window.krdSendPredict(${m.id})" style="padding:5px 9px;font-size:11.5px;">${o ? '✓' : 'Kaydet'}</button></div>`;
-          }).join('') : '<div class="mut" style="font-size:12px;">Şu an tahmin yapılacak oynanmamış maç bulunmuyor.</div>'}
-          ${board.length ? `<div style="border-top:1px solid rgba(148,163,184,.2);padding-top:8px;font-size:12px;"><b style="color:#facc15;">🏅 Tahmin Ligi Puan Durumu (Tam Skor +3P, Sonuç +1P):</b><div style="margin-top:5px;display:grid;gap:4px;">${board.map((b, i) => `<div>${i + 1}. <b>${esc(b.nk)}</b> — <span style="color:#4ade80;font-weight:800;">${b.pts} Puan</span> (${b.exact} Tam Skor)</div>`).join('')}</div></div>` : ''}
-        </div>
-        <div class="krd-clean-card">
-          <b style="color:#38bdf8;font-size:14px;">🏆 İlk 4 KRD Süper Kupa Eleme Ağacı</b>
-          ${cupHtml}
-        </div>`;
     } else if (tab === 'rules') {
       const txt = (ex.rules && ex.rules.trim()) ? ex.rules : DEFAULT_RULES;
       host.innerHTML = `
@@ -632,7 +552,7 @@
     const tab = window._krdActiveTab || 'all';
 
     Array.from(app.children).forEach(el => {
-      if (tab === 'predict' || tab === 'rules') {
+      if (tab === 'rules') {
         el.classList.add('krd-tab-hidden');
         return;
       }
@@ -669,6 +589,7 @@
   }
 
   window.krdSwitchTab = function (tab) {
+    if (!['all', 'table', 'fixtures', 'rules'].includes(tab)) return;
     window._krdActiveTab = tab;
     document.querySelectorAll('.krd-tab-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.tab === tab);
