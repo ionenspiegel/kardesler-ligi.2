@@ -3647,7 +3647,7 @@ function predBar(m){
     +'</div>'+statusHtml+'</div>';
 }
 
-function predictionLeaderboard(){ return "";  return ""; 
+function predictionLeaderboard(){ return "";  return "";  return ""; 
   if(getPlayoffCfg().hide_pred_board)return '';
   const preds=allPredictions();
   const scores={};
@@ -3886,7 +3886,7 @@ function mcard(m,adm){const h=T(m.home_id),a=T(m.away_id),live=!m.played&&(m.hs|
  ${!adm?predBar(m):''}${m.note?`<div class="mnote">📝 ${esc(m.note)}</div>`:''}
  ${mg.length?`<div class="mglist">${mg.map(x=>`<span class="mgpill">⚽ ${esc(x.player)}${x.goals>1?' x'+x.goals:''}${x.assists?' ('+x.assists+'A)':''}</span>`).join('')}</div>`:''}
  ${adm?`<div class="mc"><div class="ctr"><button class="gb" onclick="g(${m.id},'hs',-1)">−</button><button class="gb plus" onclick="g(${m.id},'hs',1)">+</button></div><button class="sm" onclick="fin(${m.id},${m.played?0:1})">${m.played?'↩ Aç':'✔ Bitir'}</button><button class="sm" onclick="goalMatch=${m.id};render()">⚽ Gol (${mg.length})</button><button class="sm dng" onclick="delM(${m.id})">🗑</button><div class="ctr"><button class="gb" onclick="g(${m.id},'aws',-1)">−</button><button class="gb plus" onclick="g(${m.id},'aws',1)">+</button></div></div><div class="mc" style="background:rgba(15,23,42,0.75);padding:7px 9px;border-radius:10px;border:1px solid rgba(59,130,246,0.35);gap:6px;flex-wrap:wrap;justify-content:center;"><input id="krd_hs_${m.id}" type="number" min="0" max="99" inputmode="numeric" value="${m.hs}" title="Ev Sahibi Skor" onkeydown="if(event.key==='Enter'){event.preventDefault();setDirectScore(${m.id});}" style="width:52px;height:32px;text-align:center;font-weight:900;font-size:16px;padding:2px 4px;border-radius:8px;border:1px solid #3b82f6;background:#090d16;color:#fff;"><select aria-label="Ev Skor Seç" onchange="document.getElementById('krd_hs_${m.id}').value=this.value;setDirectScore(${m.id});" style="width:54px;height:32px;padding:2px 4px;font-size:12px;font-weight:700;border-radius:8px;">${krdScoreOpts(m.hs)}</select><span style="font-weight:900;color:#94a3b8;">-</span><input id="krd_aws_${m.id}" type="number" min="0" max="99" inputmode="numeric" value="${m.aws}" title="Deplasman Skor" onkeydown="if(event.key==='Enter'){event.preventDefault();setDirectScore(${m.id});}" style="width:52px;height:32px;text-align:center;font-weight:900;font-size:16px;padding:2px 4px;border-radius:8px;border:1px solid #10b981;background:#090d16;color:#fff;"><select aria-label="Deplasman Skor Seç" onchange="document.getElementById('krd_aws_${m.id}').value=this.value;setDirectScore(${m.id});" style="width:54px;height:32px;padding:2px 4px;font-size:12px;font-weight:700;border-radius:8px;">${krdScoreOpts(m.aws)}</select><button type="button" class="sm pri" onclick="setDirectScore(${m.id})" style="height:32px;padding:0 10px;font-weight:800;">⚡ Skoru Uygula</button></div>
- <form class="mc" onsubmit="return saveNote(event,${m.id})"><input name="note" value="${esc(m.note||'')}" placeholder="Maç notu (örn. Penaltılarla, Hükmen...)" maxlength="80" style="padding:6px 10px;font-size:13px"><button class="xs">Notu Kaydet</button></form>`:''}<div style="display:flex;justify-content:center;margin-top:6px;"><button type="button" class="sm krd-stadium-trigger" onclick="window.openStadiumScoreboard&&window.openStadiumScoreboard(${m.id})" style="font-size:11.5px;font-weight:800;border-color:rgba(56,189,248,0.45);color:#38bdf8;">🏟️ Skorbord</button></div></div>`}
+ <form class="mc" onsubmit="return saveNote(event,${m.id})"><input name="note" value="${esc(m.note||'')}" placeholder="Maç notu (örn. Penaltılarla, Hükmen...)" maxlength="80" style="padding:6px 10px;font-size:13px"><button class="xs">Notu Kaydet</button></form>`:''}</div>`}
 
 function goalModal(){
  if(!goalMatch)return '';
@@ -11301,7 +11301,7 @@ setInterval(function() {
   }
 
   setInterval(injectNavButtons, 3500);
-  document.addEventListener('DOMContentLoaded', injectNavButtons);
+  /* krdStoppedInjectNavDom */
 })();
 </script>
 <script src="/js/krd-ai-studio.js?v=20261207m1"></script>
@@ -11779,6 +11779,95 @@ setInterval(function() {
     margin: 0 !important;
   }
 </style>
+<style id="krdUltimateZeroBounceAndNoScoreboard2026">
+  html, body {
+    overflow-anchor: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* Mac kartlarindaki Skorbord ve tahmin kalintilarini kesin kaldir */
+  .krd-stadium-trigger, #krdNavSkorbordTab, #krdNavClTab, .pred-box, .pred-row, .pred-btn, .nick-bar {
+    display: none !important;
+  }
+  /* Ust basliktaki Kupa ikonu + Sohbet + Bildirim Tercihleri her zaman gorunur ve sabit kalsin */
+  #krdStudioHeader .krd-studio-logo,
+  #krdStudioHeader #krdStudioChatBtn,
+  #krdStudioHeader #krdStudioBellBtn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  /* Hizli gecis cubugu tek satir yatay kalsin */
+  #krdQuickJumpBar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+  }
+  #krdQuickJumpBar::-webkit-scrollbar { display: none !important; }
+  #krdQuickJumpBar button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  /* Sezon Odulleri & Haftanin Yildizlari kartlari kisalip buyumesin */
+  #app > div[style*="minmax(220px"] {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)) !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+  }
+  #app > div[style*="minmax(220px"] > .card {
+    min-height: 82px !important;
+    height: 100% !important;
+    margin: 0 !important;
+  }
+  /* Oynanan ve oynanacak mac kartlari tek duzende sabit kalsin */
+  #app .grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+    gap: 12px !important;
+  }
+  #app .grid > .card {
+    margin: 0 !important;
+    min-height: 112px !important;
+  }
+</style>
+<script id="krdUltimateScrollAndHeaderGuard2026">
+(function(){
+  if (window.__krdUltimateGuard) return;
+  window.__krdUltimateGuard = true;
+
+  // 1. Arka plan render/yenileme sirasinda kullanicinin kaydirma konumunu (scrollY) koru
+  var origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      var r = origRender.apply(this, arguments);
+      if (y > 60) {
+        requestAnimationFrame(function(){ window.scrollTo(0, y); });
+        setTimeout(function(){ window.scrollTo(0, y); }, 50);
+      }
+      return r;
+    };
+  }
+
+  // 2. Hizli gecis cubugundan 'Sampiyonlar Ligi' butonunu temizle ve tek satir tut
+  function cleanQuickBar() {
+    var qb = document.getElementById('krdQuickJumpBar');
+    if (qb) {
+      qb.querySelectorAll('button').forEach(function(b){
+        if (/Şampiyonlar\s*Ligi/i.test(b.textContent || '')) b.remove();
+      });
+    }
+    var clTab = document.getElementById('krdNavClTab');
+    if (clTab) clTab.remove();
+    var sbTab = document.getElementById('krdNavSkorbordTab');
+    if (sbTab) sbTab.remove();
+  }
+  setInterval(cleanQuickBar, 1500);
+  document.addEventListener('DOMContentLoaded', cleanQuickBar);
+})();
+</script>
 </body></html>
 
 

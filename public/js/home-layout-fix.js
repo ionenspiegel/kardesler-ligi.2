@@ -66,16 +66,16 @@
     // Puan tablosu satirlarini veya tahmin siralamasini asla mac karti sanma
     if (t.includes('Tahmin Kralı') || t.includes('1v1 Tahmin') || t.includes('Puan Durumu')) return false;
 
-    const hasCardMarker = /Bittis*•s*Hd+|Maç Sonucu Afişi/i.test(t);
+    const hasCardMarker = /Bitti\s*•\s*H\d+|Maç Sonucu Afişi/i.test(t);
     if (!hasCardMarker) return false;
 
-    const hasScore = /d+s*-s*d+/.test(t);
+    const hasScore = /\d+\s*-\s*\d+/.test(t);
     if (!hasScore) return false;
 
     // En icteki tekil karti sec (birden fazla karti saran dis kapsayiciyi alma)
     const childHasCard = Array.from(el.querySelectorAll('div, article, li')).some(ch => {
       const ct = (ch.textContent || '').trim();
-      return ct.length >= 20 && /d+s*-s*d+/.test(ct) && /Bittis*•s*Hd+|Maç Sonucu Afişi/i.test(ct);
+      return ct.length >= 20 && /\d+\s*-\s*\d+/.test(ct) && /Bitti\s*•\s*H\d+|Maç Sonucu Afişi/i.test(ct);
     });
     return !childHasCard;
   }
@@ -96,7 +96,7 @@
     let visibleCount = 0;
     cards.forEach(card => {
       const txt = (card.textContent || '');
-      const isPlayed = /Bittis*•s*Hd+|Hükmen|Maç Sonucu Afişi/i.test(txt);
+      const isPlayed = /Bitti\s*•\s*H\d+|Hükmen|Maç Sonucu Afişi/i.test(txt);
       const cardWeek = extractWeekNum(txt);
 
       const modeOk = (activeMode === 'played') ? isPlayed : !isPlayed;
