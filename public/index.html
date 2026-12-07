@@ -4364,8 +4364,13 @@ function restoreJson(inp){
  rd.readAsText(file);
 }
 
+let publicRenderVersion=0,publicScrollInputVersion=0;
+['wheel','touchstart','touchmove','pointerdown','keydown'].forEach(type=>{
+ window.addEventListener(type,()=>{publicScrollInputVersion++},{passive:true,capture:true});
+});
 function render(options){
   const _prevY = window.scrollY || document.documentElement.scrollTop || 0;
+  const _scrollInputVersion = publicScrollInputVersion;
   const _ae = document.activeElement;
   const _aeId = (_ae && _ae.id) ? _ae.id : '';
   const _aeName = (_ae && _ae.name) ? _ae.name : '';
@@ -4380,6 +4385,7 @@ function render(options){
     bump=null;
     return false;
   }
+  const _renderVersion = r ? 0 : ++publicRenderVersion;
   app.classList.toggle('krd-live-refresh', Boolean(options && options.liveUpdate));
   app.innerHTML=nextMarkup;
   lastPublicRenderMarkup=r?null:nextMarkup;
@@ -4390,9 +4396,17 @@ function render(options){
   const _swBar = document.getElementById('krdAdmSwitchBar');
   if (_swBar) _swBar.style.display = _canExtras ? '' : 'none';
 
-  // Kaydirma konumunu ve aktif input odagini geri yukle (sayfa yukari kaymaz)
+  const restoreScroll = () => {
+    if (r || _prevY <= 80 || _renderVersion !== publicRenderVersion || _scrollInputVersion !== publicScrollInputVersion) return;
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const targetY = Math.min(_prevY, maxY);
+    if (Math.abs((window.scrollY || 0) - targetY) > 2) window.scrollTo(0, targetY);
+  };
+  restoreScroll();
+
+  // Aktif alan odağını koru; public scroll konumunu DOM güncellemeleri tamamlandıktan sonra sabitle.
   requestAnimationFrame(() => {
-    if (_prevY > 80) window.scrollTo(0, _prevY);
+    restoreScroll();
     if (_aeId || _aeName) {
       const _nextEl = _aeId ? document.getElementById(_aeId) : document.querySelector('[name="' + _aeName + '"]');
       if (_nextEl && document.body.contains(_nextEl)) {
@@ -4406,6 +4420,9 @@ function render(options){
       }
     }
   });
+  if (!r && _prevY > 80) {
+    setTimeout(() => requestAnimationFrame(restoreScroll), 180);
+  }
 }
 const out=()=>act(()=>api('POST','/api/admin/logout'),'Çıkış yapıldı');
 const f=e=>(e.preventDefault(),e.target);
@@ -7008,7 +7025,7 @@ events.onmessage = async () => {
       if (app && app.firstChild) app.insertBefore(bar, app.firstChild);
     }
 
-    bar.innerHTML = live.map(l => {
+    const nextMarkup = live.map(l => {
       const m = (S.matches || []).find(x => x.id === l.id) || {};
       return `<div style="background:linear-gradient(135deg,rgba(127,29,29,0.55),rgba(15,23,42,0.9));border:1px solid rgba(248,113,113,0.45);border-radius:12px;padding:10px 12px;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,0.35);">
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;color:#fca5a5;margin-bottom:5px;">
@@ -7021,6 +7038,10 @@ events.onmessage = async () => {
         </div>
       </div>`;
     }).join('');
+    if (bar.dataset.krdStableMarkup !== nextMarkup) {
+      bar.dataset.krdStableMarkup = nextMarkup;
+      bar.innerHTML = nextMarkup;
+    }
   }
 
   setInterval(renderPublicLiveBar, 15000);
@@ -8171,47 +8192,6 @@ var isAdm = window.isAdm;
   placeClean();
   setTimeout(placeClean, 500);
   setTimeout(placeClean, 1500);
-})();
-</script>
-<script id="krd-chat-nojump-js">
-(function() {
-  var pinActive = false;
-  var pinnedScrollY = 0;
-  var pinTimer = null;
-
-  function lockToChat(durationMs) {
-    var cb = document.getElementById('krdChatBox');
-    if (!cb) return;
-    pinnedScrollY = window.scrollY;
-    pinActive = true;
-    clearTimeout(pinTimer);
-    pinTimer = setTimeout(function() { pinActive = false; }, durationMs || 2200);
-  }
-
-  document.addEventListener('focusin', function(e) {
-    if (e.target && e.target.id === 'krdChatInput') {
-      setTimeout(function() { lockToChat(1500); }, 120);
-    }
-  }, true);
-
-  document.addEventListener('submit', function(e) {
-    if (e.target && e.target.id === 'krdChatForm') {
-      lockToChat(2600);
-      [0, 40, 120, 300, 650, 1200].forEach(function(ms) {
-        setTimeout(function() {
-          if (pinActive && Math.abs(window.scrollY - pinnedScrollY) > 20) {
-            window.scrollTo({ top: pinnedScrollY, behavior: 'instant' });
-          }
-        }, ms);
-      });
-    }
-  }, true);
-
-  window.addEventListener('scroll', function() {
-    if (pinActive && Math.abs(window.scrollY - pinnedScrollY) > 25) {
-      window.scrollTo({ top: pinnedScrollY, behavior: 'instant' });
-    }
-  }, { passive: true });
 })();
 </script>
 <script id="krd-modern-table-music-js">
@@ -11638,6 +11618,12 @@ setInterval(function() {
     .krd-vitrin-grid
   ) {
     display: none !important;
+  }
+  html:has(body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active):not(:has(#admPanel, #adminPanel))),
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active):not(:has(#admPanel, #adminPanel)),
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active):not(:has(#admPanel, #adminPanel)) #main-content,
+  body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active):not(:has(#admPanel, #adminPanel)) #app:not(:has(#admPanel, #adminPanel)) {
+    overflow-anchor: auto !important;
   }
   @media (max-width: 560px) {
     #krdStudioHeader { padding: 8px !important; gap: 6px !important; }

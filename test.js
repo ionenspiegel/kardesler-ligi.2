@@ -43,6 +43,10 @@ assert.ok(!html.includes('<h2>Son Maçlar</h2>'), 'Ana sayfa oynanan maç özeti
 assert.ok(!html.includes('<h2>Sıradaki Maçlar</h2>'), 'Ana sayfa sıradaki maç özeti kaldırılmış olmalı');
 assert.ok(html.includes('#app:not(:has(#admPanel, #adminPanel)) :is('), 'Gizleme CSS kuralı yönetici panelini kapsam dışında bırakmalı');
 assert.ok(html.includes('#krdHomeRadarWrap') && html.includes('#krdLeagueHubDrawer'), 'Eski dinamik istatistik ve Lig Merkezi blokları CSS ile de gizlenmeli');
+assert.ok(html.includes('overflow-anchor: auto !important'), 'Public sayfada dinamik güncellemeler sırasında scroll anchoring açık olmalı');
+assert.ok(html.includes('setTimeout(() => requestAnimationFrame(restoreScroll), 180)'), 'Public render sonrası scroll sabitlenmesi gecikmeli uygulanmalı');
+assert.ok(html.includes('restoreScroll();') && !html.includes('var pinActive = false;'), 'Scroll anında korunmalı; sohbet odağı kullanıcı kaydırmasını kilitlememeli');
+assert.ok(html.includes('bar.dataset.krdStableMarkup !== nextMarkup'), 'Canlı skor kartı aynı içerikte DOM yenilememeli');
 
 console.log('3/4 [Inline Script Dogrulama] Tum HTML ici JS bloklari derleniyor...');
 const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -58,6 +62,7 @@ const drawJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'draw.js'), 
 new Function(drawJs);
 const masterJs = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');
 new Function(masterJs);
+assert.ok(masterJs.includes('bar.dataset.krdStableMarkup !== nextMarkup'), 'Canlı akış şeridi aynı içerikte yeniden çizilmemeli');
 const layoutFixJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'home-layout-fix.js'), 'utf8');
 new Function(layoutFixJs);
 

@@ -1182,11 +1182,15 @@
     }
 
     const trackHtml = items.join('<span class="krd-tick-sep">✦</span>');
-    bar.innerHTML =
+    const nextMarkup =
       '<div class="krd-ticker-label"><span class="krd-pulse-dot"></span>CANLI AKIŞ</div>' +
       '<div class="krd-ticker-viewport">' +
         '<div class="krd-ticker-track">' + trackHtml + '<span class="krd-tick-sep">✦</span>' + trackHtml + '</div>' +
       '</div>';
+    if (bar.dataset.krdStableMarkup !== nextMarkup) {
+      bar.dataset.krdStableMarkup = nextMarkup;
+      bar.innerHTML = nextMarkup;
+    }
   }
 
   let lastAnnouncement = '';
