@@ -12021,6 +12021,11 @@ setInterval(function() {
     margin: 0 !important;
   }
   #krdStudioHeader {
+    box-sizing: border-box !important;
+    width: calc(100% - 24px) !important;
+    max-width: 1000px !important;
+    min-height: 0 !important;
+    padding: 10px 12px !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
@@ -12029,17 +12034,22 @@ setInterval(function() {
   }
   #krdStudioHeader .krd-studio-top-row {
     display: flex !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
     flex: 1 1 auto;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     min-width: 0;
+    gap: 8px !important;
   }
-  #krdStudioHeader .krd-studio-brand { flex: 1 1 auto; min-width: 0; }
+  #krdStudioHeader .krd-studio-brand { flex: 1 1 170px; min-width: 0; }
   #krdStudioHeader .krd-studio-actions {
     display: flex !important;
     flex: 0 0 auto;
     flex-wrap: nowrap !important;
     align-items: center !important;
+    justify-content: flex-end !important;
+    margin-left: auto !important;
     gap: 6px !important;
   }
   #krdStudioHeader #krdStudioChatBtn,
@@ -12050,8 +12060,11 @@ setInterval(function() {
     margin: 0 !important;
   }
   #krdStudioHeader .krd-studio-sub {
+    display: block;
     max-width: 100%;
+    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdQuickJumpBar {
     display: flex !important;
@@ -12066,11 +12079,26 @@ setInterval(function() {
   body:not(.krd-admin-page):not(.krd-is-admin):not(.krd-admin-active) #krdQuickJumpBar > button { flex: 0 0 auto !important; white-space: nowrap !important; }
   @media (max-width: 560px) {
     #krdStudioHeader { padding: 8px !important; gap: 6px !important; }
-    #krdStudioHeader .krd-studio-emblem { width: 32px; height: 32px; font-size: 16px; }
+    #krdStudioHeader .krd-studio-top-row { flex-wrap: wrap !important; }
+    #krdStudioHeader .krd-studio-brand { flex: 1 1 150px; }
+    #krdStudioHeader .krd-studio-actions {
+      flex: 0 0 auto;
+      max-width: 100%;
+      flex-wrap: wrap !important;
+      margin-left: auto !important;
+      justify-content: flex-end !important;
+    }
+    #krdStudioHeader .krd-studio-emblem { width: 32px !important; height: 32px !important; font-size: 16px !important; }
     #krdStudioHeader .krd-studio-title { font-size: 16px !important; }
-    #krdStudioHeader .krd-studio-pill { padding: 6px 8px !important; font-size: 10px !important; }
-    #krdStudioHeader .krd-studio-brand { gap: 5px; }
-    #krdStudioHeader .krd-studio-sub { font-size: 9px; }
+    #krdStudioHeader .krd-studio-pill {
+      box-sizing: border-box;
+      min-height: 36px !important;
+      padding: 6px 8px !important;
+      font-size: 10px !important;
+      white-space: nowrap;
+    }
+    #krdStudioHeader .krd-studio-brand { gap: 5px !important; }
+    #krdStudioHeader .krd-studio-sub { font-size: 9px !important; letter-spacing: .06em !important; }
   }
 </style>
 </body></html>
