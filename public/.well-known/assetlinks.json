@@ -12,7 +12,10 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.krd.kontrol",
-      "sha256_cert_fingerprints": ["EF:7F:BC:AA:B0:FC:93:42:99:8F:0B:80:F1:F5:48:D1:CD:F1:AA:D3:61:19:57:F3:3F:92:B1:68:9E:58:29:1C"]
+      "sha256_cert_fingerprints": [
+        "EF:7F:BC:AA:B0:FC:93:42:99:8F:0B:80:F1:F5:48:D1:CD:F1:AA:D3:61:19:57:F3:3F:92:B1:68:9E:58:29:1C",
+        "20:E1:85:FB:F3:15:65:9B:62:A3:D3:C7:6D:8D:A7:1E:C6:3F:B4:A1:A8:F2:F8:55:EC:98:4F:52:1B:30:92:8E"
+      ]
     }
   }
 ]
