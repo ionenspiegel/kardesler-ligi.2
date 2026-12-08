@@ -3240,6 +3240,14 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#07101f">
+<script id="krdAdminManifestSwitcher">
+(function(){
+  if ((window.location.hash || '').indexOf('krd-kontrol') !== -1) {
+    var m = document.querySelector('link[rel="manifest"]');
+    if (m) m.setAttribute('href', '/admin-manifest.json');
+  }
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
