@@ -3255,6 +3255,16 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
 })();
 </script>
+<style id="krdScrollRestore2026">
+  html, body {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    touch-action: pan-y pan-x !important;
+    -webkit-overflow-scrolling: touch !important;
+    position: static !important;
+    height: auto !important;
+  }
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -11757,75 +11767,6 @@ setInterval(function() {
     #krdStudioHeader .krd-studio-sub { font-size: 9px !important; letter-spacing: .06em !important; }
   }
 </style>
-<style id="krdZeroJitterCSS2026">
-  html, body {
-    overflow-anchor: none !important;
-    scroll-behavior: auto !important;
-    overscroll-behavior-y: none !important;
-  }
-  #app {
-    min-height: 100vh !important;
-  }
-</style>
-<script id="krdZeroJitterScript2026">
-(function(){
-  if (window.__krdZeroJitterActive) return;
-  window.__krdZeroJitterActive = true;
-
-  // 1. Sayfa kendi kendini yanlislikla reload etmesini engelle (sadece kullanici isterse yenilensin)
-  var lastScrollY = 0;
-  var isScrolling = false;
-  var scrollTimer = null;
-  window.addEventListener('scroll', function(){
-    isScrolling = true;
-    lastScrollY = window.scrollY || 0;
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(function(){ isScrolling = false; }, 1000);
-  }, { passive: true });
-
-  // 2. render / renderAll fonksiyonlarini veri degismedikce ve kaydirma sirasinda kilitle
-  var lastSig = '';
-  var lastRun = 0;
-  function getSig() {
-    try {
-      var st = window.state || window.S || window.appState;
-      if (!st) return '';
-      return JSON.stringify({
-        m: st.matches || st.fixtures,
-        t: st.teams,
-        c: (st.chat || []).length,
-        r: st.rules,
-        h: location.hash
-      });
-    } catch(e) { return ''; }
-  }
-
-  ['render', 'renderAll', 'renderApp'].forEach(function(fnName){
-    var check = setInterval(function(){
-      var orig = window[fnName];
-      if (typeof orig === 'function' && !orig.__krdLocked) {
-        clearInterval(check);
-        var wrapped = function(force) {
-          if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-          if (isScrolling && force !== true) return;
-          var sig = getSig();
-          var now = Date.now();
-          if (sig && sig === lastSig && (now - lastRun) < 5000 && force !== true) return;
-          lastSig = sig;
-          lastRun = now;
-          var y = window.scrollY || 0;
-          var out = orig.apply(this, arguments);
-          if (y > 5) window.scrollTo(0, y);
-          return out;
-        };
-        wrapped.__krdLocked = true;
-        window[fnName] = wrapped;
-      }
-    }, 200);
-    setTimeout(function(){ clearInterval(check); }, 10000);
-  });
-})();
-</script>
 </body></html>
 
 
