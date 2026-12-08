@@ -2,7 +2,7 @@
   "name": "KRD Kontrol Paneli",
   "short_name": "KRD Kontrol",
   "description": "KRD PES Ligi Resmi Yönetici Kontrol Paneli",
-  "start_url": "/#/krd-kontrol",
+  "start_url": "/krd-kontrol",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "fullscreen"],

@@ -3248,6 +3248,13 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
 })();
 </script>
+<script id="krdAdminPathActivater">
+(function(){
+  if (window.location.pathname === '/krd-kontrol' && (window.location.hash || '').indexOf('krd-kontrol') === -1) {
+    window.location.replace('/#/krd-kontrol');
+  }
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
