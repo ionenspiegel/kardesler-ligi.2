@@ -1,33 +1,35 @@
-{
-  "id": "/",
-  "name": "KRD Ligi",
+﻿{
+  "name": "KRD PES LİGİ",
   "short_name": "KRD Ligi",
-  "description": "Canlı puan durumu, fikstür, 1v1 tahmin oyunu ve Play-Off istatistikleri",
+  "description": "KRD PES Ligi Resmi Canlı Puan Durumu, Fikstür ve Sohbet Uygulaması",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
-  "categories": [
-    "sports",
-    "games"
-  ],
+  "background_color": "#07101f",
+  "theme_color": "#07101f",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
