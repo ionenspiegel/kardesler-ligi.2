@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-cache-20261211-stable-ui-22';
+﻿const CACHE = 'krd-cache-20261212-all-5-fixes-23';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -48,7 +48,7 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'krd-cache-20261211-stable-ui-22' + Date.now(),
+      tag: 'krd-cache-20261212-all-5-fixes-23' + Date.now(),
       renotify: true,
       requireInteraction: false,
       vibrate: [180, 90, 180],

@@ -3277,104 +3277,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   ;
 })();
 </script>
-<style id="krdModalCloseFix2026">
-  /* Arama kutusu, Tum Haftalar/Takimlar ve Derbi rozetlerini gizli tut */
-  #krdUniSearch, #krdUniWeek, #krdUniTeam, #krdUnifiedFilterBar,
-  .derby-badge, .week-derby-badge, [class*="derby" i] {
-    display: none !important;
-  }
-
-  /* 1. Gorsel: Final Puan Durumu arsiv modali ust bar & X butonu duzeltmesi */
-  .modal {
-    z-index: 999990 !important;
-    pointer-events: auto !important;
-  }
-  .modal .mbox {
-    position: relative !important;
-    z-index: 999991 !important;
-  }
-  .modal .mbox .top {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 999995 !important;
-    background: #0f172a !important;
-    padding-bottom: 8px !important;
-  }
-  .modal .mbox .top button,
-  .modal .mbox .top .sm {
-    position: static !important;
-    inset: auto !important;
-    transform: none !important;
-    margin-left: auto !important;
-    flex-shrink: 0 !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: rgba(239, 68, 68, 0.22) !important;
-    color: #fca5a5 !important;
-    border: 1px solid rgba(239, 68, 68, 0.55) !important;
-    border-radius: 10px !important;
-    font-size: 16px !important;
-    font-weight: 900 !important;
-    cursor: pointer !important;
-    pointer-events: auto !important;
-    z-index: 999999 !important;
-  }
-
-  /* 2. ve 3. Gorsel: Story / PNG Indir modalindaki Kapat butonu erisilebilirligi */
-  .story-topbar {
-    position: relative !important;
-    z-index: 999999 !important;
-    pointer-events: auto !important;
-  }
-  .story-topbar button {
-    position: relative !important;
-    z-index: 999999 !important;
-    pointer-events: auto !important;
-    touch-action: manipulation !important;
-  }
-</style>
-<script id="krdModalCloseFixScript2026">
-(function () {
-  function closeActiveModal(e) {
-    var target = e.target;
-    if (!target) return;
-    var btn = target.closest ? target.closest('button, .sm, .dng') : null;
-    var txt = btn ? (btn.textContent || '').trim() : '';
-
-    // 1. Arsiv modali X veya modal disi tiklama
-    if (btn && (txt === '✕' || txt === 'X' || txt === '×') && btn.closest('.mbox')) {
-      e.preventDefault();
-      e.stopPropagation();
-      try { if (typeof archView !== 'undefined') archView = null; } catch (_) {}
-      var m = btn.closest('.modal');
-      if (m) m.style.display = 'none';
-      try { if (typeof render === 'function') render(); } catch (_) {}
-      return;
-    }
-
-    // 2. Story / PNG Indir modali "✕ Kapat" butonu
-    if (btn && /Kapat/i.test(txt) && btn.closest('.story-topbar')) {
-      e.preventDefault();
-      e.stopPropagation();
-      try { if (typeof story !== 'undefined') story = null; } catch (_) {}
-      var sm = btn.closest('.modal');
-      if (sm) sm.style.display = 'none';
-      try { if (typeof render === 'function') render(); } catch (_) {}
-      return;
-    }
-  }
-
-  document.addEventListener('pointerdown', closeActiveModal, true);
-  document.addEventListener('click', closeActiveModal, true);
-})();
-</script>
 <style id="krdStableUi2026">
   /* Sayfa yenilenirken/render olurken yukari-asagi ziplamayi (scroll jump) engelle */
   html, body, #app {
@@ -3472,6 +3374,265 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   } else {
     mountFooterOnce();
   }
+})();
+</script>
+<style id="krdAllInOneFix2026">
+  /* === MADDE 1: ANA SAYFA MENULERININ TIKLANABILIRLIGI & GORUNURLUGU === */
+  .tabs, .nav-tabs, [role="tablist"], #krdTopNav, .krd-nav-bar {
+    position: relative !important;
+    z-index: 50 !important;
+    pointer-events: auto !important;
+  }
+  .tabs button, .nav-tabs button, [role="tablist"] button,
+  #krdTopNav button, .krd-nav-bar button {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+  }
+
+  /* === MADDE 2 & 4: TUM MODALLARDA (TELEFON IKONU STORY + SAMPIYONLAR TABLOSU) X BUTONU === */
+  .modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 999990 !important;
+    pointer-events: auto !important;
+  }
+  .modal .mbox {
+    position: relative !important;
+    z-index: 999992 !important;
+    pointer-events: auto !important;
+  }
+  .modal .mbox .top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 999996 !important;
+    background: #0f172a !important;
+    padding: 6px 4px 10px 4px !important;
+  }
+  .modal .mbox .top button,
+  .modal .mbox .top .sm,
+  .story-topbar button {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(239, 68, 68, 0.24) !important;
+    color: #fecaca !important;
+    border: 1px solid rgba(239, 68, 68, 0.6) !important;
+    border-radius: 10px !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    z-index: 999999 !important;
+  }
+  .story-topbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    position: relative !important;
+    z-index: 999998 !important;
+    pointer-events: auto !important;
+  }
+
+  /* === MADDE 5: YONETICI PANELI (KRD KONTROL MERKEZI) TAM DUZENLEME === */
+  /* 5a. Yonetici 12 sekme butonunun alt alta 100% uzamasini duzelt -> kompakt cok sutunlu grid */
+  #admPanel .tabs,
+  #admTabs,
+  .adm-tabs,
+  div:has(> button[onclick*="admTab"]) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 8px !important;
+    align-items: stretch !important;
+  }
+  #admPanel .tabs button,
+  #admTabs button,
+  .adm-tabs button,
+  button[onclick*="admTab"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 9px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+  }
+
+  /* 5b. Yonetici paneli ust bar & kontrol merkezinin hizasi */
+  #admPanel .card,
+  #admPanel .box {
+    margin-bottom: 12px !important;
+    border-radius: 14px !important;
+  }
+  #admPanel input, #admPanel select, #admPanel textarea {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+</style>
+<script id="krdAllInOneFixScript2026">
+(function () {
+  /* === YARDIMCI: AKTIF MODALI KESIN KAPAT === */
+  function forceCloseModal(modalEl) {
+    try { if (typeof story !== 'undefined' && story) story = null; } catch (_) {}
+    try { if (typeof archView !== 'undefined' && archView) archView = null; } catch (_) {}
+    if (modalEl) {
+      modalEl.style.display = 'none';
+      modalEl.remove();
+    }
+    try { if (typeof render === 'function') render(); } catch (_) {}
+  }
+
+  /* === MADDE 2 & 4: STORY (TELEFON IKONU) VE SAMPIYONLAR TABLOSU X KAPATMA === */
+  function handleGlobalModalClose(e) {
+    var target = e.target;
+    if (!target) return;
+
+    // 1. Modal disindaki koyu alana (backdrop) tiklandiysa kapat
+    if (target.classList && target.classList.contains('modal')) {
+      e.preventDefault();
+      e.stopPropagation();
+      forceCloseModal(target);
+      return;
+    }
+
+    // 2. Modal icindeki X / Kapat butonuna tiklandiysa kapat
+    var btn = target.closest ? target.closest('button, .sm, .dng, [role="button"]') : null;
+    if (!btn) return;
+    var modalParent = btn.closest('.modal');
+    if (!modalParent) return;
+
+    var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+    var isCloseBtn =
+      txt === '✕' || txt === 'X' || txt === '×' ||
+      /Kapat/i.test(txt) ||
+      btn.closest('.story-topbar') && !/PNG|İndir/i.test(txt) ||
+      btn.closest('.top');
+
+    if (isCloseBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      forceCloseModal(modalParent);
+    }
+  }
+  document.addEventListener('pointerdown', handleGlobalModalClose, true);
+  document.addEventListener('click', handleGlobalModalClose, true);
+
+  /* === MADDE 1: ANA SAYFA MENULERININ TAMAMININ CALISMASINI GARANTILE === */
+  function handleMenuClicks(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    var btn = target.closest('button, a, [role="tab"], [role="button"]');
+    if (!btn || btn.closest('.modal')) return;
+
+    var label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+
+    // Eger butonun kendi onclick'i varsa ama ust katman engelliyorsa calistir
+    if (btn.hasAttribute('data-tab') || btn.hasAttribute('data-section') || btn.hasAttribute('data-target')) {
+      var targetId = btn.getAttribute('data-tab') || btn.getAttribute('data-section') || btn.getAttribute('data-target');
+      var secEl = document.getElementById(targetId) || document.querySelector('[data-pane="' + targetId + '"]');
+      if (secEl) {
+        secEl.style.display = '';
+        secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // Ana sayfa sekme butonlari (Tumu, Puan & Istatistik, Fikstur & H2H, Sohbet, YouTube, Kurallar vb.)
+    if (/^(Tümü|Puan & İstatistik|Puan Durumu|Fikstür|Fikstür & H2H|Maçlar|Sohbet|Canlı Sohbet|Şampiyonlar|Müze|YouTube|Kurallar)$/i.test(label)) {
+      setTimeout(function () {
+        // Eger "Tumu" secildiyse gizlenen tum ana kartlari tekrar gorunur yap
+        if (/^Tümü$/i.test(label)) {
+          document.querySelectorAll('#app > .card, #app > div > .card, [data-krd-sec]').forEach(function (c) {
+            if (!c.classList.contains('derby-badge')) c.style.display = '';
+          });
+          return;
+        }
+        // Ilgili basliga yumusak kaydirma yap (eger tab gizlemiyorsa bile kullaniciyi dogru yere gotur)
+        var headings = Array.from(document.querySelectorAll('.sh, h2, h3, b, strong'));
+        var matchHeading = headings.find(function (hd) {
+          var ht = (hd.textContent || '').trim();
+          if (/Puan/i.test(label) && /Puan Durumu/i.test(ht)) return true;
+          if (/Fikstür|Maçlar/i.test(label) && /Maçlar & Fikstür/i.test(ht)) return true;
+          if (/Sohbet/i.test(label) && /Lig Sohbeti/i.test(ht)) return true;
+          if (/Şampiyon|Müze/i.test(label) && /Şampiyonlar Müzesi/i.test(ht)) return true;
+          if (/Kurallar/i.test(label) && /KURALLARI/i.test(ht)) return true;
+          return false;
+        });
+        if (matchHeading) {
+          matchHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 40);
+    }
+  }
+  document.addEventListener('click', handleMenuClicks, true);
+
+  /* === MADDE 3 & 5: ORTADAKI YAPIMCI SATIRINI TEMIZLE & YONETICI PANELINI DUZENLE === */
+  function cleanDomOnce() {
+    // Madde 3: Ortadaki tekrarli Yapimci satirini gizle/kaldir (#krdCreatorFooterCard haric)
+    document.querySelectorAll('div, p, span').forEach(function (el) {
+      if (el.closest('#krdCreatorFooterCard')) return;
+      if (el.children.length <= 2) {
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^Yapımcı:\s*İonelSpiegel\s*•\s*KRD Ligi Resmi Yayın Platformu$/i.test(t)) {
+          el.style.display = 'none';
+        }
+      }
+    });
+
+    // Madde 5b: Yonetici ekranindaki tekrarli 2. baslik ("Yonetici Paneli - ...") ve bos yesil seridi temizle
+    var adm = document.getElementById('admPanel');
+    if (adm && adm.offsetParent !== null) {
+      // Bos ince seritleri gizle
+      adm.querySelectorAll('div').forEach(function (d) {
+        if (d.children.length === 0 && (d.textContent || '').trim() === '' && d.offsetHeight > 12 && d.offsetHeight < 48) {
+          d.style.display = 'none';
+        }
+      });
+
+      // Eger ustte "KRD LIGI KONTROL MERKEZI" varsa alttaki ikinci "Yonetici Paneli -" satirini gizle
+      var hasControlCenter = /KRD LİGİ KONTROL MERKEZİ/i.test(document.body.textContent || '');
+      if (hasControlCenter) {
+        document.querySelectorAll('.sh, div').forEach(function (el) {
+          if (el.children.length <= 3) {
+            var tx = (el.textContent || '').trim();
+            if (/^Yönetici Paneli\s*[–-]/i.test(tx)) {
+              var row = el.parentElement;
+              if (row && /Çıkış/i.test(row.textContent || '')) {
+                row.style.display = 'none';
+              } else {
+                el.style.display = 'none';
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', cleanDomOnce);
+  window.addEventListener('hashchange', function () { setTimeout(cleanDomOnce, 80); });
+  setTimeout(cleanDomOnce, 250);
+  setTimeout(cleanDomOnce, 900);
 })();
 </script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
