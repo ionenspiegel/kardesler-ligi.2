@@ -3277,6 +3277,187 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   ;
 })();
 </script>
+<style id="krdModalCloseFix2026">
+  /* Arama kutusu, Tum Haftalar/Takimlar ve Derbi rozetlerini gizli tut */
+  #krdUniSearch, #krdUniWeek, #krdUniTeam, #krdUnifiedFilterBar,
+  .derby-badge, .week-derby-badge, [class*="derby" i] {
+    display: none !important;
+  }
+
+  /* 1. Gorsel: Final Puan Durumu arsiv modali ust bar & X butonu duzeltmesi */
+  .modal {
+    z-index: 999990 !important;
+    pointer-events: auto !important;
+  }
+  .modal .mbox {
+    position: relative !important;
+    z-index: 999991 !important;
+  }
+  .modal .mbox .top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 999995 !important;
+    background: #0f172a !important;
+    padding-bottom: 8px !important;
+  }
+  .modal .mbox .top button,
+  .modal .mbox .top .sm {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(239, 68, 68, 0.22) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.55) !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    z-index: 999999 !important;
+  }
+
+  /* 2. ve 3. Gorsel: Story / PNG Indir modalindaki Kapat butonu erisilebilirligi */
+  .story-topbar {
+    position: relative !important;
+    z-index: 999999 !important;
+    pointer-events: auto !important;
+  }
+  .story-topbar button {
+    position: relative !important;
+    z-index: 999999 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+  }
+</style>
+<script id="krdModalCloseFixScript2026">
+(function () {
+  function closeActiveModal(e) {
+    var target = e.target;
+    if (!target) return;
+    var btn = target.closest ? target.closest('button, .sm, .dng') : null;
+    var txt = btn ? (btn.textContent || '').trim() : '';
+
+    // 1. Arsiv modali X veya modal disi tiklama
+    if (btn && (txt === '✕' || txt === 'X' || txt === '×') && btn.closest('.mbox')) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { if (typeof archView !== 'undefined') archView = null; } catch (_) {}
+      var m = btn.closest('.modal');
+      if (m) m.style.display = 'none';
+      try { if (typeof render === 'function') render(); } catch (_) {}
+      return;
+    }
+
+    // 2. Story / PNG Indir modali "✕ Kapat" butonu
+    if (btn && /Kapat/i.test(txt) && btn.closest('.story-topbar')) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { if (typeof story !== 'undefined') story = null; } catch (_) {}
+      var sm = btn.closest('.modal');
+      if (sm) sm.style.display = 'none';
+      try { if (typeof render === 'function') render(); } catch (_) {}
+      return;
+    }
+  }
+
+  document.addEventListener('pointerdown', closeActiveModal, true);
+  document.addEventListener('click', closeActiveModal, true);
+})();
+</script>
+<style id="krdTopBottomPolish2026">
+  /* === 1. EN UST DUZEN & KOMPAKT GORUNUM === */
+  body, #app {
+    padding-bottom: 115px !important; /* En altta KRD AI & Yukari Cik butonlari icerigi kapatmasin */
+  }
+
+  /* Ustteki tekrarli yapimci/ticker bosluklarini daralt */
+  .founder-strip, .krd-founder-bar, #krdTopLeftBar {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    font-size: 11px !important;
+  }
+
+  /* Hero / KRD PES LIGI kartini daha kompakt yap */
+  .hero, .krd-hero {
+    padding: 12px 14px !important;
+    margin-top: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  /* Muzik calar satirinda butonlarin 2 satira kirilmasini onle */
+  .player, .krd-player, [class*="player"] {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 7px 10px !important;
+    flex-wrap: nowrap !important;
+  }
+  .player button, .krd-player button, [class*="player"] button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
+    width: auto !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+  }
+
+  /* Sekme cubugu (Tumu | Puan & Istatistik | Fikstur) kenardan kesilmesin, 3 esit sigsin */
+  .tabs, .nav-tabs, [role="tablist"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 6px !important;
+    overflow: hidden !important;
+  }
+  .tabs button, .nav-tabs button, [role="tablist"] button {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 8px 4px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    justify-content: center !important;
+  }
+
+  /* Puan Durumu basligi ile Genel/Ic Saha/Deplasman arasi gereksiz boslugu kapat */
+  .sh {
+    margin-top: 10px !important;
+    margin-bottom: 8px !important;
+  }
+  #krdCleanFixtureOnly2026 + *, .table-filters, .sub-tabs {
+    margin-top: 4px !important;
+    margin-bottom: 8px !important;
+  }
+
+  /* === 2. EN ALT DUZEN & YUZEN BUTON HIZASI === */
+  /* Yukari cik butonu KRD AI balonunun ustune binmesin, temiz hizalansin */
+  #scrollTopBtn, .scroll-top, button[title*="Yukarı" i], button[aria-label*="Yukarı" i] {
+    bottom: 84px !important;
+    right: 14px !important;
+    width: 38px !important;
+    height: 38px !important;
+    z-index: 99980 !important;
+  }
+
+  /* Alt bolumdeki kartlarin dis bosluklarini esitle */
+  .card, .box, .panel {
+    margin-bottom: 12px !important;
+  }
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -11725,99 +11906,6 @@ setInterval(function() {
     #krdStudioHeader .krd-studio-sub { font-size: 9px !important; letter-spacing: .06em !important; }
   }
 </style>
-<script id="krdFixtureWeeks2026">
-(function () {
-  'use strict';
-  if (window.__krdFixtureWeeks2026) return;
-  window.__krdFixtureWeeks2026 = true;
-  var sel = 0, lastSig = '', appEl = null, obs = null;
-  var HEAD_RE = /Ma\u00e7lar\s*(&|&amp;|ve)\s*Fikst[u\u00fc]r/i;
-
-  function addCss() {
-    if (document.getElementById('krd-wk-style')) return;
-    var s = document.createElement('style'); s.id = 'krd-wk-style';
-    s.textContent = '.krd-wk-hide{display:none!important}' +
-      '.krd-wk-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0;min-height:38px}' +
-      '.krd-wk-btn{padding:8px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-weight:800;font-size:12px;cursor:pointer}' +
-      '.krd-wk-btn.on{background:#2563eb;border-color:#60a5fa;color:#fff}';
-    document.head.appendChild(s);
-  }
-  function state() { return (typeof S !== 'undefined' && S) ? S : window._krdLiveS; }
-  function weeks() {
-    var st = state(), set = {};
-    ((st && st.matches) || []).forEach(function (m) { var w = +m.week; if (w > 0) set[w] = 1; });
-    return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
-  }
-  function weekOf(c) {
-    if (c.dataset && c.dataset.week) return +c.dataset.week;
-    var t = c.textContent || '';
-    var r = /Hafta\s+(\d{1,3})\b/i.exec(t) || /\b(\d{1,3})\.\s*Hafta/i.exec(t);
-    return r ? +r[1] : 0;
-  }
-  function findHeading(root) {
-    var list = root.querySelectorAll('h1,h2,h3,h4,.sh'), i, t;
-    for (i = 0; i < list.length; i++) { t = list[i].textContent || ''; if (t.length < 80 && HEAD_RE.test(t)) return list[i]; }
-    return null;
-  }
-  function unhideAll(root) {
-    Array.prototype.forEach.call(root.querySelectorAll('.krd-wk-hide'), function (c) { c.classList.remove('krd-wk-hide'); });
-  }
-  function apply(app) {
-    var st = state(); if (!st) return;
-    var h = findHeading(app), old = document.getElementById('krdWeekStrip');
-    if (!h) { if (old) old.remove(); unhideAll(app); return; }
-    var ws = weeks(); if (!ws.length) return;
-    if (!sel || ws.indexOf(sel) < 0) {
-      var aw = +(st.settings && st.settings.week);
-      sel = ws.indexOf(aw) >= 0 ? aw : ws[0];
-    }
-    var anchor = h.closest('.sh') || h, strip = old;
-    if (!strip || strip.parentNode !== anchor.parentNode) {
-      if (strip) strip.remove();
-      strip = document.createElement('div'); strip.id = 'krdWeekStrip'; strip.className = 'krd-wk-strip';
-      lastSig = ''; anchor.insertAdjacentElement('afterend', strip);
-    }
-    var sig = ws.join(',');
-    if (sig !== lastSig || strip.childElementCount !== ws.length) {
-      strip.innerHTML = ws.map(function (w) { return '<button type="button" class="krd-wk-btn" data-w="' + w + '">H' + w + '</button>'; }).join('');
-      lastSig = sig;
-    }
-    strip.style.display = '';
-    Array.prototype.forEach.call(strip.children, function (b) { b.classList.toggle('on', +b.getAttribute('data-w') === sel); });
-    var sc = anchor.parentElement;
-    while (sc && sc !== app && !sc.querySelector('.m')) sc = sc.parentElement;
-    Array.prototype.forEach.call((sc || app).querySelectorAll('.m'), function (c) {
-      var w = weekOf(c); if (w > 0) c.classList.toggle('krd-wk-hide', w !== sel);
-    });
-  }
-  function run() {
-    if (!appEl) return;
-    if (obs) obs.disconnect();
-    try { apply(appEl); } catch (e) { if (window.console) console.warn('krdWeeks', e); }
-    if (obs) obs.observe(appEl, { childList: true, subtree: true });
-  }
-  function shim() {
-    if (document.getElementById('krdUniSearch')) return;
-    var d = document.createElement('div'); d.id = 'krdUniShim'; d.hidden = true; d.style.display = 'none';
-    d.innerHTML = '<input id="krdUniSearch"><select id="krdUniWeek"><option value=""></option></select><select id="krdUniTeam"><option value=""></option></select>';
-    document.body.appendChild(d);
-  }
-  var tries = 0;
-  function boot() {
-    appEl = document.getElementById('app');
-    if (!appEl) { if (tries++ < 60) setTimeout(boot, 100); return; }
-    addCss(); shim();
-    obs = new MutationObserver(run);
-    document.addEventListener('click', function (e) {
-      var b = e.target && e.target.closest && e.target.closest('.krd-wk-btn');
-      if (!b) return;
-      e.preventDefault(); sel = +b.getAttribute('data-w'); run();
-    });
-    run();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-})();
-</script>
 </body></html>
 
 
