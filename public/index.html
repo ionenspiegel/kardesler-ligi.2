@@ -3376,6 +3376,237 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
 })();
 </script>
+<style id="krdRealFix2026">
+  /* === MADDE 2 & 4: TUM MODALLARDA X / KAPAT BUTONU KESIN ERISILEBILIR === */
+  .modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 999990 !important;
+    pointer-events: auto !important;
+  }
+  .modal .mbox, .modal .story {
+    position: relative !important;
+    z-index: 999992 !important;
+    pointer-events: auto !important;
+  }
+  .modal .mbox .top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 999998 !important;
+    background: #0f172a !important;
+    padding: 6px 4px 10px 4px !important;
+  }
+  .modal .mbox .top button,
+  .story-topbar button {
+    position: relative !important;
+    z-index: 999999 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+  }
+  .story-topbar {
+    position: relative !important;
+    z-index: 999999 !important;
+    pointer-events: auto !important;
+  }
+
+  /* === MADDE 5: YONETICI PANELI (12 SEKME GRID + DUZENLI UST BAR) === */
+  /* 12 sekme butonunun alt alta 100% uzamasini duzelt -> kompakt cok sutunlu grid */
+  div:has(> button[onclick*="tab='"]):not(:has(button[onclick*="selWeek"])),
+  div:has(> button[onclick*='tab="']):not(:has(button[onclick*="selWeek"])) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 8px !important;
+    box-sizing: border-box !important;
+  }
+  button[onclick*="tab='"],
+  button[onclick*='tab="'] {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 9px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    cursor: pointer !important;
+  }
+</style>
+<script id="krdRealFixScript2026">
+(function () {
+  /* === MADDE 2 & 4: MODALLARI TEK TIKLA KESIN KAPATAN GLOBAL FONKSIYON === */
+  window.krdCloseModals = function () {
+    try { story = null; } catch (_) {}
+    try { archView = null; } catch (_) {}
+    try { selTeam = null; } catch (_) {}
+    try { goalMatch = null; } catch (_) {}
+    document.querySelectorAll('.modal').forEach(function (m) {
+      m.style.display = 'none';
+      m.remove();
+    });
+    try { if (typeof render === 'function') render(); } catch (_) {}
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.classList && t.classList.contains('modal')) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.krdCloseModals();
+      return;
+    }
+    var btn = t.closest ? t.closest('.modal button, .modal .sm, .modal .dng') : null;
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim();
+    if (txt === '✕' || txt === 'X' || txt === '×' || /Kapat/i.test(txt)) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.krdCloseModals();
+    }
+  }, true);
+
+  /* === MADDE 1: ANA SAYFA MENULERININ TAMAMINI CALISTIR === */
+  /* Tumu | Puan & Istatistik | Fikstur & H2H | Kurallar & Bildir */
+  function activateHomeTab(tabKey) {
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    // Tum bolumleri bul (Puan Durumu, Maclar & Fikstur, Sampiyonlar Muzesi, YouTube, Sohbet, Kurallar)
+    var cards = Array.from(app.querySelectorAll('.card, section, #krdChampionsMuseumSec'));
+
+    if (tabKey === 'all') {
+      // Tumu: H2H disindaki tum ana kartlari geri goster ve en uste kaydir
+      app.querySelectorAll('[data-krd-tab-hidden="1"]').forEach(function (el) {
+        el.style.display = '';
+        el.removeAttribute('data-krd-tab-hidden');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (tabKey === 'table') {
+      // Puan & Istatistik: Puan Durumu & Istatistik bolumunu acik tut ve oraya git
+      app.querySelectorAll('[data-krd-tab-hidden="1"]').forEach(function (el) {
+        el.style.display = '';
+        el.removeAttribute('data-krd-tab-hidden');
+      });
+      var puanHeading = Array.from(app.querySelectorAll('.sh, h2, h3')).find(function (el) {
+        return /Puan Durumu/i.test(el.textContent || '');
+      });
+      if (puanHeading) puanHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    if (tabKey === 'fixtures') {
+      // Fikstur & H2H: Maclar & Fikstur bolumunu acik tut ve oraya git
+      app.querySelectorAll('[data-krd-tab-hidden="1"]').forEach(function (el) {
+        el.style.display = '';
+        el.removeAttribute('data-krd-tab-hidden');
+      });
+      var fixHeading = Array.from(app.querySelectorAll('.sh, h2, h3')).find(function (el) {
+        return /Maçlar & Fikstür/i.test(el.textContent || '');
+      });
+      if (fixHeading) fixHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    if (tabKey === 'rules') {
+      var rulesHeading = Array.from(app.querySelectorAll('.sh, h2, h3, div')).find(function (el) {
+        return /KRD LİGİ RESMİ KURALLARI/i.test(el.textContent || '');
+      });
+      if (rulesHeading) rulesHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, [role="tab"]') : null;
+    if (!btn || btn.closest('.modal')) return;
+    var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+
+    if (/Tümü/i.test(txt) && txt.length < 20) {
+      // Aktif sekme gorunumunu guncelle
+      var sibs = btn.parentElement ? btn.parentElement.querySelectorAll('button') : [];
+      sibs.forEach(function (s) { s.classList.remove('active', 'pri'); });
+      btn.classList.add('active', 'pri');
+      activateHomeTab('all');
+    } else if (/Puan & İstatistik/i.test(txt)) {
+      var sibs2 = btn.parentElement ? btn.parentElement.querySelectorAll('button') : [];
+      sibs2.forEach(function (s) { s.classList.remove('active', 'pri'); });
+      btn.classList.add('active', 'pri');
+      activateHomeTab('table');
+    } else if (/Fikstür & H2H/i.test(txt)) {
+      var sibs3 = btn.parentElement ? btn.parentElement.querySelectorAll('button') : [];
+      sibs3.forEach(function (s) { s.classList.remove('active', 'pri'); });
+      btn.classList.add('active', 'pri');
+      activateHomeTab('fixtures');
+    } else if (/Kurallar & Bildir/i.test(txt)) {
+      var sibs4 = btn.parentElement ? btn.parentElement.querySelectorAll('button') : [];
+      sibs4.forEach(function (s) { s.classList.remove('active', 'pri'); });
+      btn.classList.add('active', 'pri');
+      activateHomeTab('rules');
+    }
+  }, true);
+
+  /* === MADDE 3 & 5: ORTADAKI YAPIMCI SATIRI & YONETICI PANELI TEMIZLIGI === */
+  function tidyUi() {
+    // 1. Ortadaki tekrarli Yapimci satirini gizle (#krdCreatorFooterCard haric)
+    var oldMid = document.getElementById('krdCreatorFooter');
+    if (oldMid) oldMid.remove();
+
+    document.querySelectorAll('div, p, span').forEach(function (el) {
+      if (el.closest('#krdCreatorFooterCard')) return;
+      if (el.children.length <= 2) {
+        var tx = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^Yapımcı:\s*İonelSpiegel\s*•\s*KRD Ligi Resmi Yayın Platformu$/i.test(tx)) {
+          el.style.display = 'none';
+        }
+      }
+    });
+
+    // 2. Yonetici paneli ust bar temizligi (KRD LIGI KONTROL MERKEZI varsa 2. tekrarli "Yonetici Paneli -" satirini & bos yesil seridi gizle)
+    if (/KRD LİGİ KONTROL MERKEZİ/i.test(document.body.textContent || '')) {
+      document.querySelectorAll('div').forEach(function (d) {
+        if (d.children.length === 0 && (d.textContent || '').trim() === '' && d.offsetHeight >= 14 && d.offsetHeight <= 48) {
+          var cs = window.getComputedStyle(d);
+          if (cs.borderStyle !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            d.style.display = 'none';
+          }
+        }
+        if (d.children.length <= 3) {
+          var t2 = (d.textContent || '').trim();
+          if (/^Yönetici Paneli\s*[–-]/i.test(t2)) {
+            var parentRow = d.parentElement;
+            if (parentRow && /Çıkış/i.test(parentRow.textContent || '')) {
+              parentRow.style.display = 'none';
+            } else {
+              d.style.display = 'none';
+            }
+          }
+        }
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', tidyUi);
+  window.addEventListener('hashchange', function () { setTimeout(tidyUi, 100); });
+  setTimeout(tidyUi, 200);
+  setTimeout(tidyUi, 800);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
