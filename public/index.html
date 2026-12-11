@@ -3265,64 +3265,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     height: auto !important;
   }
 </style>
-<style id="krdDerbyAndWeekFix2026">
-  .derby-badge, .week-derby-badge, [class*="derby" i] {
-    display: none !important;
-  }
-</style>
-<script id="krdDerbyAndWeekFixScript2026">
-(function(){
-  function cleanDerbyAndSyncWeeks() {
-    document.querySelectorAll('span, div, badge, small, strong, b').forEach(function(el) {
-      if (el.children.length === 0 && /HAFTANIN DERBİSİ/i.test(el.textContent || '')) {
-        el.remove();
-      }
-    });
-
-    document.querySelectorAll('button, [role="button"]').forEach(function(btn) {
-      var t = (btn.textContent || '').trim();
-      if (/^H\d{1,2}$/.test(t)) {
-        if (btn.style.display === 'none') btn.style.display = '';
-        if (btn.parentElement && btn.parentElement.style.display === 'none') {
-          btn.parentElement.style.display = '';
-        }
-      }
-    });
-  }
-
-  document.addEventListener('click', function(e) {
-    var btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
-    if (!btn) return;
-    var m = (btn.textContent || '').trim().match(/^H(\d{1,2})$/);
-    if (!m) return;
-    var weekNum = m[1];
-
-    setTimeout(function() {
-      var selects = document.querySelectorAll('select');
-      selects.forEach(function(sel) {
-        var hasAllWeeks = Array.from(sel.options).some(function(o) {
-          return /Tüm Haftalar/i.test(o.textContent || '');
-        });
-        if (!hasAllWeeks) return;
-
-        var targetOpt = Array.from(sel.options).find(function(o) {
-          var val = (o.value || '').trim();
-          var txt = (o.textContent || '').trim();
-          return val === weekNum || txt === (weekNum + '. Hafta') || txt === ('Hafta ' + weekNum) || txt === ('H' + weekNum);
-        });
-        if (targetOpt && sel.value !== targetOpt.value) {
-          sel.value = targetOpt.value;
-          sel.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      });
-      cleanDerbyAndSyncWeeks();
-    }, 30);
-  }, true);
-
-  document.addEventListener('DOMContentLoaded', cleanDerbyAndSyncWeeks);
-  setInterval(cleanDerbyAndSyncWeeks, 600);
-})();
-</script>
 <style id="krdPerfBoost2026">
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { overflow-x: hidden; -webkit-overflow-scrolling: touch; }
@@ -3338,6 +3280,143 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     }
   }
 </style>
+<style id="krdFixtureMasterFix2026">
+  .derby-badge, .week-derby-badge, [class*="derby" i] {
+    display: none !important;
+  }
+  #krdCleanWeekGrid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin: 12px 0 14px 0;
+  }
+  .krd-w-pill {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .krd-w-pill.active {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border-color: #60a5fa;
+    color: #fff;
+    box-shadow: 0 0 14px rgba(59,130,246,0.45);
+  }
+</style>
+<script id="krdFixtureMasterScript2026">
+(function(){
+  var selectedWeek = null;
+
+  function enforceFixtureUI() {
+    // 1. HAFTANIN DERBISI etiketlerini kaldir
+    document.querySelectorAll('span, div, badge, small, strong, b').forEach(function(el) {
+      if (el.children.length === 0 && /HAFTANIN DERBİSİ/i.test(el.textContent || '')) {
+        el.remove();
+      }
+    });
+
+    // 2. "Takım veya skor ara..." inputunu ve "Tüm Haftalar / Tüm Takımlar" select kutularini gizle/kaldir
+    document.querySelectorAll('input').forEach(function(inp) {
+      var ph = (inp.getAttribute('placeholder') || '');
+      if (/Takım veya skor ara/i.test(ph)) {
+        var wrap = inp.closest('div');
+        if (wrap) wrap.style.display = 'none';
+        else inp.style.display = 'none';
+      }
+    });
+
+    document.querySelectorAll('select').forEach(function(sel) {
+      var txt = sel.textContent || '';
+      if (/Tüm Haftalar|Tüm Takımlar/i.test(txt)) {
+        var row = sel.closest('div[class*="grid"], div[class*="flex"], div');
+        if (row && row.querySelectorAll('select').length >= 1) {
+          row.style.display = 'none';
+        } else {
+          sel.style.display = 'none';
+        }
+      }
+    });
+
+    // 3. Maclar & Fikstur basligini bul ve H1..H18 buton izgara seridini garanti altina al
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,span')).find(function(el) {
+      return el.children.length === 0 && /Maçlar\s*&\s*Fikstür/i.test((el.textContent || '').trim());
+    });
+    if (!heading) return;
+    var section = heading.closest('section, .card, div[class*="card"]') || heading.parentElement;
+    if (!section) return;
+
+    // Eski bozuk H18 tekli buton satirini gizle
+    section.querySelectorAll('button').forEach(function(b) {
+      if (!b.classList.contains('krd-w-pill') && /^H\d{1,2}$/.test((b.textContent || '').trim())) {
+        var p = b.parentElement;
+        if (p && p.id !== 'krdCleanWeekGrid') p.style.display = 'none';
+        b.style.display = 'none';
+      }
+    });
+
+    // Kac hafta oldugunu mac kartlarindaki "Hafta X" yazilarindan tespit et (varsayilan 18)
+    var maxWeek = 0;
+    var matchCards = [];
+    section.querySelectorAll('div').forEach(function(card) {
+      var m = (card.textContent || '').match(/\bHafta\s+(\d{1,2})\b/i);
+      if (m && card.querySelectorAll('div').length >= 2 && card.offsetHeight > 55 && card.offsetHeight < 220) {
+        var w = parseInt(m[1], 10);
+        if (w > maxWeek) maxWeek = w;
+        matchCards.push({ el: card, week: w });
+      }
+    });
+    if (maxWeek < 1) maxWeek = 18;
+    if (!selectedWeek) {
+      // Ilk acilista ekrandaki ilk macin haftasini veya 1'i sec
+      selectedWeek = matchCards.length ? matchCards[0].week : 1;
+    }
+
+    var grid = document.getElementById('krdCleanWeekGrid');
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.id = 'krdCleanWeekGrid';
+      heading.parentElement.insertAdjacentElement('afterend', grid);
+    }
+
+    if (grid.childElementCount !== maxWeek) {
+      grid.innerHTML = '';
+      for (var i = 1; i <= maxWeek; i++) {
+        (function(wNum) {
+          var pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'krd-w-pill' + (selectedWeek === wNum ? ' active' : '');
+          pill.textContent = 'H' + wNum;
+          pill.onclick = function() {
+            selectedWeek = wNum;
+            enforceFixtureUI();
+          };
+          grid.appendChild(pill);
+        })(i);
+      }
+    } else {
+      Array.from(grid.children).forEach(function(pill, idx) {
+        pill.classList.toggle('active', (idx + 1) === selectedWeek);
+      });
+    }
+
+    // 4. Sadece secili haftanin mac kartlarini goster, diger haftalari gizle
+    if (matchCards.length > 0) {
+      matchCards.forEach(function(item) {
+        item.el.style.display = (item.week === selectedWeek) ? '' : 'none';
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', enforceFixtureUI);
+  setInterval(enforceFixtureUI, 350);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
