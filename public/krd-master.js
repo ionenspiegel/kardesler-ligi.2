@@ -519,7 +519,7 @@
     document.querySelectorAll('.krd-tab-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.tab === tab);
     });
-    syncView(true);
+    /* syncView disabled */
   };
 
   window.krdSaveAdminMaster = async function () {
@@ -700,7 +700,7 @@
       timer = setTimeout(() => {
         obs.disconnect();
         try {
-          syncView(false);
+          /* syncView disabled */
         } finally {
           if (app.isConnected) obs.observe(app, { childList: true });
         }
@@ -711,11 +711,11 @@
 
   pullAll().then(() => {
     attachAppObserver();
-    syncView(true);
+    /* syncView disabled */
   });
   setInterval(() => { if (!document.hidden) pullAll(); }, 25000);
-  window.addEventListener('hashchange', () => setTimeout(() => { attachAppObserver(); syncView(true); }, 80));
-  setTimeout(() => { attachAppObserver(); syncView(true); }, 450);
+  window.addEventListener('hashchange', () => setTimeout(() => { attachAppObserver(); /* syncView disabled */ }, 80));
+  setTimeout(() => { attachAppObserver(); /* syncView disabled */ }, 450);
 })();
 
 
@@ -1819,7 +1819,7 @@
   }
 
   setInterval(function() {
-    mergePredictionRows();
+    /* mergePredictionRows disabled */
     highlightMatchOfTheWeek();
     bindStandingsClick();
     injectBulletinButton();
