@@ -3375,36 +3375,27 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   document.addEventListener('click', closeActiveModal, true);
 })();
 </script>
-<style id="krdFounderFooter2026">
-  /* 1. H1..H18 hafta butonlari her zaman 6 sutunlu temiz grid kalsin */
-  div:has(> button[data-w]),
-  div:has(> [onclick*="selWeek"]),
-  .wk-bar, .week-bar, .week-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    width: 100% !important;
+<style id="krdStableUi2026">
+  /* Sayfa yenilenirken/render olurken yukari-asagi ziplamayi (scroll jump) engelle */
+  html, body, #app {
+    overflow-anchor: none !important;
   }
-  div:has(> button[data-w]) > button,
-  div:has(> [onclick*="selWeek"]) > button,
-  .wk-bar button, .week-bar button, .week-tabs button {
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 8px 2px !important;
-    font-size: 12px !important;
-    border-radius: 999px !important;
-  }
-
-  /* 2. En altta KRD AI & Yukari Cik butonlari icerigi kapatmasin */
   body {
-    padding-bottom: 115px !important;
+    padding-bottom: 110px !important;
   }
 
-  /* 3. En Alt Yapimci & Hak Sahibi Karti */
+  /* H1..H18 butonlarinin gizlenmesini onle, orijinal dizilimini bozma */
+  button[data-w], [onclick*="selWeek"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* #app disinda, render()'dan hic etkilenmeyen Yapimci & TikTok Karti */
   #krdCreatorFooterCard {
     max-width: 680px;
-    margin: 18px auto 12px auto;
-    padding: 16px 16px;
+    margin: 16px auto 20px auto;
+    padding: 16px;
     border-radius: 16px;
     background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.88));
     border: 1px solid rgba(250, 204, 21, 0.28);
@@ -3458,13 +3449,11 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     color: #64748b;
   }
 </style>
-<script id="krdFounderFooterScript2026">
+<script id="krdStableUiScript2026">
 (function () {
-  function mountCreatorFooter() {
-    var app = document.getElementById('app');
-    if (!app) return;
+  function mountFooterOnce() {
     if (document.getElementById('krdCreatorFooterCard')) return;
-
+    if (!document.body) return;
     var card = document.createElement('footer');
     card.id = 'krdCreatorFooterCard';
     card.innerHTML =
@@ -3475,21 +3464,14 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
         '<span>🎵</span><span>TikTok: @ionenspiegel</span><span>↗</span>' +
       '</a>' +
       '<div class="krd-cf-copy">© 2026 KRD PES Ligi • Tüm Hakları Saklıdır</div>';
-
-    app.appendChild(card);
+    document.body.appendChild(card);
   }
 
-  document.addEventListener('DOMContentLoaded', mountCreatorFooter);
-  var obs = new MutationObserver(function () {
-    if (!document.getElementById('krdCreatorFooterCard')) mountCreatorFooter();
-  });
-  setTimeout(function () {
-    var app = document.getElementById('app');
-    if (app) {
-      mountCreatorFooter();
-      obs.observe(app, { childList: true });
-    }
-  }, 300);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountFooterOnce);
+  } else {
+    mountFooterOnce();
+  }
 })();
 </script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
