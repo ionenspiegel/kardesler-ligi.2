@@ -12246,7 +12246,16 @@ setInterval(function() {
   }
 
   /* Sekme gizleme (yalnizca alt/ust menu secildiginde aktif olur) */
-  .krd-view-hidden {
+  .krd-view-hidden,
+  #app > .krd-view-hidden,
+  #app .grid.krd-view-hidden,
+  #app #krdChampionsMuseum.krd-view-hidden,
+  #app #krdChampionsMuseumSec.krd-view-hidden,
+  #krdChatWidget.krd-view-hidden,
+  #krdChatBox.krd-view-hidden,
+  #krdOfficialRulesCard.krd-view-hidden,
+  #krdStaticKuralarWrapper.krd-view-hidden,
+  #krdCreatorFooterCard.krd-view-hidden {
     display: none !important;
   }
 
@@ -12315,50 +12324,76 @@ setInterval(function() {
   function classifyNode(el, currentBucket) {
     if (!el || el.nodeType !== 1) return currentBucket;
     if (el.classList.contains('modal')) return currentBucket;
+    if (el.id === 'krdPublicLiveBar' || el.id === 'krdCyberHudBar') return 'header';
+    if (el.id === 'krdChampionsMuseum' || el.id === 'krdChampionsMuseumSec') return 'champs';
+    if (el.classList.contains('news-ticker')) return 'news';
+    if (el.querySelector && el.querySelector('.krd-yt-actions, .krd-yt-sub-btn')) return 'news';
     var tx = (el.textContent || '').trim();
-    if (el.classList.contains('tabs')) return 'table';
     if (el.classList.contains('sh')) {
-      if (/Puan Durumu/i.test(tx)) return 'table';
+      if (/Spor Gazetesi Manşetleri/i.test(tx)) return 'news';
+      if (/Puan Durumu|Gol & Asist Krallığı|Kupa \/ Play-Off/i.test(tx)) return 'table';
       if (/Maçlar & Fikstür/i.test(tx)) return 'fixtures';
       if (/Şampiyonlar Müzesi/i.test(tx)) return 'champs';
       if (/Lig Sohbeti/i.test(tx)) return 'chat';
       if (/KURALLARI/i.test(tx)) return 'chat';
     }
-    if (el.id === 'krdChampionsMuseumSec' || /Şampiyonlar Müzesi & Onur Geçmişi/i.test(tx)) return 'champs';
+    if (/Şampiyonlar Müzesi & Onur Geçmişi/i.test(tx)) return 'champs';
     if (/KRD LİGİ RESMİ KURALLARI/i.test(tx)) return 'chat';
     return currentBucket;
   }
 
-  window.krdSwitchMobileView = function (viewKey) {
-    window.__krdActiveMobileTab = viewKey || 'all';
+  function applyMobileViewFilter() {
+    if (isAdminMode()) return;
+    var active = window.__krdActiveMobileTab || 'all';
 
     // 1. Alt bar aktif rengini guncelle
     document.querySelectorAll('#krdBottomNavBar .krd-bnav-item').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-view') === window.__krdActiveMobileTab);
+      btn.classList.toggle('active', btn.getAttribute('data-view') === active);
     });
 
     // 2. #app altindaki bolumleri siniflandir ve yalnizca secili ekrani goster
     var app = document.getElementById('app');
-    if (!app) return;
-
-    var bucket = 'header';
-    Array.from(app.children).forEach(function (el) {
-      if (el.classList.contains('modal')) return;
-      bucket = classifyNode(el, bucket);
-      if (bucket === 'header') {
-        el.classList.remove('krd-view-hidden');
-        return;
-      }
-      var show = (window.__krdActiveMobileTab === 'all') || (bucket === window.__krdActiveMobileTab);
-      el.classList.toggle('krd-view-hidden', !show);
-    });
-
-    // 3. En alttaki yapimci kartini yalnizca Ana Sayfa ve Sohbet'te goster
-    var fc = document.getElementById('krdCreatorFooterCard');
-    if (fc) {
-      fc.style.display = (window.__krdActiveMobileTab === 'all' || window.__krdActiveMobileTab === 'chat') ? '' : 'none';
+    if (app) {
+      var bucket = 'header';
+      Array.from(app.children).forEach(function (el) {
+        if (el.classList.contains('modal')) return;
+        bucket = classifyNode(el, bucket);
+        if (bucket === 'header') {
+          el.classList.remove('krd-view-hidden');
+          return;
+        }
+        var show = (active === 'all') || (bucket === active);
+        el.classList.toggle('krd-view-hidden', !show);
+      });
     }
 
+    // 3. #app disindaki bolumleri (Sohbet, Kurallar, Kura, Footer) sekmeye gore yonet
+    var showChatAndRules = (active === 'all' || active === 'chat');
+    var chatWidget = document.getElementById('krdChatWidget');
+    var chatBox = document.getElementById('krdChatBox');
+    if (chatWidget) chatWidget.classList.toggle('krd-view-hidden', !showChatAndRules);
+    if (chatBox) {
+      chatBox.classList.toggle('krd-view-hidden', !showChatAndRules);
+      if (active === 'chat') {
+        chatBox.classList.add('open');
+        var msgs = document.getElementById('krdChatMsgs');
+        if (msgs) msgs.scrollTop = msgs.scrollHeight;
+      }
+    }
+
+    var rulesCard = document.getElementById('krdOfficialRulesCard');
+    if (rulesCard) rulesCard.classList.toggle('krd-view-hidden', !showChatAndRules);
+
+    var kuraWrap = document.getElementById('krdStaticKuralarWrapper');
+    if (kuraWrap) kuraWrap.classList.toggle('krd-view-hidden', !(active === 'all' || active === 'fixtures'));
+
+    var fc = document.getElementById('krdCreatorFooterCard');
+    if (fc) fc.classList.toggle('krd-view-hidden', !showChatAndRules);
+  }
+
+  window.krdSwitchMobileView = function (viewKey) {
+    window.__krdActiveMobileTab = viewKey || 'all';
+    applyMobileViewFilter();
     window.scrollTo(0, 0);
   };
 
@@ -12398,17 +12433,7 @@ setInterval(function() {
       window.render = function () {
         var r = origRender.apply(this, arguments);
         if (!isAdminMode() && window.__krdActiveMobileTab !== 'all') {
-          var app = document.getElementById('app');
-          if (app) {
-            var bucket = 'header';
-            Array.from(app.children).forEach(function (el) {
-              if (el.classList.contains('modal')) return;
-              bucket = classifyNode(el, bucket);
-              if (bucket !== 'header') {
-                el.classList.toggle('krd-view-hidden', bucket !== window.__krdActiveMobileTab);
-              }
-            });
-          }
+          applyMobileViewFilter();
         }
         return r;
       };
