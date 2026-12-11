@@ -3607,96 +3607,61 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setTimeout(tidyUi, 800);
 })();
 </script>
-<style id="krdFixGridLock2026">
-  /* Masaustunde alt mobil bari gizle */
+<script id="krdCpuSaverAndSwClean2026">
+(function(){
+  // A) Tarayiciyi kilitleyen asiri sik setInterval dongulerini frenle (en az 1500ms, arka planda durdur)
+  var _origSetInterval = window.setInterval;
+  window.setInterval = function(fn, delay) {
+    var safeDelay = Number(delay) || 0;
+    if (safeDelay > 0 && safeDelay < 1500) safeDelay = 2500;
+    var wrapped = function() {
+      if (document.hidden) return;
+      try { return fn.apply(this, arguments); } catch (e) {}
+    };
+    return _origSetInterval.call(window, wrapped, safeDelay);
+  };
+
+  // B) Takili kalan eski Service Worker ve cache'leri bir kez temizle (sonsuz yenilemeyi bitirir)
+  if ('serviceWorker' in navigator && !sessionStorage.getItem('krd_sw_cleaned_v2')) {
+    sessionStorage.setItem('krd_sw_cleaned_v2', '1');
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(r) { r.unregister(); });
+    }).catch(function(){});
+    if (window.caches) {
+      caches.keys().then(function(keys) {
+        keys.forEach(function(k) { caches.delete(k); });
+      }).catch(function(){});
+    }
+  }
+})();
+</script>
+<style id="krdCleanMobileLayout2026">
   @media (min-width: 900px) {
     #krdBottomNavBar { display: none !important; }
     body { padding-bottom: 24px !important; }
   }
-
-  /* Maclar & Fikstur (.grid) ve kartlarin (.m) daralip genislemesini tamamen kilitle */
-  #app .grid,
-  #app .tabs,
-  #app .sh,
-  #app .card.tw {
+  /* Mac kartlarinin genisligini display:grid'i bozmadan sabitle */
+  #app .grid .m {
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
     transition: none !important;
-    animation: none !important;
   }
-
-  #app .grid {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
-    gap: 10px !important;
-  }
-
   @media (max-width: 899px) {
-    #app .grid {
-      grid-template-columns: 1fr !important;
-      gap: 10px !important;
-    }
-    #app .grid .m {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      box-sizing: border-box !important;
-      transition: none !important;
-      animation: none !important;
-    }
-
-    /* Puan Durumu tablosunu yatay tasmadan ekrana tam sigdir */
-    #app .card.tw {
-      overflow-x: hidden !important;
-      padding: 8px 6px !important;
-    }
-    #app .card.tw table {
-      width: 100% !important;
-      min-width: 0 !important;
-      table-layout: fixed !important;
-      font-size: 12.5px !important;
-    }
-    #app .card.tw table th:nth-child(4),
-    #app .card.tw table td:nth-child(4),
-    #app .card.tw table th:nth-child(5),
-    #app .card.tw table td:nth-child(5),
-    #app .card.tw table th:nth-child(6),
-    #app .card.tw table td:nth-child(6),
-    #app .card.tw table th:nth-child(7),
-    #app .card.tw table td:nth-child(7),
-    #app .card.tw table th:nth-child(8),
-    #app .card.tw table td:nth-child(8) {
-      display: none !important;
-    }
-    #app .card.tw table th:nth-child(1),
-    #app .card.tw table td:nth-child(1) { width: 28px !important; text-align: center !important; }
-    #app .card.tw table th:nth-child(2),
-    #app .card.tw table td:nth-child(2) { width: auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-    #app .card.tw table th:nth-child(3),
-    #app .card.tw table td:nth-child(3),
-    #app .card.tw table th:nth-child(9),
-    #app .card.tw table td:nth-child(9),
-    #app .card.tw table th:nth-child(10),
-    #app .card.tw table td:nth-child(10) { width: 34px !important; text-align: center !important; }
-
-    /* Mobilde KRD AI ikonunu kompakt yuvarlak yap */
-    #krdAiFab {
-      width: 50px !important;
-      height: 50px !important;
-      min-width: 50px !important;
-      padding: 0 !important;
-      border-radius: 50% !important;
-      justify-content: center !important;
-      bottom: 82px !important;
-      right: 14px !important;
-    }
-    #krdAiFab span,
-    #krdAiFab small,
-    #krdAiFab .krd-ai-label,
-    #krdAiFab > div:not(:first-child) {
-      display: none !important;
-    }
+    #app .card.tw { overflow-x: hidden !important; padding: 8px 6px !important; }
+    #app .card.tw table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 12.5px !important; }
+    #app .card.tw table th:nth-child(4), #app .card.tw table td:nth-child(4),
+    #app .card.tw table th:nth-child(5), #app .card.tw table td:nth-child(5),
+    #app .card.tw table th:nth-child(6), #app .card.tw table td:nth-child(6),
+    #app .card.tw table th:nth-child(7), #app .card.tw table td:nth-child(7),
+    #app .card.tw table th:nth-child(8), #app .card.tw table td:nth-child(8) { display: none !important; }
+    #app .card.tw table th:nth-child(1), #app .card.tw table td:nth-child(1) { width: 28px !important; text-align: center !important; }
+    #app .card.tw table th:nth-child(2), #app .card.tw table td:nth-child(2) { width: auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    #app .card.tw table th:nth-child(3), #app .card.tw table td:nth-child(3),
+    #app .card.tw table th:nth-child(9), #app .card.tw table td:nth-child(9),
+    #app .card.tw table th:nth-child(10), #app .card.tw table td:nth-child(10) { width: 34px !important; text-align: center !important; }
+    #krdAiFab { width: 50px !important; height: 50px !important; min-width: 50px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; bottom: 82px !important; right: 14px !important; }
+    #krdAiFab span, #krdAiFab small, #krdAiFab .krd-ai-label, #krdAiFab > div:not(:first-child) { display: none !important; }
   }
 </style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
