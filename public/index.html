@@ -12234,7 +12234,48 @@ setInterval(function() {
   body.krd-has-bottom-nav #krdAiFab,
   body.krd-has-bottom-nav .krd-ai-fab,
   body.krd-has-bottom-nav [id*="krdAi"][style*="fixed"] {
-    bottom: 82px !important;
+    bottom: 84px !important;
+    right: 14px !important;
+  }
+  body.krd-has-bottom-nav #krdAiDrawer {
+    bottom: 142px !important;
+  }
+  body.krd-has-bottom-nav #krdScrollTop,
+  body.krd-has-bottom-nav #scrollTopBtn,
+  html body #krdScrollTop,
+  html body #scrollTopBtn {
+    bottom: 148px !important;
+    right: 16px !important;
+  }
+
+  /* Sohbet sekmesinde #app boslugu sifirlanir, sohbet ve kurallar ust barin hemen altinda gorunur */
+  body.krd-mobile-tab-chat #app,
+  body.krd-mobile-tab-chat #app.wrap,
+  body.krd-mobile-tab-chat main#main-content,
+  body.krd-mobile-tab-chat #main-content {
+    min-height: 0 !important;
+    height: auto !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  body.krd-mobile-tab-chat main#main-content,
+  body.krd-mobile-tab-chat #main-content {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  body.krd-mobile-tab-chat #krdChatWidget {
+    order: 1 !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  body.krd-mobile-tab-chat #krdOfficialRulesCard {
+    order: 2 !important;
+    margin-top: 12px !important;
+  }
+  body.krd-mobile-tab-chat #krdChatBox {
+    margin-top: 8px !important;
   }
 
   /* Mac kartlari ferah ve sabit (asla ust uste binmez / yanip sonmez) */
@@ -12343,8 +12384,12 @@ setInterval(function() {
   }
 
   function applyMobileViewFilter() {
-    if (isAdminMode()) return;
+    if (isAdminMode()) {
+      document.body.classList.remove('krd-mobile-tab-chat');
+      return;
+    }
     var active = window.__krdActiveMobileTab || 'all';
+    document.body.classList.toggle('krd-mobile-tab-chat', active === 'chat');
 
     // 1. Alt bar aktif rengini guncelle
     document.querySelectorAll('#krdBottomNavBar .krd-bnav-item').forEach(function (btn) {

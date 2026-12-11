@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-cache-20261212-rocksolid-nav-30';
+﻿const CACHE = 'krd-cache-20261212-rocksolid-nav-31';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -54,7 +54,7 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'krd-cache-20261212-rocksolid-nav-30-' + Date.now(),
+      tag: 'krd-cache-20261212-rocksolid-nav-31-' + Date.now(),
       renotify: true,
       requireInteraction: false,
       vibrate: [180, 90, 180],
