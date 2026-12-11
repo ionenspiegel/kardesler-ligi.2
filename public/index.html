@@ -12360,35 +12360,44 @@ setInterval(function() {
         bucket = classifyNode(el, bucket);
         if (bucket === 'header') {
           el.classList.remove('krd-view-hidden');
+          el.style.removeProperty('display');
           return;
         }
         var show = (active === 'all') || (bucket === active);
         el.classList.toggle('krd-view-hidden', !show);
+        if (show) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
       });
     }
 
     // 3. #app disindaki bolumleri (Sohbet, Kurallar, Kura, Footer) sekmeye gore yonet
     var showChatAndRules = (active === 'all' || active === 'chat');
+    var setElVisible = function (node, visible) {
+      if (!node) return;
+      node.classList.toggle('krd-view-hidden', !visible);
+      if (visible) {
+        node.style.removeProperty('display');
+      } else {
+        node.style.setProperty('display', 'none', 'important');
+      }
+    };
+
     var chatWidget = document.getElementById('krdChatWidget');
     var chatBox = document.getElementById('krdChatBox');
-    if (chatWidget) chatWidget.classList.toggle('krd-view-hidden', !showChatAndRules);
-    if (chatBox) {
-      chatBox.classList.toggle('krd-view-hidden', !showChatAndRules);
-      if (active === 'chat') {
-        chatBox.classList.add('open');
-        var msgs = document.getElementById('krdChatMsgs');
-        if (msgs) msgs.scrollTop = msgs.scrollHeight;
-      }
+    setElVisible(chatWidget, showChatAndRules);
+    setElVisible(chatBox, showChatAndRules);
+    if (chatBox && active === 'chat') {
+      chatBox.classList.add('open');
+      var msgs = document.getElementById('krdChatMsgs');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
     }
 
-    var rulesCard = document.getElementById('krdOfficialRulesCard');
-    if (rulesCard) rulesCard.classList.toggle('krd-view-hidden', !showChatAndRules);
-
-    var kuraWrap = document.getElementById('krdStaticKuralarWrapper');
-    if (kuraWrap) kuraWrap.classList.toggle('krd-view-hidden', !(active === 'all' || active === 'fixtures'));
-
-    var fc = document.getElementById('krdCreatorFooterCard');
-    if (fc) fc.classList.toggle('krd-view-hidden', !showChatAndRules);
+    setElVisible(document.getElementById('krdOfficialRulesCard'), showChatAndRules);
+    setElVisible(document.getElementById('krdStaticKuralarWrapper'), active === 'all' || active === 'fixtures');
+    setElVisible(document.getElementById('krdCreatorFooterCard'), showChatAndRules);
   }
 
   window.krdSwitchMobileView = function (viewKey) {

@@ -1,9 +1,15 @@
-﻿const CACHE = 'krd-cache-20261212-rocksolid-nav-29';
+﻿const CACHE = 'krd-cache-20261212-rocksolid-nav-30';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(cache => Promise.all(ASSETS.map(a =>
+        fetch(a, { cache: 'no-store' })
+          .then(res => (res && res.ok ? cache.put(a, res) : null))
+          .catch(() => null)
+      )))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -24,7 +30,7 @@ self.addEventListener('fetch', event => {
   if (req.headers.has('range') || /\.(mp3|ogg|wav|m4a|mp4|webm)$/i.test(url.pathname)) return;
 
   event.respondWith(
-    fetch(req)
+    fetch((req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') ? new Request(req, { cache: 'no-store' }) : req)
       .then(res => {
         if (res.ok && res.status === 200 && url.origin === self.location.origin) {
           const copy = res.clone();
@@ -48,7 +54,7 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'krd-cache-20261212-rocksolid-nav-29' + Date.now(),
+      tag: 'krd-cache-20261212-rocksolid-nav-30-' + Date.now(),
       renotify: true,
       requireInteraction: false,
       vibrate: [180, 90, 180],
