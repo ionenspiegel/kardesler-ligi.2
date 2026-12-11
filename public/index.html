@@ -3323,6 +3323,21 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(cleanDerbyAndSyncWeeks, 600);
 })();
 </script>
+<style id="krdPerfBoost2026">
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  /* Kayan yazi ve sabit alt/ust barlarin ekrani titretmesini onle */
+  [class*="marquee" i], [class*="ticker" i], [class*="scroll" i] {
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+  /* Mobilde agir backdrop-filter kasmalarini azalt */
+  @media (max-width: 768px) {
+    .card, [class*="card"] {
+      contain: layout style;
+    }
+  }
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
