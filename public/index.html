@@ -3607,19 +3607,45 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setTimeout(tidyUi, 800);
 })();
 </script>
-<style id="krdMobileAppPolish2026">
-  /* 1. Masaustunde alt mobil bari gizle (sadece mobil ve tablette gorunsun) */
+<style id="krdFixGridLock2026">
+  /* Masaustunde alt mobil bari gizle */
   @media (min-width: 900px) {
-    #krdBottomNavBar {
-      display: none !important;
-    }
-    body {
-      padding-bottom: 24px !important;
-    }
+    #krdBottomNavBar { display: none !important; }
+    body { padding-bottom: 24px !important; }
   }
 
-  /* 2. Mobil Uygulama Gorunumu ve Dokunma Hissi (max-width: 899px) */
+  /* Maclar & Fikstur (.grid) ve kartlarin (.m) daralip genislemesini tamamen kilitle */
+  #app .grid,
+  #app .tabs,
+  #app .sh,
+  #app .card.tw {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  #app .grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+    gap: 10px !important;
+  }
+
   @media (max-width: 899px) {
+    #app .grid {
+      grid-template-columns: 1fr !important;
+      gap: 10px !important;
+    }
+    #app .grid .m {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      transition: none !important;
+      animation: none !important;
+    }
+
     /* Puan Durumu tablosunu yatay tasmadan ekrana tam sigdir */
     #app .card.tw {
       overflow-x: hidden !important;
@@ -3631,7 +3657,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       table-layout: fixed !important;
       font-size: 12.5px !important;
     }
-    /* Ikincil sutunlari (G, B, M, AG, YG) gizle; #, Takim, O, Av, P ve Form kalsin */
     #app .card.tw table th:nth-child(4),
     #app .card.tw table td:nth-child(4),
     #app .card.tw table th:nth-child(5),
@@ -3645,51 +3670,17 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       display: none !important;
     }
     #app .card.tw table th:nth-child(1),
-    #app .card.tw table td:nth-child(1) {
-      width: 28px !important;
-      text-align: center !important;
-      padding-left: 2px !important;
-      padding-right: 2px !important;
-    }
+    #app .card.tw table td:nth-child(1) { width: 28px !important; text-align: center !important; }
     #app .card.tw table th:nth-child(2),
-    #app .card.tw table td:nth-child(2) {
-      width: auto !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      white-space: nowrap !important;
-    }
+    #app .card.tw table td:nth-child(2) { width: auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
     #app .card.tw table th:nth-child(3),
     #app .card.tw table td:nth-child(3),
     #app .card.tw table th:nth-child(9),
     #app .card.tw table td:nth-child(9),
     #app .card.tw table th:nth-child(10),
-    #app .card.tw table td:nth-child(10) {
-      width: 34px !important;
-      text-align: center !important;
-      padding-left: 2px !important;
-      padding-right: 2px !important;
-    }
+    #app .card.tw table td:nth-child(10) { width: 34px !important; text-align: center !important; }
 
-    /* Mac kartlari arasina ferah bosluk ve akici dokunma hissi */
-    #app .grid {
-      gap: 10px !important;
-      row-gap: 10px !important;
-    }
-    #app .grid .m {
-      border-radius: 14px !important;
-      transition: transform 0.14s ease, box-shadow 0.14s ease !important;
-    }
-    #app .grid .m:active {
-      transform: scale(0.985) !important;
-    }
-
-    /* Ust bar bosluklarini sadeleştir */
-    #krdPresenterRibbon,
-    #krdStudioHeader {
-      margin-bottom: 6px !important;
-    }
-
-    /* Mobilde KRD AI balonunu kompakt yuvarlak uygulama ikonu yap (icerigi kapatmasin) */
+    /* Mobilde KRD AI ikonunu kompakt yuvarlak yap */
     #krdAiFab {
       width: 50px !important;
       height: 50px !important;
@@ -3699,7 +3690,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       justify-content: center !important;
       bottom: 82px !important;
       right: 14px !important;
-      box-shadow: 0 8px 24px rgba(0, 210, 255, 0.35) !important;
     }
     #krdAiFab span,
     #krdAiFab small,
@@ -3708,43 +3698,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       display: none !important;
     }
   }
-
-  /* 3. Sekme gecislerinde akici uygulama animasyonu */
-  @keyframes krdAppTabFade {
-    from { opacity: 0.72; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .krd-tab-animating {
-    animation: krdAppTabFade 0.16s ease-out;
-  }
 </style>
-<script id="krdMobileAppPolishScript2026">
-(function(){
-  // 1. Ses dosyalarinin sayfa acilisinda otomatik veri cekmesini onle
-  function setAudioPreloadNone() {
-    document.querySelectorAll('audio').forEach(function(a) {
-      if (a.preload !== 'none') a.preload = 'none';
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setAudioPreloadNone);
-  } else {
-    setAudioPreloadNone();
-  }
-
-  // 2. Alt menu tiklamalarinda akici uygulama gecis animasyonu
-  document.addEventListener('click', function(e) {
-    var btn = e.target && e.target.closest ? e.target.closest('#krdBottomNavBar button') : null;
-    if (!btn) return;
-    var target = document.getElementById('main-content') || document.getElementById('app');
-    if (target) {
-      target.classList.remove('krd-tab-animating');
-      void target.offsetWidth;
-      target.classList.add('krd-tab-animating');
-    }
-  }, true);
-})();
-</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
