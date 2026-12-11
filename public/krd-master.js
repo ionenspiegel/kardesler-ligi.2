@@ -496,7 +496,7 @@
         hasGrid ||
         id === 'krdRemainingMatchesBox' ||
         id === 'krdUnifiedSearchBar' ||
-        (txt.includes('hafta') && !hasTable && id !== 'krdPodium' && id !== 'krdLeagueHubDrawer')
+        ((txt.includes('hafta') && !(el.querySelector && el.querySelector('.krd-wk-strip'))) && !hasTable && id !== 'krdPodium' && id !== 'krdLeagueHubDrawer')
       ) {
         group = 'fixtures';
       } else if (
@@ -1614,29 +1614,7 @@
   }
 
   // B. HAFTANIN DERBISI VURGUSU (Siradaki Maclar icindeki en kritik ust sira macina rozet ekle)
-  function highlightMatchOfTheWeek() {
-    var cards = document.querySelectorAll('.card, [class*="match"]');
-    var highlighted = false;
-    cards.forEach(function(card) {
-      if (highlighted || card.dataset.derbyChecked === '1') return;
-      var txt = card.textContent || '';
-      if (txt.indexOf('Hafta') !== -1 && (txt.indexOf('Berabere') !== -1 || txt.indexOf('İlk tahmini sen yap') !== -1)) {
-        card.dataset.derbyChecked = '1';
-        if (txt.indexOf('THXEDO') !== -1 || txt.indexOf('akifl38') !== -1 || txt.indexOf('Mustafa') !== -1) {
-          highlighted = true;
-          card.style.border = '1.5px solid rgba(245, 158, 11, 0.65)';
-          card.style.boxShadow = '0 0 22px rgba(245, 158, 11, 0.16)';
-          if (!card.querySelector('.krd-derby-badge')) {
-            var badge = document.createElement('div');
-            badge.className = 'krd-derby-badge';
-            badge.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:8px;letter-spacing:0.4px';
-            badge.textContent = ' • 2X PRESTİJ MAÇI';
-            card.insertBefore(badge, card.firstChild);
-          }
-        }
-      }
-    });
-  }
+  function highlightMatchOfTheWeek() { /* krd-patch: kaldirildi */ }
 
   // C. TIKLANABILIR OYUNCU PROFIL KARTI (Puan tablosundaki isimlere tiklayinca detay modal acilir)
   function openPlayerModal(playerName) {

@@ -2563,6 +2563,25 @@ const server = http.createServer(async (req, res) => {
     await init(); SECRET = await loadSecret(); await initPush();
     if (await needsSetup()) { setupCode = crypto.randomBytes(5).toString('hex'); console.log(`\n>>> YÖNETİCİ KURULUM KODU (yalnızca bu oturum için): ${setupCode}\n>>> Sitenin /#/yonetici adresinde bu kodla Yusuf'un şifresini belirle.\n`); }
   } catch (e) { console.error('Veritabanı başlatılamadı:', e.message); process.exit(1); }
-  server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
+  
+// krdMapGc2026: Bellek Map temizligi (10 dakikada bir)
+setInterval(() => {
+  try {
+    const now = Date.now();
+    for (const m of [global.__krdAiCache, global.__krdAiRate, global.__predRate]) {
+      if (m && typeof m.entries === 'function') {
+        if (m.size > 1000) m.clear();
+        else {
+          for (const [k, v] of m.entries()) {
+            const exp = v && (v.exp || v.expiresAt || v.resetAt || (v.ts && v.ts + 600000));
+            if (exp && exp < now) m.delete(k);
+          }
+        }
+      }
+    }
+  } catch (_) {}
+}, 600000).unref();
+
+server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
 })();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(); pool.end().finally(() => process.exit(0)); });

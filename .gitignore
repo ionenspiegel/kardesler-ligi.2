@@ -1,4 +1,4 @@
-node_modules
+﻿node_modules
 data
 .env
 .neon
@@ -9,3 +9,9 @@ data
 kardesler-ligi-yedek*.json
 yedek*.json
 .vs/
+backups/
+public-yedek/
+*.bak
+
+krd-patch.ps1
+uygula.ps1

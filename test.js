@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const assert = require('assert');
 const fs = require('fs');
@@ -85,7 +85,7 @@ new Function(layoutFixJs);
 console.log('5/5 [Guvenlik & Sema Kontrolleri] server.js kurallari denetleniyor...');
 const srvCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 const swCode = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
-assert.ok(swCode.includes('krd-cache-20261207-ui-stability-15'), 'Service worker cache sürümü güncellenmeli');
+assert.ok(swCode.includes('krd-cache-20261211-weeks-16'), 'Service worker cache sürümü güncellenmeli');
 assert.ok(srvCode.includes("P === '/api/admin/archive-champion'") && srvCode.includes('INSERT INTO ${ARCHIVES}(season,champion,data,archived_at)'), 'Şampiyon arşivleme APIsi PostgreSQL arşiv tablosuna yazmalı');
 assert.ok(srvCode.includes("Content-Type': 'application/json; charset=utf-8'") && srvCode.includes('res.end(JSON.stringify(obj))'), 'API yanıtları geçerli JSON olarak dönmeli');
 const archiveRouteStart = srvCode.indexOf("if (M === 'POST' && P === '/api/admin/archive-champion')");

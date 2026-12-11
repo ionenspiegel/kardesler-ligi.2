@@ -1,4 +1,4 @@
-﻿const CACHE = 'krd-cache-20261207-ui-stability-15';
+﻿const CACHE = 'krd-cache-20261211-weeks-16';
 const ASSETS = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -20,13 +20,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) return;
+  // krd-skip-media: Range/206 ve medya dosyalari onbellege alinmaz
+  if (req.headers.has('range') || /\.(mp3|ogg|wav|m4a|mp4|webm)$/i.test(url.pathname)) return;
 
   event.respondWith(
     fetch(req)
       .then(res => {
-        if (res.ok && url.origin === self.location.origin) {
+        if (res.ok && res.status === 200 && url.origin === self.location.origin) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
       })
