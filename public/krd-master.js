@@ -455,7 +455,7 @@
         if (!m) return;
         if (!m.played && top3.has(m.home_id) && top3.has(m.away_id) && !card.dataset.krdD) {
           card.dataset.krdD = '1'; card.classList.add('krd-derby');
-          card.insertAdjacentHTML('afterbegin', '<span class="krd-derby-badge">🔥 HAFTANIN DERBİSİ</span>');
+          card.insertAdjacentHTML('afterbegin', '');
         }
         if (m.played && !card.querySelector('.krd-png-btn')) {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'krd-png-btn';
@@ -1630,7 +1630,7 @@
             var badge = document.createElement('div');
             badge.className = 'krd-derby-badge';
             badge.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:8px;letter-spacing:0.4px';
-            badge.textContent = '🔥 HAFTANIN DERBİSİ • 2X PRESTİJ MAÇI';
+            badge.textContent = ' • 2X PRESTİJ MAÇI';
             card.insertBefore(badge, card.firstChild);
           }
         }

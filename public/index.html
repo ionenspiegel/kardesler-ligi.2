@@ -3265,6 +3265,64 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     height: auto !important;
   }
 </style>
+<style id="krdDerbyAndWeekFix2026">
+  .derby-badge, .week-derby-badge, [class*="derby" i] {
+    display: none !important;
+  }
+</style>
+<script id="krdDerbyAndWeekFixScript2026">
+(function(){
+  function cleanDerbyAndSyncWeeks() {
+    document.querySelectorAll('span, div, badge, small, strong, b').forEach(function(el) {
+      if (el.children.length === 0 && /HAFTANIN DERBİSİ/i.test(el.textContent || '')) {
+        el.remove();
+      }
+    });
+
+    document.querySelectorAll('button, [role="button"]').forEach(function(btn) {
+      var t = (btn.textContent || '').trim();
+      if (/^H\d{1,2}$/.test(t)) {
+        if (btn.style.display === 'none') btn.style.display = '';
+        if (btn.parentElement && btn.parentElement.style.display === 'none') {
+          btn.parentElement.style.display = '';
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
+    if (!btn) return;
+    var m = (btn.textContent || '').trim().match(/^H(\d{1,2})$/);
+    if (!m) return;
+    var weekNum = m[1];
+
+    setTimeout(function() {
+      var selects = document.querySelectorAll('select');
+      selects.forEach(function(sel) {
+        var hasAllWeeks = Array.from(sel.options).some(function(o) {
+          return /Tüm Haftalar/i.test(o.textContent || '');
+        });
+        if (!hasAllWeeks) return;
+
+        var targetOpt = Array.from(sel.options).find(function(o) {
+          var val = (o.value || '').trim();
+          var txt = (o.textContent || '').trim();
+          return val === weekNum || txt === (weekNum + '. Hafta') || txt === ('Hafta ' + weekNum) || txt === ('H' + weekNum);
+        });
+        if (targetOpt && sel.value !== targetOpt.value) {
+          sel.value = targetOpt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      cleanDerbyAndSyncWeeks();
+    }, 30);
+  }, true);
+
+  document.addEventListener('DOMContentLoaded', cleanDerbyAndSyncWeeks);
+  setInterval(cleanDerbyAndSyncWeeks, 600);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
