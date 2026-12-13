@@ -3811,13 +3811,21 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   function mountOstPanel() {
     if (document.getElementById('krdStudioOstPanel')) return;
 
-    // Mevcut müzik çaların bulunduğu kapsayıcıyı bul
+    // + MP3 butonunun bulunduğu gerçek müzik çalar barını en içten dışa doğru bul
     var anchor = null;
-    document.querySelectorAll('div, section').forEach(function(el) {
-      if (!anchor && (el.textContent || '').indexOf('MoonDeity') !== -1 && el.offsetHeight > 30 && el.offsetHeight < 140) {
-        anchor = el;
-      }
+    var mp3Btn = Array.from(document.querySelectorAll('button, label, span, div')).find(function(el) {
+      return el.children.length === 0 && /\+\s*MP3/i.test((el.textContent || '').trim());
     });
+    if (mp3Btn) {
+      var cur = mp3Btn.parentElement;
+      while (cur && cur !== document.body) {
+        if (cur.offsetHeight >= 45 && cur.offsetHeight <= 130 && cur.offsetWidth > 260) {
+          anchor = cur;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+    }
 
     var panel = document.createElement('div');
     panel.id = 'krdStudioOstPanel';
