@@ -3665,9 +3665,10 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
 </style>
 <style id="krdStudioOstStyle">
+  /* --- KRD OST STÜDYO EFEKTLERİ --- */
   @keyframes krdOstBorderGlow {
-    0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255,255,255,0.1); border-color: rgba(56, 189, 248, 0.42); }
-    50% { box-shadow: 0 12px 34px rgba(0,0,0,0.5), 0 0 26px rgba(168, 85, 247, 0.28), inset 0 1px 0 rgba(255,255,255,0.16); border-color: rgba(168, 85, 247, 0.55); }
+    0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(255,255,255,0.1); border-color: rgba(56, 189, 248, 0.45); }
+    50% { box-shadow: 0 12px 34px rgba(0,0,0,0.5), 0 0 28px rgba(168, 85, 247, 0.32), inset 0 1px 0 rgba(255,255,255,0.18); border-color: rgba(168, 85, 247, 0.6); }
   }
   @keyframes krdOstShimmer {
     0% { transform: translateX(-120%) skewX(-20deg); }
@@ -3679,29 +3680,38 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     70% { transform: scaleY(0.45); }
   }
   @keyframes krdOstPulseRing {
-    0% { transform: scale(0.95); opacity: 0.75; }
-    100% { transform: scale(1.48); opacity: 0; }
+    0% { transform: scale(0.95); opacity: 0.8; }
+    100% { transform: scale(1.5); opacity: 0; }
   }
+  @keyframes krdAiCyberFloat {
+    0%, 100% { transform: translateY(0px); box-shadow: 0 8px 25px rgba(14, 165, 233, 0.45), 0 0 18px rgba(168, 85, 247, 0.4); }
+    50% { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(56, 189, 248, 0.65), 0 0 26px rgba(192, 132, 252, 0.6); }
+  }
+  @keyframes krdAiCoreSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
   .krd-ost-wrapper {
     position: relative;
     overflow: hidden;
     margin: 10px 0 14px 0;
     padding: 14px;
     border-radius: 18px;
-    background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 55%),
-                radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.14), transparent 55%),
-                linear-gradient(145deg, rgba(10, 15, 30, 0.95), rgba(22, 33, 55, 0.92));
-    border: 1px solid rgba(56, 189, 248, 0.42);
+    background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 55%),
+                radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.16), transparent 55%),
+                linear-gradient(145deg, rgba(10, 15, 30, 0.96), rgba(22, 33, 55, 0.94));
+    border: 1px solid rgba(56, 189, 248, 0.45);
     backdrop-filter: blur(14px);
-    animation: krdOstBorderGlow 4.5s ease-in-out infinite;
+    animation: krdOstBorderGlow 4s ease-in-out infinite;
   }
   .krd-ost-wrapper::before {
     content: '';
     position: absolute;
     top: 0; left: 0; width: 45%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent);
     pointer-events: none;
-    animation: krdOstShimmer 5.5s ease-in-out infinite;
+    animation: krdOstShimmer 5s ease-in-out infinite;
   }
   .krd-ost-header {
     display: flex;
@@ -3714,7 +3724,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   .krd-ost-title {
     font-size: 13.5px;
     font-weight: 800;
-    letter-spacing: 0.2px;
     background: linear-gradient(90deg, #f8fafc, #7dd3fc, #c084fc);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -3728,13 +3737,12 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     gap: 6px;
     font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 0.4px;
     color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.38);
     padding: 4px 10px;
     border-radius: 999px;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
   }
   .krd-ost-list {
     display: flex;
@@ -3749,21 +3757,20 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     gap: 8px;
     padding: 10px 12px;
     border-radius: 14px;
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.18);
     cursor: pointer;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
   }
   .krd-ost-item:hover {
-    transform: translateY(-2px) scale(1.008);
+    transform: translateY(-2px);
     border-color: rgba(56, 189, 248, 0.55);
-    background: rgba(30, 41, 59, 0.88);
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.2);
+    background: rgba(30, 41, 59, 0.9);
   }
   .krd-ost-item.is-playing {
     border-color: #22d3ee;
-    background: linear-gradient(95deg, rgba(6, 182, 212, 0.22), rgba(139, 92, 246, 0.16), rgba(15, 23, 42, 0.9));
-    box-shadow: 0 0 22px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.12);
+    background: linear-gradient(95deg, rgba(6, 182, 212, 0.24), rgba(139, 92, 246, 0.18), rgba(15, 23, 42, 0.92));
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.3), inset 0 0 12px rgba(34, 211, 238, 0.14);
   }
   .krd-ost-row-top {
     display: flex;
@@ -3800,14 +3807,10 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     justify-content: center;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
-    transition: transform 0.2s ease;
-  }
-  .krd-ost-item:hover .krd-ost-play-btn {
-    transform: scale(1.08);
   }
   .krd-ost-item.is-playing .krd-ost-play-btn {
     background: linear-gradient(135deg, #10b981, #06b6d4);
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.6);
   }
   .krd-ost-name {
     font-size: 13px;
@@ -3837,7 +3840,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     background: linear-gradient(180deg, #38bdf8, #a855f7);
     transform: scaleY(0.25);
     transform-origin: bottom;
-    transition: transform 0.2s ease;
   }
   .krd-ost-item.is-playing .krd-ost-eq span:nth-child(1) { animation: krdOstEqBar 0.75s ease-in-out infinite 0.0s; }
   .krd-ost-item.is-playing .krd-ost-eq span:nth-child(2) { animation: krdOstEqBar 0.55s ease-in-out infinite 0.15s; }
@@ -3851,23 +3853,79 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     overflow: hidden;
     display: none;
   }
-  .krd-ost-item.is-playing .krd-ost-progress-bg {
-    display: block;
-  }
+  .krd-ost-item.is-playing .krd-ost-progress-bg { display: block; }
   .krd-ost-progress-fill {
     width: 0%;
     height: 100%;
     border-radius: 99px;
     background: linear-gradient(90deg, #22d3ee, #a855f7, #10b981);
     box-shadow: 0 0 8px #22d3ee;
-    transition: width 0.15s linear;
+  }
+
+  /* --- HAVALI KRD AI KAPSÜL BUTONU --- */
+  .krd-ai-hero-fab {
+    width: auto !important;
+    min-width: 112px !important;
+    height: 44px !important;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+    bottom: 74px !important;
+    right: 14px !important;
+    background: linear-gradient(135deg, #090d16 0%, #172554 50%, #3b0764 100%) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.75) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    animation: krdAiCyberFloat 3.2s ease-in-out infinite !important;
+    z-index: 9990 !important;
+    overflow: visible !important;
+  }
+  .krd-ai-hero-fab .krd-ai-orb {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #22d3ee, #a855f7, #38bdf8, #22d3ee);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: krdAiCoreSpin 4s linear infinite;
+    flex-shrink: 0;
+  }
+  .krd-ai-hero-fab .krd-ai-orb-inner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #0b1120;
+    color: #38bdf8;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: krdAiCoreSpin 4s linear infinite reverse;
+  }
+  .krd-ai-hero-fab .krd-ai-label {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    background: linear-gradient(90deg, #ffffff, #7dd3fc, #e879f9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+  }
+  .krd-ai-hero-fab .krd-ai-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+    flex-shrink: 0;
   }
 </style>
 <script id="krdStudioOstScript">
 (function() {
   var OST_TRACKS = [{"id":1,"title":"Midnight Clutch","file":"/ost/Midnight_Clutch.mp3"},{"id":2,"title":"Zirve Bizim","file":"/ost/Zirve_Bizim.mp3"}];
-  if (!OST_TRACKS || !OST_TRACKS.length) return;
-
   var ostAudio = new Audio();
   ostAudio.preload = 'metadata';
   var currentIndex = -1;
@@ -3918,11 +3976,35 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   });
 
   ostAudio.addEventListener('ended', function() {
-    var nextIdx = (currentIndex + 1) % OST_TRACKS.length;
-    toggleTrack(nextIdx);
+    if (!OST_TRACKS.length) return;
+    toggleTrack((currentIndex + 1) % OST_TRACKS.length);
   });
 
+  function upgradeKrdAiButton() {
+    var candidates = document.querySelectorAll('button, div[role="button"], a');
+    candidates.forEach(function(el) {
+      if (el.dataset.krdAiUpgraded === '1') return;
+      var style = window.getComputedStyle(el);
+      var isFixedBottomRight = style.position === 'fixed' &&
+        parseInt(style.right, 10) >= 0 && parseInt(style.right, 10) <= 45 &&
+        parseInt(style.bottom, 10) >= 50 && parseInt(style.bottom, 10) <= 130 &&
+        el.offsetWidth >= 38 && el.offsetWidth <= 75;
+
+      var hasAiHint = /krd.*ai|ai.*asistan/i.test((el.id + ' ' + el.className + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '')));
+
+      if (isFixedBottomRight || hasAiHint) {
+        el.dataset.krdAiUpgraded = '1';
+        el.classList.add('krd-ai-hero-fab');
+        el.innerHTML =
+          '<span class="krd-ai-orb"><span class="krd-ai-orb-inner">✦</span></span>' +
+          '<span class="krd-ai-label">KRD AI</span>' +
+          '<span class="krd-ai-dot"></span>';
+      }
+    });
+  }
+
   function mountOstPanel() {
+    if (!OST_TRACKS || !OST_TRACKS.length) return;
     if (document.getElementById('krdStudioOstPanel')) return;
 
     var anchor = null;
@@ -3939,6 +4021,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
         cur = cur.parentElement;
       }
     }
+    if (!anchor) return; // Müzik barı çizildiği milisaniye yerleşsin, alta düşmesin
 
     var panel = document.createElement('div');
     panel.id = 'krdStudioOstPanel';
@@ -3974,17 +4057,21 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       });
     });
 
-    if (anchor && anchor.parentNode) {
-      anchor.parentNode.insertBefore(panel, anchor.nextSibling);
-    } else {
-      var main = document.querySelector('main') || document.body;
-      main.insertBefore(panel, main.firstChild);
-    }
+    anchor.parentNode.insertBefore(panel, anchor.nextSibling);
   }
 
-  document.addEventListener('DOMContentLoaded', mountOstPanel);
-  setTimeout(mountOstPanel, 800);
-  setInterval(mountOstPanel, 2000);
+  function applyInstantEnhancements() {
+    mountOstPanel();
+    upgradeKrdAiButton();
+  }
+
+  // Sıfır gecikme: DOM değiştiği milisaniye tetiklenir
+  var observer = new MutationObserver(applyInstantEnhancements);
+  if (document.documentElement) {
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+  document.addEventListener('DOMContentLoaded', applyInstantEnhancements);
+  applyInstantEnhancements();
 })();
 </script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
