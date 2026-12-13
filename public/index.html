@@ -3704,6 +3704,8 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     backdrop-filter: blur(14px) !important;
     animation: krdOstBorderGlow 4s ease-in-out infinite !important;
     display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
   #krdStudioOstPanel::before {
     content: '' !important;
@@ -3863,16 +3865,16 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     box-shadow: 0 0 8px #22d3ee !important;
   }
 
-  /* --- HAVALI KRD AI KAPSÜL BUTONU --- */
+  /* --- TEK VE TIKLANABİLİR KRD AI KAPSÜL BUTONU --- */
   .krd-ai-hero-fab {
     position: fixed !important;
     width: auto !important;
-    min-width: 114px !important;
-    max-width: 150px !important;
+    min-width: 112px !important;
+    max-width: 145px !important;
     height: 44px !important;
     padding: 0 14px !important;
     border-radius: 999px !important;
-    bottom: 74px !important;
+    bottom: 76px !important;
     right: 12px !important;
     background: linear-gradient(135deg, #090d16 0%, #172554 50%, #3b0764 100%) !important;
     border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
@@ -3882,8 +3884,11 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     gap: 8px !important;
     animation: krdAiCyberFloat 3.2s ease-in-out infinite !important;
     z-index: 9999 !important;
-    overflow: visible !important;
     cursor: pointer !important;
+    pointer-events: auto !important;
+  }
+  .krd-ai-hero-fab * {
+    pointer-events: none !important;
   }
   .krd-ai-hero-fab .krd-ai-orb {
     width: 24px !important;
@@ -3983,47 +3988,71 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     toggleTrack((currentIndex + 1) % OST_TRACKS.length);
   });
 
-  function upgradeKrdAiButton() {
-    var vw = window.innerWidth || document.documentElement.clientWidth;
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    document.querySelectorAll('button, div, a').forEach(function(el) {
-      if (el.id === 'krdStudioOstPanel' || el.closest('#krdStudioOstPanel')) return;
-      var rect = el.getBoundingClientRect();
-      if (rect.width < 36 || rect.width > 85 || rect.height < 36 || rect.height > 85) return;
-      var nearRight = (vw - rect.right) >= 0 && (vw - rect.right) <= 45;
-      var nearBottom = (vh - rect.bottom) >= 45 && (vh - rect.bottom) <= 165;
-      var style = window.getComputedStyle(el);
-      if (style.position === 'fixed' && nearRight && nearBottom) {
-        el.classList.add('krd-ai-hero-fab');
-        if (!el.querySelector('.krd-ai-label')) {
-          el.innerHTML =
-            '<span class="krd-ai-orb"><span class="krd-ai-orb-inner">✦</span></span>' +
-            '<span class="krd-ai-label">KRD AI</span>' +
-            '<span class="krd-ai-dot"></span>';
-        }
-      }
-    });
+  // Sadece gerçek KRD AI butonunu yakala (çift buton oluşmasını engelle)
+  function upgradeSingleKrdAiButton() {
+    var existing = document.querySelector('.krd-ai-hero-fab');
+    if (existing) return;
+
+    var aiBtn = document.getElementById('krdAiFab') ||
+                document.getElementById('krdAiToggleBtn') ||
+                document.querySelector('[data-krd-ai-btn], .krd-ai-fab, .krd-ai-btn');
+
+    if (!aiBtn) {
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var candidates = Array.from(document.querySelectorAll('button, div[role="button"]'));
+      aiBtn = candidates.find(function(el) {
+        if (el.closest('#krdStudioOstPanel')) return false;
+        var rect = el.getBoundingClientRect();
+        var style = window.getComputedStyle(el);
+        return style.position === 'fixed' &&
+               rect.width >= 38 && rect.width <= 72 &&
+               rect.height >= 38 && rect.height <= 72 &&
+               (vw - rect.right) >= 0 && (vw - rect.right) <= 40 &&
+               (vh - rect.bottom) >= 55 && (vh - rect.bottom) <= 155;
+      });
+    }
+
+    if (aiBtn) {
+      aiBtn.classList.add('krd-ai-hero-fab');
+      aiBtn.innerHTML =
+        '<span class="krd-ai-orb"><span class="krd-ai-orb-inner">✦</span></span>' +
+        '<span class="krd-ai-label">KRD AI</span>' +
+        '<span class="krd-ai-dot"></span>';
+    }
   }
 
-  function findMusicBar() {
+  function findInsertTarget() {
+    // 1. Öncelik: Mevcut + MP3 müzik çalar barının hemen altı
     var mp3Btn = Array.from(document.querySelectorAll('button, label, span, div')).find(function(el) {
       return !el.closest('#krdStudioOstPanel') && el.children.length === 0 && /\+\s*MP3/i.test((el.textContent || '').trim());
     });
-    if (!mp3Btn) return null;
-    var cur = mp3Btn.parentElement;
-    while (cur && cur !== document.body) {
-      if (cur.offsetHeight >= 45 && cur.offsetHeight <= 130 && cur.offsetWidth > 260) {
-        return cur;
+    if (mp3Btn) {
+      var cur = mp3Btn.parentElement;
+      while (cur && cur !== document.body) {
+        if (cur.offsetHeight >= 40 && cur.offsetHeight <= 150 && cur.offsetWidth > 220) {
+          return { mode: 'after', el: cur };
+        }
+        cur = cur.parentElement;
       }
-      cur = cur.parentElement;
     }
+
+    // 2. Yedek Garanti: Puan Durumu başlığının hemen üstü (müzikler asla kaybolmaz)
+    var standingsHeader = Array.from(document.querySelectorAll('h1, h2, h3, div, span')).find(function(el) {
+      return !el.closest('#krdStudioOstPanel') && el.children.length === 0 && /^Puan Durumu$/i.test((el.textContent || '').trim());
+    });
+    if (standingsHeader) {
+      var box = standingsHeader.parentElement || standingsHeader;
+      return { mode: 'before', el: box };
+    }
+
     return null;
   }
 
   function syncOstPanelPosition() {
     if (!OST_TRACKS || !OST_TRACKS.length) return;
-    var anchor = findMusicBar();
-    if (!anchor || !anchor.parentNode) return;
+    var target = findInsertTarget();
+    if (!target || !target.el || !target.el.parentNode) return;
 
     var panel = document.getElementById('krdStudioOstPanel');
     if (!panel) {
@@ -4062,15 +4091,20 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       });
     }
 
-    // Sitenin kendi scripti düzeni yeniden çizse bile her zaman müzik barının hemen altında tut
-    if (anchor.nextElementSibling !== panel) {
-      anchor.parentNode.insertBefore(panel, anchor.nextSibling);
+    if (target.mode === 'after') {
+      if (target.el.nextElementSibling !== panel) {
+        target.el.parentNode.insertBefore(panel, target.el.nextSibling);
+      }
+    } else {
+      if (target.el.previousElementSibling !== panel) {
+        target.el.parentNode.insertBefore(panel, target.el);
+      }
     }
   }
 
   function enforceAll() {
     syncOstPanelPosition();
-    upgradeKrdAiButton();
+    upgradeSingleKrdAiButton();
   }
 
   var observer = new MutationObserver(enforceAll);
@@ -4079,7 +4113,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
   document.addEventListener('DOMContentLoaded', enforceAll);
   enforceAll();
-  setInterval(enforceAll, 400);
+  setInterval(enforceAll, 500);
 })();
 </script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
