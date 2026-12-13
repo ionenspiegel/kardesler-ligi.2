@@ -4116,6 +4116,289 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(enforceAll, 500);
 })();
 </script>
+<style id="krdProAdminAiAndTickerStyle">
+  #krdProAdminAiCard {
+    background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 50%),
+                radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.14), transparent 50%),
+                linear-gradient(160deg, #070b14 0%, #0f172a 55%, #111827 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
+    border-radius: 18px !important;
+    padding: 16px !important;
+    margin: 14px 0 !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    color: #f8fafc !important;
+  }
+  .krd-pro-ai-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); flex-wrap: wrap;
+  }
+  .krd-pro-ai-brand { display: flex; align-items: center; gap: 10px; }
+  .krd-pro-ai-avatar {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    box-shadow: 0 0 18px rgba(14, 165, 233, 0.45);
+  }
+  .krd-pro-ai-title {
+    font-size: 15px; font-weight: 900;
+    background: linear-gradient(90deg, #ffffff, #7dd3fc, #d8b4fe);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .krd-pro-ai-sub { font-size: 11px; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+  .krd-pro-ai-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; display: inline-block; }
+  .krd-pro-ai-toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .krd-pro-ai-pill {
+    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.32); background: rgba(15, 23, 42, 0.85);
+    color: #bae6fd; cursor: pointer;
+  }
+  .krd-pro-ai-pill.danger { border-color: rgba(248, 113, 113, 0.35); color: #fecaca; }
+  .krd-pro-ai-messages { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 4px; margin: 8px 0; }
+  .krd-pro-msg { padding: 11px 13px; border-radius: 14px; font-size: 13px; line-height: 1.5; max-width: 92%; word-break: break-word; }
+  .krd-pro-msg.user { align-self: flex-end; background: linear-gradient(135deg, #1d4ed8, #4338ca); color: #fff; border-bottom-right-radius: 4px; }
+  .krd-pro-msg.ai { align-self: flex-start; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0; border-bottom-left-radius: 4px; }
+  .krd-pro-msg-meta { font-size: 10px; color: #94a3b8; margin-bottom: 4px; font-weight: 700; display: flex; justify-content: space-between; }
+  .krd-pro-action-box {
+    margin-top: 9px; padding: 9px 11px; border-radius: 10px;
+    background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(34, 211, 238, 0.35);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .krd-pro-exec-btn {
+    padding: 6px 12px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; font-weight: 800; font-size: 11.5px; cursor: pointer;
+  }
+  .krd-pro-ai-input-row { display: flex; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+  .krd-pro-ai-input {
+    flex: 1; background: #050811 !important; border: 1px solid rgba(56, 189, 248, 0.4) !important;
+    border-radius: 12px !important; padding: 11px 14px !important; color: #f8fafc !important; font-size: 13px !important;
+  }
+  .krd-pro-ai-send {
+    padding: 11px 18px !important; border-radius: 12px !important; border: none !important;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+    color: #fff !important; font-weight: 800 !important; font-size: 13px !important; cursor: pointer !important;
+  }
+</style>
+
+<script id="krdProAdminAiAndTickerScript">
+(function() {
+  var MEMORY_KEY = 'krd_admin_ai_memory_v3';
+  var LAST_KOMISER_KEY = 'krd_last_komiser_text';
+  var LAST_TICKER_KEY = 'krd_last_ticker_text';
+
+  function loadMemory() {
+    try { var arr = JSON.parse(localStorage.getItem(MEMORY_KEY) || '[]'); return Array.isArray(arr) ? arr.slice(-40) : []; } catch (e) { return []; }
+  }
+  function saveMemory(list) {
+    try { localStorage.setItem(MEMORY_KEY, JSON.stringify((list || []).slice(-40))); } catch (e) {}
+  }
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function(m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; });
+  }
+
+  function isolateKomiserAndTicker() {
+    var allEls = Array.from(document.querySelectorAll('div, span, marquee, p'));
+    var komiserBadge = allEls.find(function(el) { return el.children.length === 0 && /KOMİSER DUYURUSU/i.test((el.textContent || '').trim()); });
+    var canliBadge = allEls.find(function(el) { return el.children.length === 0 && /CANLI AKIŞ/i.test((el.textContent || '').trim()); });
+
+    if (komiserBadge && komiserBadge.parentElement) {
+      var kTextEl = Array.from(komiserBadge.parentElement.querySelectorAll('span, div, marquee')).find(function(c) { return c !== komiserBadge && c.children.length === 0 && (c.textContent || '').trim().length > 2; });
+      var savedK = localStorage.getItem(LAST_KOMISER_KEY);
+      if (kTextEl && savedK && kTextEl.dataset.krdLockedKomiser === '1' && kTextEl.textContent.trim() !== savedK) kTextEl.textContent = savedK;
+    }
+    if (canliBadge && canliBadge.parentElement) {
+      var cTextEl = Array.from(canliBadge.parentElement.querySelectorAll('span, div, marquee')).find(function(c) { return c !== canliBadge && c.children.length === 0 && (c.textContent || '').trim().length > 2; });
+      var savedC = localStorage.getItem(LAST_TICKER_KEY);
+      if (cTextEl && savedC && cTextEl.dataset.krdLockedTicker === '1' && cTextEl.textContent.trim() !== savedC) cTextEl.textContent = savedC;
+    }
+  }
+
+  var origFetch = window.fetch;
+  if (origFetch && !window.__krdFetchIsolated) {
+    window.__krdFetchIsolated = true;
+    window.fetch = function(input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      var method = (init && init.method ? init.method : 'GET').toUpperCase();
+      if (method === 'POST' && init && init.body && typeof init.body === 'string') {
+        try {
+          var parsed = JSON.parse(init.body);
+          if (/\/api\/admin\/news/i.test(url) && parsed.text) localStorage.setItem(LAST_KOMISER_KEY, String(parsed.text).trim());
+          else if (/\/api\/admin\/ticker/i.test(url) && parsed.text) localStorage.setItem(LAST_TICKER_KEY, String(parsed.text).trim());
+        } catch (e) {}
+      }
+      return origFetch.apply(this, arguments).then(function(res) {
+        if (/\/api\/(state|news|ticker)/i.test(url)) setTimeout(isolateKomiserAndTicker, 80);
+        return res;
+      });
+    };
+  }
+
+  function detectAdminAction(userText) {
+    var komiserMatch = userText.match(/(?:komiser(?:\s+duyurusu(?:na)?)?|duyuru(?:ya)?)\s*(?:yaz|ekle|güncelle|yap|değiştir)?\s*[:\-]?\s*["“]?([^"”\n]{3,})["”]?/i);
+    if (komiserMatch && /komiser/i.test(userText)) {
+      var kTxt = komiserMatch[1].replace(/^(?:olarak|şunu|bunu|yaz|ekle|güncelle)\s+/i, '').trim();
+      if (kTxt.length >= 3) return { type: 'set_komiser', text: kTxt, label: '🚨 Komiser Duyurusuna Yaz: "' + kTxt.slice(0, 45) + '"' };
+    }
+    var tickerMatch = userText.match(/(?:canlı\s*akış(?:a)?|ticker(?:a)?)\s*(?:yaz|ekle|güncelle|yap|değiştir)?\s*[:\-]?\s*["“]?([^"”\n]{3,})["”]?/i);
+    if (tickerMatch && /canlı\s*akış|ticker/i.test(userText)) {
+      var tTxt = tickerMatch[1].replace(/^(?:olarak|şunu|bunu|yaz|ekle|güncelle)\s+/i, '').trim();
+      if (tTxt.length >= 3) return { type: 'set_ticker', text: tTxt, label: '📡 Canlı Akışa Yaz: "' + tTxt.slice(0, 45) + '"' };
+    }
+    var penMatch = userText.match(/([a-zA-Z0-9çğıöşüÇĞİÖŞÜ_.\- ]{2,24})\s*(?:takımına|oyuncusuna|adlı\s+oyuncuya|kısaltmalı)?\s*([+-]\d+)\s*(?:puan|ceza)/i);
+    if (penMatch) {
+      return { type: 'apply_penalty', team: penMatch[1].trim(), points: parseInt(penMatch[2], 10), label: '⚖️ Uygula: ' + penMatch[1].trim() + ' (' + penMatch[2] + ' Puan)' };
+    }
+    var addTeamMatch = userText.match(/(?:takım\s+ekle|yeni\s+takım)\s*[:\-]?\s*([a-zA-Z0-9çğıöşüÇĞİÖŞÜ_.\- ]{2,25})/i);
+    if (addTeamMatch) return { type: 'add_team', name: addTeamMatch[1].trim(), label: '➕ Takım Ekle: ' + addTeamMatch[1].trim() };
+
+    var delTeamMatch = userText.match(/([a-zA-Z0-9çğıöşüÇĞİÖŞÜ_.\- ]{2,24})\s*(?:takımını\s+sil|ligden\s+sil|ihraç\s+et)/i);
+    if (delTeamMatch) return { type: 'delete_team', name: delTeamMatch[1].trim(), label: '🗑️ Takımı Ligden Sil: ' + delTeamMatch[1].trim() };
+
+    return null;
+  }
+
+  async function executeAdminAction(act, btnEl) {
+    if (!act) return;
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Uygulanıyor...'; }
+    try {
+      var st = await (await origFetch('/api/state')).json();
+      if (act.type === 'set_komiser') {
+        await origFetch('/api/admin/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: 'KOMİSER DUYURUSU', text: act.text }) });
+        localStorage.setItem(LAST_KOMISER_KEY, act.text);
+        document.querySelectorAll('span, div').forEach(function(el) {
+          if (el.children.length === 0 && /KOMİSER DUYURUSU/i.test((el.textContent || '').trim()) && el.parentElement) {
+            var s = Array.from(el.parentElement.querySelectorAll('span, div, marquee')).filter(function(x) { return x !== el && x.children.length === 0; });
+            if (s[0]) { s[0].textContent = act.text; s[0].dataset.krdLockedKomiser = '1'; }
+          }
+        });
+      } else if (act.type === 'set_ticker') {
+        await origFetch('/api/admin/ticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: act.text }) });
+        localStorage.setItem(LAST_TICKER_KEY, act.text);
+        document.querySelectorAll('span, div').forEach(function(el) {
+          if (el.children.length === 0 && /CANLI AKIŞ/i.test((el.textContent || '').trim()) && el.parentElement) {
+            var s = Array.from(el.parentElement.querySelectorAll('span, div, marquee')).filter(function(x) { return x !== el && x.children.length === 0; });
+            if (s[0]) { s[0].textContent = act.text; s[0].dataset.krdLockedTicker = '1'; }
+          }
+        });
+      } else if (act.type === 'apply_penalty') {
+        var found = (st.teams || []).find(function(t) { return (t.name || '').toLowerCase().indexOf(act.team.toLowerCase()) !== -1 || (t.short || '').toLowerCase() === act.team.toLowerCase(); });
+        if (!found) throw new Error('Takım bulunamadı: ' + act.team);
+        var curPens = [];
+        try { curPens = JSON.parse((st.settings && st.settings.penalties) || '[]'); } catch (e) {}
+        curPens = curPens.filter(function(p) { return Number(p.team_id) !== Number(found.id); });
+        if (act.points !== 0) curPens.push({ team_id: found.id, points: act.points, reason: 'KRD AI Yönetici Kararı' });
+        await origFetch('/api/admin/penalties', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(curPens) });
+      } else if (act.type === 'add_team') {
+        var shortCode = act.name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'KRD';
+        await origFetch('/api/admin/teams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: act.name, short: shortCode, color: '#38bdf8' }) });
+      } else if (act.type === 'delete_team') {
+        var found2 = (st.teams || []).find(function(t) { return (t.name || '').toLowerCase().indexOf(act.name.toLowerCase()) !== -1 || (t.short || '').toLowerCase() === act.name.toLowerCase(); });
+        if (!found2) throw new Error('Takım bulunamadı: ' + act.name);
+        await origFetch('/api/admin/teams/' + found2.id, { method: 'DELETE' });
+      }
+      if (btnEl) { btnEl.textContent = '✅ Uygulandı!'; btnEl.style.background = '#0284c7'; }
+      if (typeof window.load === 'function') window.load();
+    } catch (err) {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '❌ Hata: ' + (err.message || 'İşlem başarısız'); }
+    }
+  }
+
+  function renderProAdminAiPanel() {
+    var oldStudio = document.getElementById('krdAdminAiBox') || document.querySelector('.krd-ai-studio-card');
+    var adminMarker = Array.from(document.querySelectorAll('h1, h2, h3, button')).find(function(el) {
+      return /Yönetici|Maç Ekle|Puan Cezası|Yeni Sezon/i.test((el.textContent || '').trim());
+    });
+    if (!adminMarker && !oldStudio) return;
+    if (document.getElementById('krdProAdminAiCard')) return;
+
+    var container = document.createElement('div');
+    container.id = 'krdProAdminAiCard';
+    container.innerHTML =
+      '<div class="krd-pro-ai-top">' +
+        '<div class="krd-pro-ai-brand">' +
+          '<div class="krd-pro-ai-avatar">🧠</div>' +
+          '<div>' +
+            '<div class="krd-pro-ai-title">KRD AI • Komiser & Lig Komuta Merkezi</div>' +
+            '<div class="krd-pro-ai-sub"><span class="krd-pro-ai-status-dot"></span> Kalıcı Hafıza Aktif • Komiser & Tablo Yetkili</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="krd-pro-ai-toolbar">' +
+          '<button type="button" class="krd-pro-ai-pill" data-quick="Komiser duyurusuna yaz: ">🚨 Komiser Duyurusu</button>' +
+          '<button type="button" class="krd-pro-ai-pill" data-quick="Canlı akışa yaz: ">📡 Canlı Akış</button>' +
+          '<button type="button" class="krd-pro-ai-pill" data-quick="Lig durumunu ve aktiflikleri analiz et">📊 Lig Analizi</button>' +
+          '<button type="button" class="krd-pro-ai-pill danger" id="krdProAiClearMem">🧹 Hafızayı Sıfırla</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="krd-pro-ai-messages" id="krdProAiMsgs"></div>' +
+      '<form class="krd-pro-ai-input-row" id="krdProAiForm">' +
+        '<input type="text" class="krd-pro-ai-input" id="krdProAiInput" placeholder="Komut verin: Örn. Komiser duyurusuna yaz: Maçlar 22:00\'de başlıyor..." autocomplete="off" />' +
+        '<button type="submit" class="krd-pro-ai-send">Gönder ⚡</button>' +
+      '</form>';
+
+    if (oldStudio && oldStudio.parentNode) { oldStudio.style.display = 'none'; oldStudio.parentNode.insertBefore(container, oldStudio); }
+    else if (adminMarker && adminMarker.parentNode) { adminMarker.parentNode.insertBefore(container, adminMarker); }
+
+    container.querySelectorAll('[data-quick]').forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        var inp = document.getElementById('krdProAiInput');
+        if (inp) { inp.value = pill.getAttribute('data-quick'); inp.focus(); }
+      });
+    });
+    document.getElementById('krdProAiClearMem').addEventListener('click', function() { localStorage.removeItem(MEMORY_KEY); renderMessages(); });
+    document.getElementById('krdProAiForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var inp = document.getElementById('krdProAiInput');
+      var text = (inp && inp.value || '').trim();
+      if (!text) return;
+      inp.value = '';
+      var mem = loadMemory();
+      mem.push({ role: 'user', text: text, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) });
+      saveMemory(mem);
+      renderMessages();
+
+      var action = detectAdminAction(text);
+      var replyText = '';
+      try {
+        var historyContext = mem.slice(-12).map(function(m) { return (m.role === 'user' ? 'Admin: ' : 'KRD AI: ') + m.text; }).join('\n');
+        var res = await origFetch('/api/admin/ai-chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, prompt: text, history: mem.slice(-12), context: historyContext })
+        });
+        if (res.ok) { var data = await res.json(); replyText = data.reply || data.answer || data.text || ''; }
+      } catch (err) {}
+
+      if (!replyText) replyText = action ? 'Emriniz anlaşıldı ve hafızaya kaydedildi. Aşağıdaki butona basarak işlemi doğrudan uygulayabilirsiniz.' : 'Mesajınız kalıcı hafızaya işlendi. Komiser duyurusu, canlı akış, puan cezası veya takım ekleme/silme komutu verebilirsiniz.';
+      mem.push({ role: 'ai', text: replyText, action: action, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) });
+      saveMemory(mem);
+      renderMessages();
+    });
+    renderMessages();
+  }
+
+  function renderMessages() {
+    var box = document.getElementById('krdProAiMsgs');
+    if (!box) return;
+    var mem = loadMemory();
+    if (!mem.length) {
+      box.innerHTML = '<div class="krd-pro-msg ai"><div class="krd-pro-msg-meta"><span>KRD AI • SİSTEM HAZIR</span><span>Hafıza Aktif</span></div>Merhaba Komiser! Önceki konuşmalarınızı hatırlıyorum. Doğrudan <b>Komiser Duyurusu</b> yazabilir, <b>Canlı Akışı</b> ayrı güncelleyebilir, <b>puan cezası</b> verebilir veya <b>takım ekleyip silebilirsiniz</b>.</div>';
+      return;
+    }
+    box.innerHTML = mem.map(function(m, idx) {
+      var actHtml = (m.role === 'ai' && m.action) ? '<div class="krd-pro-action-box"><span style="font-size:11.5px;font-weight:700;color:#67e8f9;">' + escHtml(m.action.label) + '</span><button type="button" class="krd-pro-exec-btn" data-act-idx="' + idx + '">⚡ Onayla ve Uygula</button></div>' : '';
+      return '<div class="krd-pro-msg ' + (m.role === 'user' ? 'user' : 'ai') + '"><div class="krd-pro-msg-meta"><span>' + (m.role === 'user' ? 'ADMİN' : 'KRD AI') + '</span><span>' + escHtml(m.time || '') + '</span></div><div>' + escHtml(m.text).replace(/\n/g, '<br>') + '</div>' + actHtml + '</div>';
+    }).join('');
+    box.querySelectorAll('[data-act-idx]').forEach(function(btn) {
+      btn.addEventListener('click', function() { var item = mem[parseInt(btn.getAttribute('data-act-idx'), 10)]; if (item && item.action) executeAdminAction(item.action, btn); });
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  var obs = new MutationObserver(function() { isolateKomiserAndTicker(); renderProAdminAiPanel(); });
+  if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', function() { isolateKomiserAndTicker(); renderProAdminAiPanel(); });
+  setInterval(function() { isolateKomiserAndTicker(); renderProAdminAiPanel(); }, 700);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
