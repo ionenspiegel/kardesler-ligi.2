@@ -13016,20 +13016,17 @@ setInterval(function() {
 </script>
 <style id="krdMasterBundleStyle">
   /* PUAN TABLOSU TAM İSİM & EMOJİ GÖRÜNÜMÜ */
-  table td, table th { padding-left: 5px !important; padding-right: 5px !important; }
-  table td:nth-child(2), table th:nth-child(2) {
-    max-width: none !important; width: auto !important; min-width: 120px !important;
+  #app .card.tw table td, #app .card.tw table th { padding-left: 5px !important; padding-right: 5px !important; }
+  #app .card.tw table td.n, #app .card.tw table th.n {
+    max-width: none !important; width: auto !important; min-width: 125px !important;
     white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
-  }
-  table td:nth-child(2) span, table td:nth-child(2) div {
-    max-width: none !important; overflow: visible !important; text-overflow: clip !important;
   }
   .krd-badge-pill {
     display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px;
-    border-radius: 999px; font-size: 10px; font-weight: 800; margin-left: 5px; vertical-align: middle;
+    border-radius: 999px; font-size: 10px; font-weight: 800; margin-left: 6px; vertical-align: middle;
   }
   .krd-badge-yellow { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
-  .krd-badge-dq { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); }
+  .krd-badge-dq { background: rgba(239, 68, 68, 0.24); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); }
   .krd-badge-gold { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
   .krd-badge-loyal { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
   @keyframes krdConfettiFall {
@@ -13037,7 +13034,7 @@ setInterval(function() {
     100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
   }
   .krd-confetti-piece {
-    position: fixed; top: -20px; width: 10px; height: 16px; z-index: 100001; pointer-events: none;
+    position: fixed; top: -20px; width: 10px; height: 16px; z-index: 2147483647; pointer-events: none;
     animation: krdConfettiFall linear forwards;
   }
 </style>
@@ -13049,192 +13046,116 @@ setInterval(function() {
   var ceremonyDismissed = false;
 
   function getDisc() {
-    try { return JSON.parse(localStorage.getItem(DISC_KEY) || '{}'); } catch (e) { return {}; }
-  }
-  function setDisc(d) {
-    try { localStorage.setItem(DISC_KEY, JSON.stringify(d)); } catch (e) {}
-  }
-
-  // GERÇEK ROTA: /api/league
-  async function fetchLeagueData() {
     try {
-      var r = await origFetch('/api/league', { cache: 'no-store' });
-      var st = await r.json();
-      if (st && st.settings && st.settings.krd_discipline) {
-        var parsed = typeof st.settings.krd_discipline === 'string' ? JSON.parse(st.settings.krd_discipline) : st.settings.krd_discipline;
-        if (parsed && typeof parsed === 'object') setDisc(parsed);
+      if (window.S && S.settings && S.settings.krd_discipline) {
+        var srv = typeof S.settings.krd_discipline === 'string' ? JSON.parse(S.settings.krd_discipline) : S.settings.krd_discipline;
+        if (srv && typeof srv === 'object') return srv;
       }
-      return st || {};
+      return JSON.parse(localStorage.getItem(DISC_KEY) || '{}');
     } catch (e) { return {}; }
   }
 
-  async function saveDiscToServer(d) {
-    setDisc(d);
+  async function saveDisc(d) {
+    try { localStorage.setItem(DISC_KEY, JSON.stringify(d)); } catch (e) {}
+    if (window.S && S.settings) S.settings.krd_discipline = JSON.stringify(d);
     try {
       await origFetch('/api/admin/settings', {
-        method: 'POST',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ krd_discipline: JSON.stringify(d) })
       });
     } catch (e) {}
   }
 
-  function computeLeagueData(st) {
-    var rawTeams = (st && (st.teams || st.players || st.standings)) || [];
-    var rawMatches = (st && (st.matches || st.fixtures || st.games)) || [];
-    var disc = getDisc();
-    var map = {};
-
-    rawTeams.forEach(function(t) {
-      var id = String(t.id ?? t.team_id ?? t.name);
-      map[id] = {
-        id: id,
-        name: String(t.name || t.team_name || 'Takım'),
-        short: String(t.short || (t.name || 'KRD').replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 3).toUpperCase() || 'KRD'),
-        color: t.color || '#38bdf8',
-        o: Number(t.o ?? t.played ?? 0),
-        g: Number(t.g ?? t.won ?? 0),
-        b: Number(t.b ?? t.drawn ?? 0),
-        m: Number(t.m ?? t.lost ?? 0),
-        ag: Number(t.ag ?? t.gf ?? 0),
-        yg: Number(t.yg ?? t.ga ?? 0),
-        p: Number(t.p ?? t.pts ?? t.points ?? 0),
-        dq: !!(disc[id] && disc[id].dq),
-        yellow: Number((disc[id] && disc[id].yellow) || 0)
-      };
-    });
-
-    var playedList = [];
-    rawMatches.forEach(function(m) {
-      var hs = m.home_score ?? m.homeScore ?? m.hs;
-      var as = m.away_score ?? m.awayScore ?? m.as;
-      if (hs === null || hs === undefined || hs === '' || as === null || as === undefined || as === '') return;
-      var hId = String(m.home_id ?? m.homeId);
-      var aId = String(m.away_id ?? m.awayId);
-      var h = map[hId], a = map[aId];
-      var hNum = Number(hs), aNum = Number(as);
-      playedList.push({
-        home_name: h ? h.name : (m.home_name || 'Ev'),
-        away_name: a ? a.name : (m.away_name || 'Dep'),
-        home_score: hNum,
-        away_score: aNum
-      });
-    });
-
-    if (playedList.length > 0 && Object.values(map).every(function(x) { return x.o === 0 && x.p === 0; })) {
-      rawMatches.forEach(function(m) {
-        var hs = m.home_score ?? m.homeScore ?? m.hs;
-        var as = m.away_score ?? m.awayScore ?? m.as;
-        if (hs === null || hs === undefined || hs === '' || as === null || as === undefined || as === '') return;
-        var h = map[String(m.home_id ?? m.homeId)];
-        var a = map[String(m.away_id ?? m.awayId)];
-        if (!h || !a) return;
-        var hNum = Number(hs), aNum = Number(as);
-        h.o++; a.o++; h.ag += hNum; h.yg += aNum; a.ag += aNum; a.yg += hNum;
-        if (hNum > aNum) { h.g++; h.p += 3; a.m++; }
-        else if (aNum > hNum) { a.g++; a.p += 3; h.m++; }
-        else { h.b++; a.b++; h.p += 1; a.p += 1; }
-      });
+  function getNativeStandings() {
+    if (typeof window.liveStandings === 'function') {
+      var res = window.liveStandings();
+      if (res && Array.isArray(res.rows)) return res.rows;
     }
-
-    var pens = (st && st.penalties) || [];
-    if (typeof pens === 'string') { try { pens = JSON.parse(pens); } catch (e) { pens = []; } }
-    if (Array.isArray(pens)) {
-      pens.forEach(function(pen) {
-        if (map[String(pen.team_id)]) map[String(pen.team_id)].p += Number(pen.points || 0);
-      });
-    }
-
-    var standings = Object.values(map).sort(function(a, b) {
-      if (a.dq !== b.dq) return a.dq ? 1 : -1;
-      if (b.p !== a.p) return b.p - a.p;
-      var avA = a.ag - a.yg, avB = b.ag - b.yg;
-      if (avB !== avA) return avB - avA;
-      return b.ag - a.ag;
-    });
-
-    return {
-      standings: standings,
-      playedList: playedList,
-      totalMatches: rawMatches.length,
-      allFinished: rawMatches.length > 0 && playedList.length >= rawMatches.length
-    };
+    if (window.S && Array.isArray(S.table)) return S.table;
+    return [];
   }
 
-  // 1. PUAN TABLOSU ROZETLERİ & KUPA ŞERİDİ
-  function renderStandingsBadges(st) {
-    var data = computeLeagueData(st);
-    var standings = data.standings;
-    if (!standings.length) return;
+  // 1. DOĞRUDAN #app .card.tw TABLOSUNA BAŞARI & DİSİPLİN ROZETLERİ EKLE
+  function decorateNativeStandings() {
+    var rows = getNativeStandings();
+    if (!rows.length) return;
 
-    var topScorer = standings.slice().sort(function(a, b) { return b.ag - a.ag; })[0];
-    var bestDef = standings.filter(function(x) { return x.o >= 2 && !x.dq; }).sort(function(a, b) { return a.yg - b.yg; })[0];
-    var maxO = Math.max.apply(null, standings.map(function(x) { return x.o; }));
+    var disc = getDisc();
+    var topScorer = rows.slice().sort(function(a, b) { return (Number(b.gf) || 0) - (Number(a.gf) || 0); })[0];
+    var bestDef = rows.filter(function(x) { return (Number(x.p) || 0) >= 2 && !(disc[String(x.id)] && disc[String(x.id)].dq); })
+                      .sort(function(a, b) { return (Number(a.ga) || 0) - (Number(b.ga) || 0); })[0];
+    var maxPlayed = Math.max.apply(null, rows.map(function(x) { return Number(x.p) || 0; }));
 
-    document.querySelectorAll('table').forEach(function(table) {
-      table.querySelectorAll('tbody tr, tr').forEach(function(tr) {
-        var tds = tr.querySelectorAll('td');
-        if (tds.length < 4) return;
-        var cell = tds[1];
-        var txt = (cell.textContent || '').trim();
-        var team = standings.find(function(t) { return txt.indexOf(t.name) !== -1; });
-        if (!team) return;
+    var tableWrap = document.querySelector('#app .card.tw');
+    if (!tableWrap) return;
 
-        cell.querySelectorAll('.krd-auto-badge').forEach(function(el) { el.remove(); });
-        if (team.dq) {
-          tr.style.opacity = '0.6';
-          var b = document.createElement('span');
-          b.className = 'krd-badge-pill krd-badge-dq krd-auto-badge';
-          b.textContent = '⛔ ÇEKİLDİ';
-          cell.appendChild(b);
-          return;
-        }
-        tr.style.opacity = '1';
-        if (team.yellow > 0) {
-          var yb = document.createElement('span');
-          yb.className = 'krd-badge-pill krd-badge-yellow krd-auto-badge';
-          yb.textContent = '🟨 ' + team.yellow + ' Uyarı';
-          cell.appendChild(yb);
-        }
-        if (topScorer && topScorer.ag > 0 && team.id === topScorer.id) {
-          var gb = document.createElement('span');
-          gb.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
-          gb.textContent = '⚽ Gol Makinesi';
-          cell.appendChild(gb);
-        } else if (bestDef && team.id === bestDef.id) {
-          var db = document.createElement('span');
-          db.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
-          db.textContent = '🛡️ Duvar';
-          cell.appendChild(db);
-        } else if (maxO >= 2 && team.o === maxO && team.yellow === 0) {
-          var lb = document.createElement('span');
-          lb.className = 'krd-badge-pill krd-badge-loyal krd-auto-badge';
-          lb.textContent = '🤝 Sadık';
-          cell.appendChild(lb);
-        }
-      });
+    tableWrap.querySelectorAll('tbody tr').forEach(function(tr) {
+      var nameCell = tr.querySelector('td.n') || tr.querySelectorAll('td')[1];
+      if (!nameCell) return;
+      var txt = (nameCell.textContent || '').trim();
+      var team = rows.find(function(t) { return txt.indexOf(t.name) !== -1; });
+      if (!team) return;
 
-      if (!document.getElementById('krdLeagueStakesBanner') && table.parentNode) {
-        var banner = document.createElement('div');
-        banner.id = 'krdLeagueStakesBanner';
-        banner.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:11px;color:#cbd5e1;';
-        banner.innerHTML =
-          '<span>👑 <b>1. Sıra:</b> Şampiyon</span>' +
-          '<span>🥈 <b>2-4:</b> Play-Off</span>' +
-          '<span>🏅 <b>5-8:</b> Gümüş Kupa</span>' +
-          '<span style="color:#fda4af;">🔥 <b>Son 2:</b> Düşme Hattı</span>';
-        table.parentNode.insertBefore(banner, table.nextSibling);
+      nameCell.querySelectorAll('.krd-auto-badge').forEach(function(el) { el.remove(); });
+      var dInfo = disc[String(team.id)] || {};
+
+      if (dInfo.dq) {
+        tr.style.opacity = '0.58';
+        var b = document.createElement('span');
+        b.className = 'krd-badge-pill krd-badge-dq krd-auto-badge';
+        b.textContent = '⛔ ÇEKİLDİ';
+        nameCell.appendChild(b);
+        return;
+      }
+      tr.style.opacity = '1';
+
+      if (dInfo.yellow && Number(dInfo.yellow) > 0) {
+        var yb = document.createElement('span');
+        yb.className = 'krd-badge-pill krd-badge-yellow krd-auto-badge';
+        yb.textContent = '🟨 ' + dInfo.yellow + ' Uyarı';
+        nameCell.appendChild(yb);
+      }
+
+      if (topScorer && (Number(topScorer.gf) || 0) > 0 && Number(team.id) === Number(topScorer.id)) {
+        var gb = document.createElement('span');
+        gb.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
+        gb.textContent = '⚽ Gol Makinesi';
+        nameCell.appendChild(gb);
+      } else if (bestDef && Number(team.id) === Number(bestDef.id)) {
+        var db = document.createElement('span');
+        db.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
+        db.textContent = '🛡️ Duvar';
+        nameCell.appendChild(db);
+      } else if (maxPlayed >= 2 && Number(team.p) === maxPlayed && (!dInfo.yellow || Number(dInfo.yellow) === 0)) {
+        var lb = document.createElement('span');
+        lb.className = 'krd-badge-pill krd-badge-loyal krd-auto-badge';
+        lb.textContent = '🤝 Sadık';
+        nameCell.appendChild(lb);
       }
     });
+
+    if (!document.getElementById('krdLeagueStakesBanner')) {
+      var banner = document.createElement('div');
+      banner.id = 'krdLeagueStakesBanner';
+      banner.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:11px;color:#cbd5e1;';
+      banner.innerHTML =
+        '<span>👑 <b>1. Sıra:</b> Şampiyon</span>' +
+        '<span>🥈 <b>2-4:</b> Play-Off</span>' +
+        '<span>🏅 <b>5-8:</b> Gümüş Kupa</span>' +
+        '<span style="color:#fda4af;">🔥 <b>Son 2:</b> Düşme Hattı</span>';
+      tableWrap.appendChild(banner);
+    }
   }
 
-  // 2. ŞAMPİYONLUK SEREMONİSİ MODAL
-  function openCeremonyOverlay(data) {
+  // 2. SEZON SONU ŞAMPİYONLUK SEREMONİSİ MODAL
+  function openCeremonyOverlay() {
     var oldOv = document.getElementById('krdCeremonyOverlay');
     if (oldOv) oldOv.remove();
 
-    var top3 = (data && data.standings ? data.standings : []).slice(0, 3);
-    if (!top3.length) return;
+    var rows = getNativeStandings();
+    if (!rows.length) return;
+    var top3 = rows.slice(0, 3);
 
     var colors = ['#fbbf24', '#38bdf8', '#a855f7', '#10b981', '#f43f5e'];
     for (var i = 0; i < 60; i++) {
@@ -13247,32 +13168,32 @@ setInterval(function() {
       (function(el) { setTimeout(function() { el.remove(); }, 5200); })(p);
     }
 
-    var c1 = top3[0], c2 = top3[1] || { name: '-', p: 0 }, c3 = top3[2] || { name: '-', p: 0 };
+    var c1 = top3[0], c2 = top3[1] || { name: '-', pts: 0 }, c3 = top3[2] || { name: '-', pts: 0 };
     var ov = document.createElement('div');
     ov.id = 'krdCeremonyOverlay';
-    ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(3,7,18,0.96);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(3,7,18,0.96);display:flex;align-items:center;justify-content:center;padding:16px;';
     ov.innerHTML =
       '<div style="max-width:420px;width:100%;background:linear-gradient(160deg,#0f172a,#1e1338);border:2px solid #fbbf24;border-radius:24px;padding:22px;text-align:center;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,0.9);">' +
         '<div style="font-size:12px;font-weight:800;letter-spacing:1.4px;color:#38bdf8;">KRD PES LİGİ • KUPA TÖRENİ</div>' +
         '<div style="font-size:56px;margin:8px 0;">🏆</div>' +
         '<div style="font-size:22px;font-weight:900;color:#fbbf24;">SEZON ŞAMPİYONU</div>' +
         '<div style="font-size:28px;font-weight:900;margin:6px 0;color:#ffffff;">👑 ' + c1.name + '</div>' +
-        '<div style="font-size:13px;color:#fde047;margin-bottom:18px;">' + c1.p + ' Puan • ' + (c1.ag || 0) + ' Gol</div>' +
+        '<div style="font-size:13px;color:#fde047;margin-bottom:18px;">' + c1.pts + ' Puan • ' + (c1.gf || 0) + ' Gol</div>' +
         '<div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:18px;">' +
           '<div style="flex:1;background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.4);border-radius:12px;padding:10px 6px;">' +
             '<div style="font-size:20px;">🥈</div>' +
             '<div style="font-size:12px;font-weight:800;margin-top:3px;">' + c2.name + '</div>' +
-            '<div style="font-size:11px;color:#94a3b8;">' + c2.p + ' P</div>' +
+            '<div style="font-size:11px;color:#94a3b8;">' + c2.pts + ' P</div>' +
           '</div>' +
           '<div style="flex:1.15;background:rgba(251,191,36,0.22);border:1.5px solid #fbbf24;border-radius:14px;padding:14px 6px;">' +
             '<div style="font-size:26px;">🥇</div>' +
             '<div style="font-size:13.5px;font-weight:900;color:#fde047;margin-top:3px;">' + c1.name + '</div>' +
-            '<div style="font-size:12px;font-weight:800;">' + c1.p + ' Puan</div>' +
+            '<div style="font-size:12px;font-weight:800;">' + c1.pts + ' Puan</div>' +
           '</div>' +
           '<div style="flex:1;background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);border-radius:12px;padding:10px 6px;">' +
             '<div style="font-size:20px;">🥉</div>' +
             '<div style="font-size:12px;font-weight:800;margin-top:3px;">' + c3.name + '</div>' +
-            '<div style="font-size:11px;color:#fbbf24;">' + c3.p + ' P</div>' +
+            '<div style="font-size:11px;color:#fbbf24;">' + c3.pts + ' P</div>' +
           '</div>' +
         '</div>' +
         '<button type="button" id="krdCloseCeremonyBtn" style="width:100%;padding:12px;border-radius:12px;border:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#090d16;font-weight:900;font-size:14px;cursor:pointer;">Kapat</button>' +
@@ -13285,34 +13206,37 @@ setInterval(function() {
     });
   }
 
-  // 3. YÖNETİCİ PANELİ KOMUTA KARTLARI (/api/admin/test-notify & /api/admin/push-notify BAĞLANTILI)
-  async function injectAllAdminCards() {
-    if (document.querySelector('input[type="password"]')) return;
-    if (document.getElementById('krdMasterAdminDock')) return;
+  // 3. YÖNETİCİ EKRANINA DİSİPLİN (3-0 HÜKMEN / MENAJER DEVRET) + TÜM TELEFONLARA GERÇEK PUSH BİLDİRİMİ (/api/admin/announce)
+  function injectNativeAdminDock() {
+    if (!window.S || !S.admin) return;
+    var appRoot = document.getElementById('app');
+    if (!appRoot) return;
 
-    var adminMarker = Array.from(document.querySelectorAll('h1, h2, h3, h4, button')).find(function(el) {
-      var t = (el.textContent || '').trim();
-      return /^(Yönetici Paneli|Komiser Paneli|Çıkış Yap|Bildirim Gönder|Duyuru Gönder|Maç Ekle)$/i.test(t);
+    // Yönetici paneli açıkken #app içinde doğrudan en üste yerleştir (hiçbir sekmede kaybolmaz)
+    var existing = document.getElementById('krdNativeAdminDock');
+    var isAdminView = !!Array.from(appRoot.querySelectorAll('button, h2, h3')).find(function(el) {
+      return /Çıkış|Fikstür Oluştur|Takım Ekle|Yönetici/i.test((el.textContent || '').trim());
     });
-    if (!adminMarker) return;
+    if (!isAdminView) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
 
-    var container = adminMarker.closest('div[class], section') || adminMarker.parentNode;
-    if (!container || !container.parentNode) return;
-
-    var st = await fetchLeagueData();
-    var teams = (st && (st.teams || st.players)) || [];
+    var teams = (window.S && S.teams) || [];
     var optionsHtml = teams.map(function(t) {
       return '<option value="' + t.id + '">' + t.name + '</option>';
     }).join('');
 
     var dock = document.createElement('div');
-    dock.id = 'krdMasterAdminDock';
-    dock.style.cssText = 'margin:14px 0;display:flex;flex-direction:column;gap:12px;position:relative;z-index:20;';
+    dock.id = 'krdNativeAdminDock';
+    dock.style.cssText = 'margin:12px 0;display:flex;flex-direction:column;gap:12px;';
 
     dock.innerHTML =
-      '<div style="padding:14px;border-radius:16px;background:linear-gradient(145deg,#0b1120,#171c33);border:1px solid rgba(250,204,21,0.5);color:#f8fafc;">' +
-        '<div style="font-size:13.5px;font-weight:900;color:#fde047;margin-bottom:4px;">⚖️ Lig Disiplin, Hükmen (3-0) & Menajer Devretme</div>' +
-        '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Sarı kart ver, ligden çekilene 3-0 hükmen uygula veya takımı yeni menajere devret.</div>' +
+      // KART 1: DİSİPLİN, HÜKMEN (3-0) & MENAJER DEVRETME
+      '<div class="card" style="padding:14px;border:1px solid rgba(250,204,21,0.55);background:linear-gradient(145deg,#0b1120,#171c33);">' +
+        '<div style="font-size:14px;font-weight:900;color:#fde047;margin-bottom:4px;">⚖️ Lig Disiplin, Hükmen (3-0) & Menajer Devretme</div>' +
+        '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Sarı kart ver, ligden çekilene 3-0 hükmen uygula (ve tüm telefonlara bildirim gönder) veya takımı yeni menajere devret.</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
           '<select id="krdDiscTeamSelect" style="flex:1;min-width:140px;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:#0f172a;color:#fff;font-size:12px;">' + optionsHtml + '</select>' +
           '<button type="button" id="krdGiveYellowBtn" style="padding:8px 10px;border-radius:9px;border:none;background:#eab308;color:#090d16;font-size:11.5px;font-weight:800;cursor:pointer;">🟨 Sarı Kart (+1)</button>' +
@@ -13326,279 +13250,154 @@ setInterval(function() {
         '<div id="krdDiscStatusMsg" style="font-size:12px;font-weight:700;color:#34d399;margin-top:8px;"></div>' +
       '</div>' +
 
-      '<div style="padding:14px;border-radius:16px;background:linear-gradient(145deg,#130d24,#1e1438);border:1px solid rgba(251,191,36,0.5);color:#fff;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-          '<div>' +
-            '<div style="font-size:13.5px;font-weight:900;color:#fbbf24;">🏆 Sezon Sonu Şampiyonluk Seremonisi & Bildirim</div>' +
-            '<div id="krdAdminPushLine" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Gerçek /api/league & Push hattı aktif</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" id="krdTriggerCeremonyNowBtn" style="padding:9px 13px;border-radius:10px;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#090d16;font-size:12px;font-weight:900;cursor:pointer;">🎉 Töreni Başlat</button>' +
-            '<button type="button" id="krdTestNotifBtn" style="padding:9px 13px;border-radius:10px;border:1px solid rgba(16,185,129,0.6);background:#0f172a;color:#6ee7b7;font-size:12px;font-weight:800;cursor:pointer;">🧪 Test Bildirimi</button>' +
-          '</div>' +
+      // KART 2: TÜM TELEFONLARA ANLIK BİLDİRİM & ŞAMPİYONLUK TÖRENİ
+      '<div class="card" style="padding:14px;border:1px solid rgba(251,191,36,0.55);background:linear-gradient(145deg,#130d24,#1e1438);">' +
+        '<div style="font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px;">📲 Tüm Telefonlara Canlı Bildirim & 🏆 Kupa Töreni</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
+          '<input type="text" id="krdCustomPushInput" placeholder="Tüm telefonlara gidecek mesajı yaz (boş bırakırsan test mesajı gider)..." style="flex:1;min-width:180px;padding:8px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#fff;font-size:12px;" />' +
+          '<button type="button" id="krdSendAllPhonesBtn" style="padding:8px 13px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">📲 Tüm Telefonlara Gönder</button>' +
+          '<button type="button" id="krdTriggerCeremonyNowBtn" style="padding:8px 13px;border-radius:9px;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#090d16;font-size:12px;font-weight:900;cursor:pointer;">🎉 Töreni Başlat</button>' +
         '</div>' +
-        '<div id="krdCeremonyPushFeedback" style="font-size:12px;font-weight:700;color:#38bdf8;margin-top:8px;"></div>' +
+        '<div id="krdPushFeedbackMsg" style="font-size:12px;font-weight:700;color:#38bdf8;"></div>' +
       '</div>';
 
-    container.parentNode.insertBefore(dock, container.nextSibling);
+    appRoot.insertBefore(dock, appRoot.firstChild);
 
     var msgEl = document.getElementById('krdDiscStatusMsg');
-    var fbEl = document.getElementById('krdCeremonyPushFeedback');
+    var pushFb = document.getElementById('krdPushFeedbackMsg');
 
+    // Sarı Kart (+1) + Tüm Telefonlara Bildirim
     document.getElementById('krdGiveYellowBtn').addEventListener('click', async function() {
       var sel = document.getElementById('krdDiscTeamSelect');
       if (!sel || !sel.options.length) return;
       var tid = sel.value, tname = sel.options[sel.selectedIndex].text;
       var disc = getDisc();
       disc[tid] = disc[tid] || { yellow: 0, dq: false };
-      disc[tid].yellow = (disc[tid].yellow || 0) + 1;
-      await saveDiscToServer(disc);
-      msgEl.textContent = '🟨 ' + tname + ' takımına ' + disc[tid].yellow + '. Sarı Kart verildi!';
-      renderStandingsBadges(await fetchLeagueData());
+      disc[tid].yellow = (Number(disc[tid].yellow) || 0) + 1;
+      await saveDisc(disc);
+      await origFetch('/api/admin/announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: '🟨 Disiplin Uyarısı — KRD Ligi', body: tname + ' takımına ' + disc[tid].yellow + '. Sarı Kart verildi!' })
+      }).catch(function() {});
+      msgEl.textContent = '🟨 ' + tname + ' takımına ' + disc[tid].yellow + '. Sarı Kart verildi ve telefonlara bildirildi!';
+      decorateNativeStandings();
     });
 
+    // Cezayı Sil
     document.getElementById('krdClearDiscBtn').addEventListener('click', async function() {
       var sel = document.getElementById('krdDiscTeamSelect');
       if (!sel || !sel.options.length) return;
       var tid = sel.value, tname = sel.options[sel.selectedIndex].text;
       var disc = getDisc();
       delete disc[tid];
-      await saveDiscToServer(disc);
+      await saveDisc(disc);
       msgEl.textContent = '✅ ' + tname + ' cezaları temizlendi.';
-      renderStandingsBadges(await fetchLeagueData());
+      decorateNativeStandings();
     });
 
+    // Çekildi + Kalan Maçları Gerçek Şemayla (hs, aws, played:true) 3-0 Hükmen Yaz
     document.getElementById('krdForfeitDqBtn').addEventListener('click', async function() {
       var sel = document.getElementById('krdDiscTeamSelect');
       if (!sel || !sel.options.length) return;
       var tid = Number(sel.value), tname = sel.options[sel.selectedIndex].text;
-      if (!confirm(tname + ' ligden çekildi olarak işaretlensin ve kalan maçları rakiplerine 3-0 hükmen yazılsın mı?')) return;
+      if (!confirm(tname + ' ligden çekildi olarak işaretlensin ve oynanmamış maçları rakiplerine 3-0 hükmen yazılsın mı?')) return;
+
       var disc = getDisc();
       disc[String(tid)] = { yellow: 2, dq: true };
-      await saveDiscToServer(disc);
+      await saveDisc(disc);
 
-      var latest = await fetchLeagueData();
-      var unplayed = ((latest && (latest.matches || latest.fixtures)) || []).filter(function(m) {
-        var empty = (m.home_score === null || m.home_score === undefined || m.home_score === '') &&
-                    (m.away_score === null || m.away_score === undefined || m.away_score === '');
-        return empty && (Number(m.home_id ?? m.homeId) === tid || Number(m.away_id ?? m.awayId) === tid);
+      var unplayed = ((window.S && S.matches) || []).filter(function(m) {
+        return !m.played && (Number(m.home_id) === tid || Number(m.away_id) === tid);
       });
       var cnt = 0;
       for (var i = 0; i < unplayed.length; i++) {
         var m = unplayed[i];
-        var hs = Number(m.home_id ?? m.homeId) === tid ? 0 : 3;
-        var as = Number(m.away_id ?? m.awayId) === tid ? 0 : 3;
+        var hs = Number(m.home_id) === tid ? 0 : 3;
+        var aws = Number(m.away_id) === tid ? 0 : 3;
         try {
-          await origFetch('/api/admin/matches', {
-            method: 'POST',
+          await origFetch('/api/admin/matches/' + m.id, {
+            method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: m.id, home_id: m.home_id ?? m.homeId, away_id: m.away_id ?? m.awayId, home_score: hs, away_score: as })
+            body: JSON.stringify({ week: m.week, home_id: m.home_id, away_id: m.away_id, hs: hs, aws: aws, played: true })
           });
           cnt++;
         } catch (e) {}
       }
-      msgEl.textContent = '⛔ ' + tname + ' diskalifiye edildi ve ' + cnt + ' maç rakiplerine 3-0 hükmen yazıldı!';
-      renderStandingsBadges(await fetchLeagueData());
+
+      await origFetch('/api/admin/announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: '⛔ Ligden Çekilme & Hükmen Karar', body: tname + ' ligden çekildi! Kalan ' + cnt + ' maçı rakiplerine 3-0 hükmen yazıldı.' })
+      }).catch(function() {});
+
+      msgEl.textContent = '⛔ ' + tname + ' diskalifiye edildi, ' + cnt + ' maç 3-0 hükmen yazıldı ve tüm telefonlara bildirildi!';
+      if (typeof window.load === 'function') window.load();
     });
 
+    // Menajer Devret
     document.getElementById('krdTransferMgrBtn').addEventListener('click', async function() {
       var sel = document.getElementById('krdDiscTeamSelect');
       if (!sel || !sel.options.length) return;
       var tid = Number(sel.value), oldName = sel.options[sel.selectedIndex].text;
       var newName = (document.getElementById('krdTransferNewName').value || '').trim();
       if (!newName) { alert('Yeni menajer adını yazın.'); return; }
-      await origFetch('/api/admin/teams', {
-        method: 'POST',
+      var teamObj = ((window.S && S.teams) || []).find(function(x) { return Number(x.id) === tid; }) || {};
+      await origFetch('/api/admin/teams/' + tid, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: tid, name: newName })
+        body: JSON.stringify({ name: newName, short: teamObj.short || newName.slice(0, 3).toUpperCase(), color: teamObj.color || '#38bdf8' })
       });
       var disc = getDisc();
       delete disc[String(tid)];
-      await saveDiscToServer(disc);
+      await saveDisc(disc);
+      await origFetch('/api/admin/announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: '🔄 Yeni Menajer Atandı — KRD Ligi', body: oldName + ' koltuğuna yeni menajer ' + newName + ' oturdu!' })
+      }).catch(function() {});
       document.getElementById('krdTransferNewName').value = '';
-      msgEl.textContent = '🔄 ' + oldName + ' -> ' + newName + ' olarak devredildi!';
-      renderStandingsBadges(await fetchLeagueData());
+      msgEl.textContent = '🔄 ' + oldName + ' -> ' + newName + ' olarak devredildi ve telefonlara bildirildi!';
+      if (typeof window.load === 'function') window.load();
     });
 
-    // 🎉 TÖRENİ BAŞLAT (/api/league VERİSİYLE)
-    document.getElementById('krdTriggerCeremonyNowBtn').addEventListener('click', async function() {
-      fbEl.textContent = '🎉 /api/league verisi çekiliyor...';
-      var latest = await fetchLeagueData();
-      var computed = computeLeagueData(latest);
-      if (!computed.standings.length) {
-        fbEl.textContent = '⚠️ Takım verisi bulunamadı.';
-        return;
-      }
-      openCeremonyOverlay(computed);
-      fbEl.textContent = '🏆 Şampiyonluk podyumu açıldı!';
-    });
-
-    // 🧪 TEST BİLDİRİMİ (GERÇEK /api/admin/test-notify & /api/admin/push-notify)
-    document.getElementById('krdTestNotifBtn').addEventListener('click', async function() {
+    // 📲 TÜM TELEFONLARA GERÇEK PUSH BİLDİRİMİ (/api/admin/announce -> sendPushAll)
+    document.getElementById('krdSendAllPhonesBtn').addEventListener('click', async function() {
       var btn = this;
+      var customTxt = (document.getElementById('krdCustomPushInput').value || '').trim();
+      var bodyMsg = customTxt || 'KRD PES Ligi bildirim hattı aktif! Tüm duyurular ve maç skorları anında cebine düşecek.';
       btn.disabled = true;
       btn.textContent = '⏳ Gönderiliyor...';
-      fbEl.textContent = '📡 /api/admin/test-notify üzerinden gerçek bildirim gönderiliyor...';
       try {
-        var r1 = await origFetch('/api/admin/test-notify', {
+        var r = await origFetch('/api/admin/announce', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: '🏆 KRD PES LİGİ • TEST BİLDİRİMİ',
-            body: 'Bildirim sistemi aktif! Tüm maç skorları ve duyurular anında cebine düşecek.'
-          })
+          body: JSON.stringify({ title: '📢 KRD PES LİGİ DUYURU', body: bodyMsg })
         });
-        if (!r1.ok) {
-          await origFetch('/api/admin/push-notify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: '🏆 KRD PES LİGİ • TEST BİLDİRİMİ',
-              body: 'Bildirim sistemi aktif! Tüm maç skorları ve duyurular anında cebine düşecek.'
-            })
-          });
+        var resJson = await r.json();
+        if (r.ok && resJson && resJson.ok) {
+          pushFb.textContent = '✅ Bildirim sunucudan ' + (resJson.count || 1) + ' kayıtlı telefona başarıyla gönderildi!';
+          document.getElementById('krdCustomPushInput').value = '';
+        } else {
+          pushFb.textContent = '⚠️ Sunucu yanıtı: ' + JSON.stringify(resJson);
         }
-        btn.textContent = '✅ Gönderildi!';
-        fbEl.textContent = '✅ Gerçek sunucu bildirimi kayıtlı cihazlara iletildi!';
       } catch (e) {
-        btn.textContent = '❌ Hata';
-        fbEl.textContent = '⚠️ Hata: ' + e.message;
+        pushFb.textContent = '⚠️ Hata: ' + e.message;
       }
-      setTimeout(function() {
-        btn.disabled = false;
-        btn.textContent = '🧪 Test Bildirimi';
-      }, 3000);
+      btn.disabled = false;
+      btn.textContent = '📲 Tüm Telefonlara Gönder';
+    });
+
+    // 🎉 TÖRENİ BAŞLAT
+    document.getElementById('krdTriggerCeremonyNowBtn').addEventListener('click', function() {
+      openCeremonyOverlay();
     });
   }
 
-  // 4. TİKTOK HİKÂYE & PUAN KARTI (/api/league VERİSİYLE)
-  async function openTikTokCard() {
-    var st = await fetchLeagueData();
-    var data = computeLeagueData(st);
-    var standings = data.standings;
-    var played = data.playedList.slice(-3).reverse();
-
-    var canvas = document.createElement('canvas');
-    canvas.width = 1080; canvas.height = 1920;
-    var ctx = canvas.getContext('2d');
-
-    var bg = ctx.createLinearGradient(0, 0, 1080, 1920);
-    bg.addColorStop(0, '#040711'); bg.addColorStop(0.5, '#0b152c'); bg.addColorStop(1, '#120824');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1920);
-    ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.lineWidth = 4; ctx.strokeRect(44, 44, 992, 1832);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('KRD 2026 • RESMİ LİG BÜLTENİ', 540, 125);
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 66px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
-    ctx.fillText('🏆 KRD PES LİGİ', 540, 205);
-    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 30px sans-serif';
-    ctx.fillText('CANLI PUAN DURUMU & SON SKORLAR', 540, 258);
-
-    ctx.fillStyle = 'rgba(56,189,248,0.18)'; ctx.fillRect(76, 305, 928, 60);
-    ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText('#    TAKIM', 105, 344);
-    ctx.textAlign = 'center';
-    ctx.fillText('O', 710, 344); ctx.fillText('AV', 815, 344); ctx.fillText('PUAN', 930, 344);
-
-    standings.slice(0, 10).forEach(function(t, i) {
-      var y = 385 + i * 94;
-      ctx.fillStyle = i === 0 ? 'rgba(251,191,36,0.2)' : 'rgba(15,23,42,0.82)';
-      ctx.fillRect(76, y, 928, 80);
-      ctx.strokeStyle = i === 0 ? '#fbbf24' : 'rgba(56,189,248,0.3)';
-      ctx.lineWidth = 2; ctx.strokeRect(76, y, 928, 80);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = i === 0 ? '#fbbf24' : '#94a3b8';
-      ctx.font = '900 30px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
-      ctx.fillText(i === 0 ? '👑' : String(i + 1), 102, y + 50);
-
-      ctx.beginPath(); ctx.arc(182, y + 40, 26, 0, Math.PI * 2);
-      ctx.fillStyle = t.color || '#0ea5e9'; ctx.fill();
-      ctx.fillStyle = '#040711'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(t.short, 182, y + 46);
-
-      ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 31px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
-      ctx.fillText(t.name.slice(0, 22), 224, y + 50);
-
-      var av = t.ag - t.yg;
-      ctx.textAlign = 'center'; ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(String(t.o), 710, y + 50);
-      ctx.fillStyle = av >= 0 ? '#34d399' : '#f87171';
-      ctx.fillText((av > 0 ? '+' : '') + av, 815, y + 50);
-      ctx.fillStyle = i === 0 ? '#fbbf24' : '#38bdf8'; ctx.font = '900 34px sans-serif';
-      ctx.fillText(String(t.p), 930, y + 50);
-    });
-
-    var myBase = 1365;
-    ctx.textAlign = 'center'; ctx.fillStyle = '#c084fc'; ctx.font = '900 30px sans-serif';
-    ctx.fillText('⚡ SON OYNANAN KARŞILAŞMALAR', 540, myBase);
-
-    if (!played.length) {
-      ctx.fillStyle = '#94a3b8'; ctx.font = '26px sans-serif';
-      ctx.fillText('Henüz tamamlanan maç bulunmuyor.', 540, myBase + 70);
-    } else {
-      played.forEach(function(m, idx) {
-        var my = myBase + 26 + idx * 96;
-        ctx.fillStyle = 'rgba(15,23,42,0.9)'; ctx.fillRect(76, my, 928, 78);
-        ctx.strokeStyle = 'rgba(168,85,247,0.4)'; ctx.strokeRect(76, my, 928, 78);
-        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 27px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
-        ctx.textAlign = 'right'; ctx.fillText(m.home_name.slice(0, 18), 455, my + 49);
-        ctx.fillStyle = '#0ea5e9'; ctx.fillRect(475, my + 14, 130, 50);
-        ctx.fillStyle = '#fff'; ctx.font = '900 30px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(m.home_score + ' - ' + m.away_score, 540, my + 49);
-        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 27px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
-        ctx.textAlign = 'left'; ctx.fillText(m.away_name.slice(0, 18), 625, my + 49);
-      });
-    }
-
-    var oldM = document.getElementById('krdProStoryModal');
-    if (oldM) oldM.remove();
-    var dataUrl = canvas.toDataURL('image/png');
-    var modal = document.createElement('div');
-    modal.id = 'krdProStoryModal';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,0.94);display:flex;align-items:center;justify-content:center;padding:16px;';
-    modal.innerHTML =
-      '<div style="max-width:380px;width:100%;background:#0f172a;border:1px solid #38bdf8;border-radius:20px;padding:14px;text-align:center;">' +
-        '<div style="font-size:14px;font-weight:900;color:#7dd3fc;margin-bottom:10px;">🎵 TikTok Hikâye & Puan Kartı (1080×1920)</div>' +
-        '<img src="' + dataUrl + '" style="width:100%;max-height:58vh;object-fit:contain;border-radius:14px;" />' +
-        '<div style="display:flex;gap:8px;margin-top:12px;">' +
-          '<a href="' + dataUrl + '" download="KRD-Ligi-TikTok-Kart.png" style="flex:1;padding:11px;border-radius:12px;background:#0ea5e9;color:#fff;font-weight:800;font-size:13px;text-decoration:none;">📥 HD İndir</a>' +
-          '<button type="button" id="krdCloseStoryModal" style="flex:1;padding:11px;border-radius:12px;border:1px solid #64748b;background:transparent;color:#cbd5e1;font-weight:800;font-size:13px;cursor:pointer;">Kapat</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(modal);
-    document.getElementById('krdCloseStoryModal').addEventListener('click', function() { modal.remove(); });
-  }
-
-  function bindStoryButtons() {
-    document.querySelectorAll('button').forEach(function(btn) {
-      if (btn.dataset.krdStoryBound === '1') return;
-      if (/Hik[âa]ye\s*Kart[ıi]/i.test((btn.textContent || '').trim())) {
-        btn.dataset.krdStoryBound = '1';
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          openTikTokCard();
-        }, true);
-      }
-    });
-  }
-
-  setTimeout(async function() {
-    var st = await fetchLeagueData();
-    renderStandingsBadges(st);
-    var d = computeLeagueData(st);
-    if (!ceremonyDismissed && d.allFinished) openCeremonyOverlay(d);
-  }, 1000);
-
-  setInterval(async function() {
-    injectAllAdminCards();
-    bindStoryButtons();
-    var st = await fetchLeagueData();
-    renderStandingsBadges(st);
-  }, 1800);
+  setInterval(function() {
+    decorateNativeStandings();
+    injectNativeAdminDock();
+  }, 1200);
 })();
 </script>
 </body></html>
