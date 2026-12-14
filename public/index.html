@@ -4589,6 +4589,323 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }, 800);
 })();
 </script>
+<style id="krdRetentionStyle">
+  .krd-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    margin-left: 5px;
+    vertical-align: middle;
+    letter-spacing: 0.2px;
+  }
+  .krd-badge-yellow { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .krd-badge-dq { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+  .krd-badge-gold { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+  .krd-badge-loyal { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+</style>
+
+<script id="krdRetentionScript">
+(function() {
+  var origFetch = window.fetch;
+  var STORAGE_KEY = 'krd_discipline_v1';
+
+  function getDisciplineData() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+  }
+
+  function saveDisciplineData(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  // Sunucu settings ile senkronize tut (tüm oyuncular görsün)
+  async function syncDisciplineFromServer() {
+    try {
+      var res = await origFetch('/api/state', { cache: 'no-store' });
+      var st = await res.json();
+      if (st && st.settings && st.settings.krd_discipline) {
+        var srvData = typeof st.settings.krd_discipline === 'string'
+          ? JSON.parse(st.settings.krd_discipline)
+          : st.settings.krd_discipline;
+        if (srvData && typeof srvData === 'object') {
+          saveDisciplineData(srvData);
+        }
+      }
+      return st;
+    } catch (e) { return null; }
+  }
+
+  async function pushDisciplineToServer(data) {
+    saveDisciplineData(data);
+    try {
+      await origFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ krd_discipline: JSON.stringify(data) })
+      });
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. CANLI PUAN TABLOSUNA BAŞARI ROZETLERİ, DİSİPLİN ETİKETLERİ VE KUPA ŞERİDİ
+  // ---------------------------------------------------------------------------
+  function decorateStandingsAndAwards(st) {
+    if (!st || !st.teams) return;
+    var disc = getDisciplineData();
+    var teams = st.teams || [];
+    var matches = st.matches || [];
+
+    // İstatistikleri hesapla
+    var stats = {};
+    var maxPlayed = 0;
+    teams.forEach(function(t) {
+      stats[t.id] = { id: t.id, name: t.name, o: 0, g: 0, m: 0, ag: 0, yg: 0 };
+    });
+
+    matches.forEach(function(m) {
+      if (m.home_score === null || m.home_score === undefined || m.home_score === '' ||
+          m.away_score === null || m.away_score === undefined || m.away_score === '') return;
+      var hs = Number(m.home_score), as = Number(m.away_score);
+      var h = stats[m.home_id], a = stats[m.away_id];
+      if (!h || !a) return;
+      h.o++; a.o++;
+      if (h.o > maxPlayed) maxPlayed = h.o;
+      if (a.o > maxPlayed) maxPlayed = a.o;
+      h.ag += hs; h.yg += as; a.ag += as; a.yg += hs;
+      if (hs > as) { h.g++; a.m++; }
+      else if (as > hs) { a.g++; h.m++; }
+    });
+
+    var topScorerId = null, maxGoals = 0;
+    var bestDefId = null, minConceded = 9999;
+    Object.values(stats).forEach(function(s) {
+      if (s.ag > maxGoals) { maxGoals = s.ag; topScorerId = s.id; }
+      if (s.o >= 2 && s.yg < minConceded) { minConceded = s.yg; bestDefId = s.id; }
+    });
+
+    // Tablodaki satırlara rozetleri ekle
+    var tables = document.querySelectorAll('table');
+    tables.forEach(function(table) {
+      var rows = table.querySelectorAll('tbody tr, tr');
+      rows.forEach(function(tr) {
+        var tds = tr.querySelectorAll('td');
+        if (tds.length < 4) return;
+        var nameCell = tds[1];
+        if (!nameCell) return;
+        var rawText = (nameCell.textContent || '').trim();
+        var teamObj = teams.find(function(t) { return rawText.indexOf(t.name) !== -1; });
+        if (!teamObj) return;
+
+        // Eski otomatik rozetleri temizle
+        nameCell.querySelectorAll('.krd-auto-badge').forEach(function(b) { b.remove(); });
+
+        var dInfo = disc[String(teamObj.id)] || {};
+        var tStat = stats[teamObj.id] || { o: 0, m: 0, ag: 0 };
+
+        if (dInfo.dq) {
+          tr.style.opacity = '0.62';
+          var dqBadge = document.createElement('span');
+          dqBadge.className = 'krd-badge-pill krd-badge-dq krd-auto-badge';
+          dqBadge.textContent = '⛔ ÇEKİLDİ';
+          nameCell.appendChild(dqBadge);
+          return;
+        } else {
+          tr.style.opacity = '1';
+        }
+
+        if (dInfo.yellow && dInfo.yellow > 0) {
+          var yBadge = document.createElement('span');
+          yBadge.className = 'krd-badge-pill krd-badge-yellow krd-auto-badge';
+          yBadge.textContent = '🟨 ' + dInfo.yellow + ' Uyarı';
+          nameCell.appendChild(yBadge);
+        }
+
+        if (teamObj.id === topScorerId && maxGoals > 0) {
+          var gBadge = document.createElement('span');
+          gBadge.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
+          gBadge.textContent = '⚽ Gol Makinesi';
+          nameCell.appendChild(gBadge);
+        } else if (teamObj.id === bestDefId && tStat.o >= 2) {
+          var dBadge = document.createElement('span');
+          dBadge.className = 'krd-badge-pill krd-badge-gold krd-auto-badge';
+          dBadge.textContent = '🛡️ Duvar';
+          nameCell.appendChild(dBadge);
+        } else if (maxPlayed >= 2 && tStat.o === maxPlayed && (!dInfo.yellow || dInfo.yellow === 0)) {
+          var lBadge = document.createElement('span');
+          lBadge.className = 'krd-badge-pill krd-badge-loyal krd-auto-badge';
+          lBadge.textContent = '🤝 Sadık';
+          nameCell.appendChild(lBadge);
+        }
+      });
+
+      // Tablonun altına Gümüş Kupa & Küme Düşme Ateşi Şeridi ekle
+      if (!document.getElementById('krdLeagueStakesBanner') && table.parentNode) {
+        var banner = document.createElement('div');
+        banner.id = 'krdLeagueStakesBanner';
+        banner.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.28);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:11px;color:#cbd5e1;';
+        banner.innerHTML =
+          '<span>👑 <b>1. Sıra:</b> Şampiyonluk Kupası</span>' +
+          '<span>🥈 <b>2-4. Sıra:</b> Şampiyonlar Play-Off</span>' +
+          '<span>🏅 <b>5-8. Sıra:</b> KRD Gümüş Kupa</span>' +
+          '<span style="color:#fda4af;">🔥 <b>Son 2:</b> Küme Düşme Hattı</span>';
+        table.parentNode.insertBefore(banner, table.nextSibling);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. YÖNETİCİ PANELİ: DİSİPLİN, OTOMATİK HÜKMEN (3-0) VE MENAJER DEVRETME
+  // ---------------------------------------------------------------------------
+  async function injectAdminRetentionPanel() {
+    if (document.querySelector('input[type="password"]')) return;
+    var anchor = document.getElementById('krdPushAuditCard') || document.getElementById('krdProAdminAiCard') || Array.from(document.querySelectorAll('h2, h3, button')).find(function(el) {
+      return /^(Bildirim Gönder|Duyuru Gönder|Maç Ekle|Çıkış Yap)$/i.test((el.textContent || '').trim());
+    });
+    if (!anchor || document.getElementById('krdAdminRetentionCard')) return;
+
+    var st = await syncDisciplineFromServer();
+    var teams = (st && st.teams) || [];
+
+    var card = document.createElement('div');
+    card.id = 'krdAdminRetentionCard';
+    card.style.cssText = 'margin:12px 0;padding:14px;border-radius:16px;background:linear-gradient(145deg,#0b1120,#171c33);border:1px solid rgba(250,204,21,0.42);color:#f8fafc;';
+
+    var optionsHtml = teams.map(function(t) {
+      return '<option value="' + t.id + '">' + t.name + '</option>';
+    }).join('');
+
+    card.innerHTML =
+      '<div style="font-size:13.5px;font-weight:900;color:#fde047;margin-bottom:6px;">⚖️ Lig Disiplin, Hükmen (3-0) & Menajer Devretme Merkezi</div>' +
+      '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Maç geciktirene sarı kart ver, çıkana 3-0 hükmen uygula veya takımı bozmadan yeni menajere devret.</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<select id="krdDiscTeamSelect" style="flex:1;min-width:140px;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:#0f172a;color:#fff;font-size:12px;">' + optionsHtml + '</select>' +
+        '<button type="button" id="krdGiveYellowBtn" style="padding:8px 10px;border-radius:9px;border:none;background:#eab308;color:#090d16;font-size:11.5px;font-weight:800;cursor:pointer;">🟨 Sarı Kart (+1)</button>' +
+        '<button type="button" id="krdClearDiscBtn" style="padding:8px 10px;border-radius:9px;border:1px solid rgba(16,185,129,0.5);background:#0f172a;color:#6ee7b7;font-size:11.5px;font-weight:700;cursor:pointer;">✅ Cezayı Sil</button>' +
+        '<button type="button" id="krdForfeitDqBtn" style="padding:8px 10px;border-radius:9px;border:none;background:#ef4444;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">⛔ Çekildi + 3-0 Hükmen</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);">' +
+        '<input type="text" id="krdTransferNewName" placeholder="Yeni Menajer / Takım Adı..." style="flex:1;min-width:150px;padding:8px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.35);background:#0f172a;color:#fff;font-size:12px;" />' +
+        '<button type="button" id="krdTransferMgrBtn" style="padding:8px 12px;border-radius:9px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">🔄 Menajer Devret</button>' +
+      '</div>' +
+      '<div id="krdDiscStatusMsg" style="font-size:11.5px;color:#34d399;margin-top:7px;"></div>';
+
+    if (anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+
+    var msgEl = document.getElementById('krdDiscStatusMsg');
+
+    // Sarı Kart Ver
+    document.getElementById('krdGiveYellowBtn').addEventListener('click', async function() {
+      var sel = document.getElementById('krdDiscTeamSelect');
+      var tid = sel.value;
+      var tname = sel.options[sel.selectedIndex].text;
+      var disc = getDisciplineData();
+      disc[tid] = disc[tid] || { yellow: 0, dq: false };
+      disc[tid].yellow = (disc[tid].yellow || 0) + 1;
+      await pushDisciplineToServer(disc);
+      msgEl.textContent = '🟨 ' + tname + ' takımına ' + disc[tid].yellow + '. Sarı Kart işlendi!';
+      var latestSt = await syncDisciplineFromServer();
+      decorateStandingsAndAwards(latestSt);
+    });
+
+    // Cezayı Temizle
+    document.getElementById('krdClearDiscBtn').addEventListener('click', async function() {
+      var sel = document.getElementById('krdDiscTeamSelect');
+      var tid = sel.value;
+      var tname = sel.options[sel.selectedIndex].text;
+      var disc = getDisciplineData();
+      delete disc[tid];
+      await pushDisciplineToServer(disc);
+      msgEl.textContent = '✅ ' + tname + ' takımının tüm uyarı/diskalifiye kayıtları temizlendi.';
+      var latestSt = await syncDisciplineFromServer();
+      decorateStandingsAndAwards(latestSt);
+    });
+
+    // Ligden Çekildi + Kalan Maçları 3-0 Hükmen Yaz
+    document.getElementById('krdForfeitDqBtn').addEventListener('click', async function() {
+      var sel = document.getElementById('krdDiscTeamSelect');
+      var tid = Number(sel.value);
+      var tname = sel.options[sel.selectedIndex].text;
+      if (!confirm(tname + ' ligden çekildi olarak işaretlensin ve oynanmamış tüm maçları rakiplerine 3-0 hükmen yazılsın mı?')) return;
+
+      var disc = getDisciplineData();
+      disc[String(tid)] = { yellow: 2, dq: true };
+      await pushDisciplineToServer(disc);
+
+      var latestSt = await syncDisciplineFromServer();
+      var unplayed = ((latestSt && latestSt.matches) || []).filter(function(m) {
+        var empty = (m.home_score === null || m.home_score === undefined || m.home_score === '') &&
+                    (m.away_score === null || m.away_score === undefined || m.away_score === '');
+        return empty && (Number(m.home_id) === tid || Number(m.away_id) === tid);
+      });
+
+      var count = 0;
+      for (var i = 0; i < unplayed.length; i++) {
+        var m = unplayed[i];
+        var hs = Number(m.home_id) === tid ? 0 : 3;
+        var as = Number(m.away_id) === tid ? 0 : 3;
+        try {
+          await origFetch('/api/admin/matches', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: m.id, home_id: m.home_id, away_id: m.away_id, home_score: hs, away_score: as })
+          });
+          count++;
+        } catch (e) {}
+      }
+
+      msgEl.textContent = '⛔ ' + tname + ' diskalifiye edildi ve ' + count + ' maç rakiplerine 3-0 hükmen yazıldı!';
+      decorateStandingsAndAwards(await syncDisciplineFromServer());
+    });
+
+    // Menajer Devret (Takım adını güncelle + disiplin temizle + duyuru geç)
+    document.getElementById('krdTransferMgrBtn').addEventListener('click', async function() {
+      var sel = document.getElementById('krdDiscTeamSelect');
+      var tid = Number(sel.value);
+      var oldName = sel.options[sel.selectedIndex].text;
+      var newName = (document.getElementById('krdTransferNewName').value || '').trim();
+      if (!newName) { alert('Lütfen yeni menajer/takım adını yazın.'); return; }
+
+      try {
+        await origFetch('/api/admin/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: tid, name: newName })
+        });
+        var disc = getDisciplineData();
+        delete disc[String(tid)];
+        await pushDisciplineToServer(disc);
+
+        await origFetch('/api/ticker', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: '🔄 MENAJER DEĞİŞİKLİĞİ: ' + oldName + ' koltuğuna yeni menajer ' + newName + ' oturdu! Başarılar!' })
+        });
+
+        document.getElementById('krdTransferNewName').value = '';
+        msgEl.textContent = '🔄 ' + oldName + ' -> ' + newName + ' olarak devredildi ve Canlı Akışa duyuruldu!';
+        decorateStandingsAndAwards(await syncDisciplineFromServer());
+      } catch (e) {
+        msgEl.textContent = '⚠️ Devir sırasında bir hata oluştu.';
+      }
+    });
+  }
+
+  // Başlangıçta ve periyodik olarak tabloyu ve yönetici panelini güncelle
+  setTimeout(async function() {
+    var st = await syncDisciplineFromServer();
+    decorateStandingsAndAwards(st);
+  }, 900);
+
+  setInterval(async function() {
+    injectAdminRetentionPanel();
+    var st = await (await origFetch('/api/state', { cache: 'no-store' })).json().catch(function() { return null; });
+    if (st) decorateStandingsAndAwards(st);
+  }, 2500);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
