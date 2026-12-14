@@ -4906,6 +4906,298 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }, 2500);
 })();
 </script>
+<style id="krdCeremonyStyle">
+  @keyframes krdConfettiFall {
+    0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+  }
+  .krd-confetti-piece {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 16px;
+    z-index: 100001;
+    pointer-events: none;
+    animation: krdConfettiFall linear forwards;
+  }
+  @keyframes krdTrophyPulse {
+    0%, 100% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.7)); }
+    50% { transform: scale(1.07) translateY(-6px); filter: drop-shadow(0 0 32px rgba(251, 191, 36, 1)); }
+  }
+</style>
+
+<script id="krdCeremonyScript">
+(function() {
+  var origFetch = window.fetch;
+  var ceremonyDismissedSession = false;
+
+  function computeCeremonyStandings(st) {
+    var teams = (st && (st.teams || st.players)) || [];
+    var matches = (st && (st.matches || st.fixtures)) || [];
+    var disc = {};
+    try {
+      disc = st && st.settings && st.settings.krd_discipline
+        ? (typeof st.settings.krd_discipline === 'string' ? JSON.parse(st.settings.krd_discipline) : st.settings.krd_discipline)
+        : {};
+    } catch (e) {}
+
+    var map = {};
+    teams.forEach(function(t) {
+      var id = String(t.id ?? t.team_id);
+      map[id] = {
+        id: id,
+        name: String(t.name || t.team_name || 'Takım'),
+        short: String(t.short || (t.name || 'KRD').slice(0, 3).toUpperCase()),
+        color: t.color || '#38bdf8',
+        o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0,
+        dq: !!(disc[id] && disc[id].dq)
+      };
+    });
+
+    var totalMatches = matches.length;
+    var playedCount = 0;
+
+    matches.forEach(function(m) {
+      var hs = m.home_score ?? m.homeScore ?? m.hs;
+      var as = m.away_score ?? m.awayScore ?? m.as;
+      if (hs === null || hs === undefined || hs === '' || as === null || as === undefined || as === '') return;
+      playedCount++;
+      var h = map[String(m.home_id ?? m.homeId)];
+      var a = map[String(m.away_id ?? m.awayId)];
+      if (!h || !a) return;
+      var hNum = Number(hs), aNum = Number(as);
+      h.o++; a.o++; h.ag += hNum; h.yg += aNum; a.ag += aNum; a.yg += hNum;
+      if (hNum > aNum) { h.g++; h.p += 3; a.m++; }
+      else if (aNum > hNum) { a.g++; a.p += 3; h.m++; }
+      else { h.b++; a.b++; h.p += 1; a.p += 1; }
+    });
+
+    var pens = [];
+    try { pens = JSON.parse((st && st.settings && st.settings.penalties) || '[]'); } catch (e) {}
+    pens.forEach(function(pen) {
+      var tObj = map[String(pen.team_id)];
+      if (tObj) tObj.p += Number(pen.points || 0);
+    });
+
+    var sorted = Object.values(map).sort(function(a, b) {
+      if (a.dq !== b.dq) return a.dq ? 1 : -1;
+      if (b.p !== a.p) return b.p - a.p;
+      var avA = a.ag - a.yg, avB = b.ag - b.yg;
+      if (avB !== avA) return avB - avA;
+      return b.ag - a.ag;
+    });
+
+    return {
+      standings: sorted,
+      totalMatches: totalMatches,
+      playedCount: playedCount,
+      allFinished: totalMatches > 0 && playedCount >= totalMatches
+    };
+  }
+
+  function spawnConfettiBurst() {
+    var colors = ['#fbbf24', '#38bdf8', '#a855f7', '#10b981', '#f43f5e', '#ffffff'];
+    for (var i = 0; i < 65; i++) {
+      var el = document.createElement('div');
+      el.className = 'krd-confetti-piece';
+      el.style.left = (Math.random() * 100) + 'vw';
+      el.style.background = colors[i % colors.length];
+      el.style.animationDuration = (2.6 + Math.random() * 2.4) + 's';
+      el.style.animationDelay = (Math.random() * 0.8) + 's';
+      document.body.appendChild(el);
+      (function(node) { setTimeout(function() { node.remove(); }, 5500); })(el);
+    }
+  }
+
+  function generateChampionPosterDataUrl(top3) {
+    var c = document.createElement('canvas');
+    c.width = 1080;
+    c.height = 1920;
+    var ctx = c.getContext('2d');
+
+    var bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+    bg.addColorStop(0, '#050814');
+    bg.addColorStop(0.5, '#17112b');
+    bg.addColorStop(1, '#081226');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    var glow = ctx.createRadialGradient(540, 480, 30, 540, 480, 520);
+    glow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1080, 1100);
+
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(48, 48, 984, 1824);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('KRD 2026 • RESMİ SEZON FİNALİ', 540, 150);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '900 76px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.fillText('🏆 ŞAMPİYON 🏆', 540, 260);
+
+    var champ = top3[0] || { name: 'Şampiyon', p: 0, o: 0, ag: 0, yg: 0 };
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.fillText(String(champ.name).slice(0, 20), 540, 420);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText(champ.p + ' PUAN  •  ' + champ.o + ' MAÇ  •  ' + champ.ag + ' GOL', 540, 495);
+
+    // Podyum 1-2-3
+    var medals = ['🥇 1. ŞAMPİYON', '🥈 2. İKİNCİ', '🥉 3. ÜÇÜNCÜ'];
+    for (var i = 0; i < Math.min(top3.length, 3); i++) {
+      var item = top3[i];
+      var y = 660 + i * 250;
+      ctx.fillStyle = i === 0 ? 'rgba(251,191,36,0.2)' : 'rgba(15,23,42,0.85)';
+      ctx.fillRect(100, y, 880, 195);
+      ctx.strokeStyle = i === 0 ? '#fbbf24' : 'rgba(56,189,248,0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(100, y, 880, 195);
+
+      ctx.fillStyle = i === 0 ? '#fbbf24' : '#7dd3fc';
+      ctx.font = 'bold 28px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText(medals[i], 540, y + 52);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText(String(item.name).slice(0, 22), 540, y + 115);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(item.p + ' Puan  |  Averaj: ' + ((item.ag - item.yg) >= 0 ? '+' : '') + (item.ag - item.yg), 540, y + 165);
+    }
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('KRD PES LİGİ KUPA TÖRENİ • ' + new Date().toLocaleDateString('tr-TR'), 540, 1790);
+
+    return c.toDataURL('image/png');
+  }
+
+  function showCeremonyModal(data) {
+    if (document.getElementById('krdCeremonyOverlay')) return;
+    var top3 = (data.standings || []).slice(0, 3);
+    if (top3.length === 0) return;
+
+    spawnConfettiBurst();
+    var c1 = top3[0];
+    var c2 = top3[1] || { name: '-', p: 0 };
+    var c3 = top3[2] || { name: '-', p: 0 };
+
+    var overlay = document.createElement('div');
+    overlay.id = 'krdCeremonyOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#1e1b4b,#030712 80%);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;';
+    overlay.innerHTML =
+      '<div style="max-width:430px;width:100%;background:linear-gradient(160deg,#0f172a,#1e1338);border:2px solid rgba(251,191,36,0.7);border-radius:24px;padding:20px;text-align:center;color:#fff;box-shadow:0 25px 60px rgba(0,0,0,0.85);">' +
+        '<div style="font-size:12px;font-weight:800;letter-spacing:1.5px;color:#38bdf8;">KRD PES LİGİ • SEZON FİNALİ</div>' +
+        '<div style="font-size:56px;margin:8px 0;animation:krdTrophyPulse 2.2s infinite;">🏆</div>' +
+        '<div style="font-size:24px;font-weight:900;color:#fbbf24;">SEZON ŞAMPİYONU</div>' +
+        '<div style="font-size:28px;font-weight:900;margin:6px 0;color:#ffffff;">👑 ' + c1.name + '</div>' +
+        '<div style="font-size:13px;color:#fde047;font-weight:700;margin-bottom:16px;">' + c1.p + ' Puan • ' + c1.ag + ' Gol • Averaj ' + ((c1.ag - c1.yg) >= 0 ? '+' : '') + (c1.ag - c1.yg) + '</div>' +
+        '<div style="display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:14px 0 18px;">' +
+          '<div style="flex:1;background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.45);border-radius:14px 14px 6px 6px;padding:10px 6px;height:115px;display:flex;flex-direction:column;justify-content:center;">' +
+            '<div style="font-size:20px;">🥈</div>' +
+            '<div style="font-size:12px;font-weight:800;margin-top:4px;word-break:break-word;">' + c2.name + '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;">' + c2.p + ' P</div>' +
+          '</div>' +
+          '<div style="flex:1.15;background:linear-gradient(180deg,rgba(251,191,36,0.3),rgba(251,191,36,0.1));border:1.5px solid #fbbf24;border-radius:16px 16px 6px 6px;padding:12px 6px;height:142px;display:flex;flex-direction:column;justify-content:center;">' +
+            '<div style="font-size:26px;">🥇</div>' +
+            '<div style="font-size:13.5px;font-weight:900;color:#fde047;margin-top:4px;word-break:break-word;">' + c1.name + '</div>' +
+            '<div style="font-size:12px;color:#fff;font-weight:800;">' + c1.p + ' Puan</div>' +
+          '</div>' +
+          '<div style="flex:1;background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.45);border-radius:14px 14px 6px 6px;padding:10px 6px;height:100px;display:flex;flex-direction:column;justify-content:center;">' +
+            '<div style="font-size:20px;">🥉</div>' +
+            '<div style="font-size:12px;font-weight:800;margin-top:4px;word-break:break-word;">' + c3.name + '</div>' +
+            '<div style="font-size:11px;color:#fbbf24;">' + c3.p + ' P</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" id="krdChampPosterBtn" style="flex:1;padding:11px;border-radius:12px;border:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#090d16;font-weight:900;font-size:12.5px;cursor:pointer;">🎵 TikTok Şampiyon Posteri</button>' +
+          '<button type="button" id="krdCloseCeremonyBtn" style="padding:11px 16px;border-radius:12px;border:1px solid rgba(148,163,184,0.4);background:#0f172a;color:#cbd5e1;font-weight:700;font-size:12.5px;cursor:pointer;">Kapat</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    document.getElementById('krdCloseCeremonyBtn').addEventListener('click', function() {
+      ceremonyDismissedSession = true;
+      overlay.remove();
+    });
+
+    document.getElementById('krdChampPosterBtn').addEventListener('click', function() {
+      var posterUrl = generateChampionPosterDataUrl(top3);
+      var a = document.createElement('a');
+      a.href = posterUrl;
+      a.download = 'KRD-Ligi-Sampiyon-Posteri.png';
+      a.click();
+    });
+  }
+
+  // Yönetici Paneli Butonu: İstediğin An Töreni Başlat / Kapat
+  function injectAdminCeremonyButton() {
+    if (document.querySelector('input[type="password"]')) return;
+    var anchor = document.getElementById('krdAdminRetentionCard') || document.getElementById('krdPushAuditCard');
+    if (!anchor || document.getElementById('krdAdminCeremonyCard')) return;
+
+    var box = document.createElement('div');
+    box.id = 'krdAdminCeremonyCard';
+    box.style.cssText = 'margin:12px 0;padding:13px 14px;border-radius:16px;background:linear-gradient(145deg,#130d24,#1e1438);border:1px solid rgba(251,191,36,0.45);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#fff;';
+    box.innerHTML =
+      '<div>' +
+        '<div style="font-size:13.5px;font-weight:900;color:#fbbf24;">🏆 Sezon Sonu Şampiyonluk Seremonisi</div>' +
+        '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Tüm maçlar bitince otomatik açılır veya buradan canlı başlatabilirsin.</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" id="krdTriggerCeremonyNowBtn" style="padding:8px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#090d16;font-size:12px;font-weight:900;cursor:pointer;">🎉 Töreni Başlat</button>' +
+        '<button type="button" id="krdBroadcastCeremonyBtn" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:#0f172a;color:#7dd3fc;font-size:12px;font-weight:800;cursor:pointer;">📢 Herkese Aç</button>' +
+      '</div>';
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+
+    document.getElementById('krdTriggerCeremonyNowBtn').addEventListener('click', async function() {
+      var st = await (await origFetch('/api/state', { cache: 'no-store' })).json();
+      showCeremonyModal(computeCeremonyStandings(st));
+    });
+
+    document.getElementById('krdBroadcastCeremonyBtn').addEventListener('click', async function() {
+      var btn = this;
+      var active = btn.dataset.active === '1';
+      var nextVal = active ? '0' : '1';
+      await origFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ krd_ceremony_live: nextVal })
+      });
+      btn.dataset.active = nextVal;
+      btn.textContent = nextVal === '1' ? '⏹️ Töreni Durdur' : '📢 Herkese Aç';
+      if (nextVal === '1') {
+        var st = await (await origFetch('/api/state', { cache: 'no-store' })).json();
+        showCeremonyModal(computeCeremonyStandings(st));
+      }
+    });
+  }
+
+  // Otomatik Kontrol (Tüm maçlar bittiğinde veya yönetici herkese açtığında)
+  setTimeout(async function() {
+    try {
+      var st = await (await origFetch('/api/state', { cache: 'no-store' })).json();
+      var info = computeCeremonyStandings(st);
+      var forced = st && st.settings && String(st.settings.krd_ceremony_live) === '1';
+      if (!ceremonyDismissedSession && (forced || info.allFinished)) {
+        showCeremonyModal(info);
+      }
+    } catch (e) {}
+  }, 1800);
+
+  setInterval(injectAdminCeremonyButton, 1200);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
