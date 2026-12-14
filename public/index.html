@@ -4040,6 +4040,79 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(runAll, 600);
 })();
 </script>
+<script id="krdPushAuditScript">
+(function() {
+  async function refreshPushStatsCard() {
+    if (document.querySelector('input[type="password"]')) return;
+    var anchor = document.getElementById('krdProAdminAiCard') || Array.from(document.querySelectorAll('h2, h3, button')).find(function(el) {
+      return /^(Bildirim Gönder|Duyuru Gönder|Maç Ekle|Çıkış Yap)$/i.test((el.textContent || '').trim());
+    });
+    if (!anchor) return;
+
+    var card = document.getElementById('krdPushAuditCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'krdPushAuditCard';
+      card.style.cssText = 'margin:12px 0;padding:14px;border-radius:16px;background:linear-gradient(145deg,#090f1d,#111c33);border:1px solid rgba(16,185,129,0.4);color:#f8fafc;';
+      card.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<div style="font-size:13.5px;font-weight:900;color:#34d399;">🔔 Gerçek Bildirim Abone Denetimi (Tekilleştirilmiş)</div>' +
+            '<div id="krdPushAuditText" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Veritabanı taranıyor...</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" id="krdPushRefreshBtn" style="padding:7px 11px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Yenile & Temizle</button>' +
+            '<button type="button" id="krdPushSelfTestBtn" style="padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">🧪 Test Bildirimi At</button>' +
+          '</div>' +
+        '</div>';
+      if (anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+
+      document.getElementById('krdPushRefreshBtn').addEventListener('click', loadPushStats);
+      document.getElementById('krdPushSelfTestBtn').addEventListener('click', async function() {
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '⏳ Gönderiliyor...';
+        try {
+          if ('Notification' in window && Notification.permission !== 'granted') {
+            await Notification.requestPermission();
+          }
+          if ('serviceWorker' in navigator && Notification.permission === 'granted') {
+            var reg = await navigator.serviceWorker.ready;
+            await reg.showNotification('🏆 KRD PES Ligi • Test Başarılı', {
+              body: 'Bildirim hattı aktif! Tüm lig duyuruları ve maç skorları bu cihaza ulaşacak.',
+              icon: '/icon-192.png'
+            });
+            btn.textContent = '✅ Cihazına Düştü!';
+          } else {
+            btn.textContent = '⚠️ İzin Kapalı';
+          }
+        } catch (e) {
+          btn.textContent = '❌ Hata Oluştu';
+        }
+        setTimeout(function() { btn.disabled = false; btn.textContent = '🧪 Test Bildirimi At'; }, 3000);
+      });
+      loadPushStats();
+    }
+  }
+
+  async function loadPushStats() {
+    var txt = document.getElementById('krdPushAuditText');
+    if (!txt) return;
+    try {
+      var res = await fetch('/api/admin/push-stats', { cache: 'no-store' });
+      var d = await res.json();
+      if (d && d.ok) {
+        txt.innerHTML = 'Kayıtlı Benzersiz Cihaz: <b style="color:#10b981;font-size:14px;">' + d.total + ' Telefon</b> ' +
+          '(🤖 Android: <b>' + d.android + '</b> • 🍎 iPhone PWA: <b>' + d.apple + '</b> • 💻 Diğer: <b>' + d.other + '</b>)';
+      }
+    } catch (e) {
+      txt.textContent = 'Abone bilgisi alınamadı.';
+    }
+  }
+
+  setInterval(refreshPushStatsCard, 1200);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">

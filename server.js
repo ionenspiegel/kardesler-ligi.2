@@ -1766,6 +1766,29 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.url && req.url.split('?')[0] === '/api/admin/push-stats') {
+    const row = await one(SELECT v FROM  WHERE k='push_subs');
+    let subs = [];
+    try { subs = JSON.parse((row && row.v) || '[]'); } catch {}
+    const uniqueMap = new Map();
+    for (const s of subs) {
+      if (s && s.endpoint && s.keys && s.keys.p256dh && s.keys.auth) {
+        uniqueMap.set(s.endpoint, s);
+      }
+    }
+    const cleanSubs = Array.from(uniqueMap.values());
+    if (cleanSubs.length !== subs.length) {
+      await tx(async t => {
+        await t.run(DELETE FROM  WHERE k='push_subs');
+        await t.run(INSERT INTO (k,v) VALUES('push_subs',), JSON.stringify(cleanSubs));
+      });
+    }
+    const androidCount = cleanSubs.filter(s => /fcm\.googleapis\.com/i.test(s.endpoint)).length;
+    const appleCount = cleanSubs.filter(s => /push\.apple\.com/i.test(s.endpoint)).length;
+    const otherCount = cleanSubs.length - androidCount - appleCount;
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ok: true, total: cleanSubs.length, android: androidCount, apple: appleCount, other: otherCount }));
+  }
   if (req.url && req.url.split('?')[0] === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));
