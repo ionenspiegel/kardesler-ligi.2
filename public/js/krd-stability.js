@@ -21,9 +21,9 @@
 
   var css = [
     'html{overflow-anchor:none}',
-    '.krd-stadium-trigger,#krdTopStudioDock,.krd-top-studio-dock,#krdNavSkorbordTab,#krdNavClTab,.pred-box,.pred-row,.pred-btn,.nick-bar{display:none!important}',
+    '.krd-stadium-trigger,#krdNavSkorbordTab,#krdNavClTab,.pred-box,.pred-row,.pred-btn,.nick-bar{display:none!important}',
     'body:not(.krd-admin-page) #app>.tabs,body:not(.krd-admin-page) #app>.hero{display:none!important}',
-    'body:not(.krd-admin-page) #app .grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:stretch!important}',
+    'body:not(.krd-admin-page) #app .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important}',
     'body:not(.krd-admin-page) #app .grid>*{min-height:168px;min-width:0;box-sizing:border-box}',
     '@media(max-width:640px){body:not(.krd-admin-page) #app .grid{grid-template-columns:1fr!important}}',
     '#krdQuickJumpBar{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;scrollbar-width:none}',
