@@ -13401,12 +13401,18 @@ setInterval(function() {
 })();
 </script>
 <style id="krdClubThemeCss">
-  /* 1. EN ÜSTTEKİ ESKİ KURA / ÇEKİLİŞ KUTUSUNU GİZLE */
+  /* EKRAN SIKIŞMASINI VE YATAY TAŞMAYI KESİN ÖNLE */
+  html, body {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  /* ESKİ KURA / ÇEKİLİŞ KUTUSUNU GİZLE */
   #krdTopStudioDock, .krd-top-studio-dock, [id*="kuraDock"], [id*="drawDock"] {
     display: none !important;
   }
 
-  /* 2. DİNAMİK KULÜP RENGİ DEĞİŞKENLERİ (VARSAYILAN KRD NEON) */
   :root {
     --club-c1: #38bdf8;
     --club-c2: #6366f1;
@@ -13416,21 +13422,18 @@ setInterval(function() {
   }
 
   body.krd-club-themed {
-    background-image: radial-gradient(circle at 50% -10%, var(--club-glow), transparent 58%) !important;
-    transition: background 0.35s ease;
+    background-image: radial-gradient(circle at 50% 0%, var(--club-glow), transparent 55%) !important;
   }
 
-  /* Tablolar, Butonlar ve Vurgularla Tam Uyum */
   body.krd-club-themed #app .card.tw {
     border-color: var(--club-c1) !important;
-    box-shadow: 0 8px 30px -10px var(--club-glow) !important;
+    box-shadow: 0 8px 26px -10px var(--club-glow) !important;
   }
   body.krd-club-themed #app .card.tw th {
     color: var(--club-c1) !important;
   }
   body.krd-club-themed #app .card.tw .pts {
     color: var(--club-c3) !important;
-    text-shadow: 0 0 12px var(--club-glow);
   }
   body.krd-club-themed .tab.act,
   body.krd-club-themed button.pri,
@@ -13438,7 +13441,7 @@ setInterval(function() {
     background: var(--club-grad) !important;
     color: #ffffff !important;
     border-color: var(--club-c1) !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   }
   body.krd-club-themed tr.krd-my-club-row {
     background: linear-gradient(90deg, var(--club-glow), transparent 85%) !important;
@@ -13446,65 +13449,65 @@ setInterval(function() {
   }
   body.krd-club-themed .krd-my-match-highlight {
     border: 1.5px solid var(--club-c1) !important;
-    box-shadow: 0 0 16px -4px var(--club-glow) !important;
   }
 
-  /* En Üst Kulüp Seçici Şeridi */
+  /* TAM GENİŞLİK TAKIM SEÇİCİ ŞERİDİ */
   #krdClubSelectorBar {
-    max-width: 960px;
-    margin: 8px auto 10px auto;
-    padding: 10px 12px;
-    border-radius: 16px;
-    background: rgba(11, 17, 32, 0.92);
-    border: 1.5px solid var(--club-c1);
-    box-shadow: 0 8px 24px -8px var(--club-glow);
-    backdrop-filter: blur(10px);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    position: relative;
-    z-index: 30;
+    width: calc(100% - 16px) !important;
+    max-width: 960px !important;
+    box-sizing: border-box !important;
+    margin: 8px auto 10px auto !important;
+    padding: 10px 12px !important;
+    border-radius: 16px !important;
+    background: rgba(11, 17, 32, 0.94) !important;
+    border: 1.5px solid var(--club-c1) !important;
+    box-shadow: 0 8px 24px -8px var(--club-glow) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    overflow: hidden !important;
   }
   .krd-club-pills {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 3px !important;
+    scrollbar-width: none !important;
   }
-  .krd-club-pills::-webkit-scrollbar { display: none; }
+  .krd-club-pills::-webkit-scrollbar { display: none !important; }
   .krd-club-pill-btn {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.3);
-    background: rgba(15, 23, 42, 0.9);
-    color: #f8fafc;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.15s ease, border-color 0.2s ease;
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 11px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    color: #f8fafc !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
   }
-  .krd-club-pill-btn:active { transform: scale(0.96); }
   .krd-club-pill-btn.selected {
-    border-width: 2px;
-    font-weight: 900;
-    box-shadow: 0 0 14px rgba(255, 255, 255, 0.18);
+    border-width: 2px !important;
+    font-weight: 900 !important;
   }
   .krd-swatch-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
   }
   .krd-swatch-dots i {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    display: inline-block;
-    border: 1px solid rgba(255,255,255,0.45);
+    width: 9px !important;
+    height: 9px !important;
+    border-radius: 50% !important;
+    display: inline-block !important;
+    border: 1px solid rgba(255,255,255,0.5) !important;
   }
 </style>
 
@@ -13514,7 +13517,6 @@ setInterval(function() {
   var SELECTED_CLUB_KEY = 'krd_selected_club_id_v1';
   var LOCAL_PALETTES_KEY = 'krd_club_palettes_v1';
 
-  // Eski "Kuralar & Canlı Çekiliş / Eşleşme & Kura Salonu" kartını metin üzerinden de kesin gizle
   function hideLegacyDrawCard() {
     document.querySelectorAll('div, section, aside').forEach(function(el) {
       if (el.id === 'krdClubSelectorBar' || el.id === 'app') return;
@@ -13587,18 +13589,16 @@ setInterval(function() {
     root.style.setProperty('--club-c2', pal.c2);
     root.style.setProperty('--club-c3', pal.c3);
     root.style.setProperty('--club-grad', grad);
-    root.style.setProperty('--club-glow', hexToRgba(pal.c1, 0.30));
+    root.style.setProperty('--club-glow', hexToRgba(pal.c1, 0.28));
 
-    // Puan tablosunda kendi takım satırını vurgula
     document.querySelectorAll('#app .card.tw tbody tr').forEach(function(tr) {
       var txt = (tr.textContent || '');
       if (txt.indexOf(team.name) !== -1) tr.classList.add('krd-my-club-row');
       else tr.classList.remove('krd-my-club-row');
     });
 
-    // Fikstürdeki kendi maçlarını vurgula
     document.querySelectorAll('#app .card, #app .mrow, #app [class*="match"]').forEach(function(card) {
-      if (card.classList.contains('tw') || card.id === 'krdNativeAdminDock') return;
+      if (card.classList.contains('tw') || card.id === 'krdNativeAdminDock' || card.id === 'krdAdminPaletteStandalone') return;
       var t = (card.textContent || '');
       if (t.length < 220 && t.indexOf(team.name) !== -1 && /\bH\d+\b|\bvs\b| - /i.test(t)) {
         card.classList.add('krd-my-match-highlight');
@@ -13610,7 +13610,6 @@ setInterval(function() {
     return { team: team, palette: pal };
   }
 
-  // EN ÜSTTE TAKIM SEÇİCİ VE MİNİ KULÜP ÖZETİ ÇUBUĞU
   function renderTopClubBar() {
     hideLegacyDrawCard();
     if (!window.S || !Array.isArray(S.teams) || !S.teams.length) return;
@@ -13634,14 +13633,14 @@ setInterval(function() {
       var nextMatch = (S.matches || []).find(function(m) {
         return !m.played && (String(m.home_id) === String(applied.team.id) || String(m.away_id) === String(applied.team.id));
       });
-      var oppText = 'Tüm maçlar tamamlandı';
+      var oppText = 'Maçlar tamamlandı';
       if (nextMatch) {
         var oppId = String(nextMatch.home_id) === String(applied.team.id) ? nextMatch.away_id : nextMatch.home_id;
         var oppTeam = S.teams.find(function(x) { return String(x.id) === String(oppId); });
         oppText = 'H' + nextMatch.week + ' Rakip: <b>' + (oppTeam ? oppTeam.name : 'Rakip') + '</b>';
       }
       statusHtml =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.12);font-size:11.5px;color:#f8fafc;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.8);border:1px solid rgba(255,255,255,0.12);font-size:11.5px;color:#f8fafc;">' +
           '<span>👕 Kulübün: <b style="color:var(--club-c1);">' + applied.team.name + '</b>' + (rankObj ? ' • <b>' + (rankIdx + 1) + '. Sıra</b> (' + rankObj.pts + ' P)' : '') + '</span>' +
           '<span>⚽ ' + oppText + '</span>' +
         '</div>';
@@ -13663,8 +13662,8 @@ setInterval(function() {
       bar.dataset.sig = sig;
       bar.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-          '<span style="font-size:11.5px;font-weight:900;letter-spacing:0.4px;color:var(--club-c1);">👕 TAKIMINI SEÇ • CANLI KULÜP TEMASI</span>' +
-          (selectedId ? '<button type="button" id="krdResetClubThemeBtn" style="border:none;background:transparent;color:#94a3b8;font-size:11px;cursor:pointer;text-decoration:underline;">Temayı Sıfırla</button>' : '') +
+          '<span style="font-size:11.5px;font-weight:900;color:var(--club-c1);">👕 TAKIMINI SEÇ • CANLI KULÜP TEMASI</span>' +
+          (selectedId ? '<button type="button" id="krdResetClubThemeBtn" style="border:none;background:transparent;color:#94a3b8;font-size:11px;cursor:pointer;text-decoration:underline;">Sıfırla</button>' : '') +
         '</div>' +
         '<div class="krd-club-pills">' + pillsHtml + '</div>' +
         statusHtml;
@@ -13689,44 +13688,59 @@ setInterval(function() {
     }
   }
 
-  // YÖNETİCİ PANELİNDE CANLI 1, 2 VEYA 3 RENKLİ KULÜP PALETİ EDİTÖRÜ
-  function injectAdminPaletteEditor() {
-    if (!window.S || !S.admin) return;
-    var dock = document.getElementById('krdNativeAdminDock');
-    if (!dock || document.getElementById('krdAdminPaletteCard')) return;
+  // BAĞIMSIZ YÖNETİCİ RENK DÜZENLEME STÜDYOSU (HER YÖNETİCİ SEKMESİNDE KESİN GÖRÜNÜR)
+  function renderStandaloneAdminPaletteCard() {
+    var appEl = document.getElementById('app');
+    if (!appEl) return;
+    var existing = document.getElementById('krdAdminPaletteStandalone');
 
-    var teams = S.teams || [];
+    // Yönetici girişi var mı kontrol et (S.admin veya ekranda Çıkış / Yönetici butonu)
+    var isAdminActive = (window.S && S.admin) || !!Array.from(document.querySelectorAll('button, a, h2, h3')).find(function(el) {
+      return /Çıkış Yap|Yönetici Paneli|Komiser Paneli|Fikstür Oluştur|Takım Ekle/i.test((el.textContent || '').trim());
+    });
+
+    if (!isAdminActive) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+
+    var teams = (window.S && Array.isArray(S.teams) && S.teams.length) ? S.teams : [];
     if (!teams.length) return;
 
     var card = document.createElement('div');
-    card.id = 'krdAdminPaletteCard';
-    card.className = 'card';
-    card.style.cssText = 'padding:14px;border:1px solid rgba(56,189,248,0.55);background:linear-gradient(145deg,#091224,#131b34);';
+    card.id = 'krdAdminPaletteStandalone';
+    card.style.cssText = 'width:calc(100% - 16px);max-width:960px;box-sizing:border-box;margin:10px auto;padding:14px;border-radius:16px;border:1.5px solid #38bdf8;background:linear-gradient(145deg,#091224,#131b34);color:#f8fafc;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
 
     var optionsHtml = teams.map(function(t) {
       return '<option value="' + t.id + '">' + t.name + '</option>';
     }).join('');
 
     card.innerHTML =
-      '<div style="font-size:14px;font-weight:900;color:#7dd3fc;margin-bottom:4px;">🎨 Canlı Kulüp Renk Stüdyosu (1, 2 veya 3 Renk)</div>' +
-      '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Her takım için 1, 2 veya 3 renk belirle; oyuncular o takımı seçtiğinde tüm site canlı olarak o takımın renklerine bürünür.</div>' +
+      '<div style="font-size:14px;font-weight:900;color:#7dd3fc;margin-bottom:4px;">🎨 Yönetici Kulüp Renk Düzenleyici (1, 2 veya 3 Renk)</div>' +
+      '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Takım seç, renk sayısını ve renkleri belirle; kaydettiğin an tüm sitede canlı güncellenir.</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-        '<select id="krdPalTeamSel" style="flex:1;min-width:140px;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:#0f172a;color:#fff;font-size:12px;">' + optionsHtml + '</select>' +
-        '<select id="krdPalCountSel" style="padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:#0f172a;color:#fff;font-size:12px;">' +
+        '<select id="krdPalTeamSel" style="flex:1;min-width:140px;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.4);background:#0f172a;color:#fff;font-size:12.5px;">' + optionsHtml + '</select>' +
+        '<select id="krdPalCountSel" style="padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.4);background:#0f172a;color:#fff;font-size:12.5px;">' +
           '<option value="1">1 Renk</option>' +
           '<option value="2" selected>2 Renk</option>' +
           '<option value="3">3 Renk</option>' +
         '</select>' +
       '</div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">' +
-        '<label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#e2e8f0;">1. Renk <input type="color" id="krdPalC1" value="#ef4444" style="width:34px;height:28px;border:none;background:transparent;cursor:pointer;"></label>' +
-        '<label id="krdPalC2Wrap" style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#e2e8f0;">2. Renk <input type="color" id="krdPalC2" value="#facc15" style="width:34px;height:28px;border:none;background:transparent;cursor:pointer;"></label>' +
-        '<label id="krdPalC3Wrap" style="display:none;align-items:center;gap:5px;font-size:11.5px;color:#e2e8f0;">3. Renk <input type="color" id="krdPalC3" value="#ffffff" style="width:34px;height:28px;border:none;background:transparent;cursor:pointer;"></label>' +
-        '<button type="button" id="krdSavePaletteBtn" style="margin-left:auto;padding:8px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">💾 Renkleri Canlı Kaydet</button>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px;">' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;">1. Renk <input type="color" id="krdPalC1" value="#ef4444" style="width:38px;height:30px;border:none;background:transparent;cursor:pointer;"></label>' +
+        '<label id="krdPalC2Wrap" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;">2. Renk <input type="color" id="krdPalC2" value="#facc15" style="width:38px;height:30px;border:none;background:transparent;cursor:pointer;"></label>' +
+        '<label id="krdPalC3Wrap" style="display:none;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;">3. Renk <input type="color" id="krdPalC3" value="#ffffff" style="width:38px;height:30px;border:none;background:transparent;cursor:pointer;"></label>' +
+        '<button type="button" id="krdSavePaletteBtn" style="margin-left:auto;padding:9px 15px;border-radius:10px;border:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">💾 Renkleri Canlı Kaydet</button>' +
       '</div>' +
       '<div id="krdPalStatusMsg" style="font-size:12px;font-weight:700;color:#34d399;margin-top:8px;"></div>';
 
-    dock.appendChild(card);
+    var clubBar = document.getElementById('krdClubSelectorBar');
+    if (clubBar && clubBar.parentNode) {
+      clubBar.parentNode.insertBefore(card, clubBar.nextSibling);
+    } else if (appEl.parentNode) {
+      appEl.parentNode.insertBefore(card, appEl);
+    }
 
     var teamSel = document.getElementById('krdPalTeamSel');
     var cntSel = document.getElementById('krdPalCountSel');
@@ -13772,7 +13786,6 @@ setInterval(function() {
       try { localStorage.setItem(LOCAL_PALETTES_KEY, JSON.stringify(allPal)); } catch (e) {}
       if (window.S && S.settings) S.settings.krd_club_palettes = JSON.stringify(allPal);
 
-      // Sunucuya canlı kaydet + takım ana rengini de güncelle
       await origFetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -13788,17 +13801,19 @@ setInterval(function() {
         }).catch(function() {});
       }
 
+      // Önizleme olarak hemen o takımı aktif et ki yönetici farkı anında görsün
+      localStorage.setItem(SELECTED_CLUB_KEY, tid);
       var bar = document.getElementById('krdClubSelectorBar');
       if (bar) bar.dataset.sig = '';
       renderTopClubBar();
-      msgEl.textContent = '🎨 ' + tname + ' için ' + n + ' renkli canlı kulüp teması kaydedildi!';
+      msgEl.textContent = '🎨 ' + tname + ' için ' + n + ' renkli canlı kulüp teması kaydedildi ve uygulandı!';
     });
   }
 
   setInterval(function() {
     renderTopClubBar();
-    injectAdminPaletteEditor();
-  }, 900);
+    renderStandaloneAdminPaletteCard();
+  }, 800);
 })();
 </script>
 </body></html>
