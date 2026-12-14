@@ -1767,7 +1767,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.url && req.url.split('?')[0] === '/api/admin/push-stats') {
-    const row = await one(SELECT v FROM  WHERE k='push_subs');
+    const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
     let subs = [];
     try { subs = JSON.parse((row && row.v) || '[]'); } catch {}
     const uniqueMap = new Map();
@@ -1779,8 +1779,8 @@ const server = http.createServer(async (req, res) => {
     const cleanSubs = Array.from(uniqueMap.values());
     if (cleanSubs.length !== subs.length) {
       await tx(async t => {
-        await t.run(DELETE FROM  WHERE k='push_subs');
-        await t.run(INSERT INTO (k,v) VALUES('push_subs',), JSON.stringify(cleanSubs));
+        await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(cleanSubs));
       });
     }
     const androidCount = cleanSubs.filter(s => /fcm\.googleapis\.com/i.test(s.endpoint)).length;
