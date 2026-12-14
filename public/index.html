@@ -4113,6 +4113,63 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(refreshPushStatsCard, 1200);
 })();
 </script>
+<style id="krdMobileFullFixCss">
+  /* MOBİL YARIM EKRAN / SOLA SIKIŞMA KESİN ÇÖZÜMÜ */
+  *, *::before, *::after {
+    box-sizing: border-box !important;
+  }
+  html {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    -webkit-text-size-adjust: 100% !important;
+  }
+  body {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    display: block !important;
+  }
+  main, #main-content, #app, .container, .wrap {
+    width: 100% !important;
+    max-width: 960px !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    contain: none !important;
+    overflow-x: visible !important;
+  }
+  #app > div, #app > section, .card, #krdClubSelectorBar, #krdFastAdminCommandHub {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  /* Yatay kaydırılabilir tabloların dış kabı daraltmasını engelle */
+  .tw, .table-wrap, #standingsTable {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    display: block !important;
+  }
+  .tw table {
+    width: 100% !important;
+    min-width: 480px !important;
+  }
+  /* Üstteki kulüp seçici ve bildirim şeritlerinin ekranı itmesini engelle */
+  .krd-club-pills {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -13378,7 +13435,7 @@ setInterval(function() {
         '<div style="font-size:13.5px;font-weight:800;color:#fbbf24;margin-bottom:6px;">⚖️ Disiplin, 3-0 Hükmen, Menajer Devret & Telefon Bildirimi</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
           '<select id="krdDiscTeamSel" style="flex:1;min-width:130px;">' + optionsHtml + '</select>' +
-          '<button type="button" id="krdDqBtn" style="background:#dc2626;color:#fff;border:none;padding:8px 12px;cursor:pointer;">⛔ Çekildi + 3-0 Hükmen</button>' +
+          '<button type="button" id="krdDqBtn" style="background:#dc2626;color:#fff;border:none;padding:8px 12px;cursor:pointer;">⚽ Kalan Maçlar 3-0 Hükmen</button>' +
           '<input type="text" id="krdNewMgrInput" placeholder="Yeni Menajer Adı..." style="flex:1;min-width:130px;" />' +
           '<button type="button" id="krdTransferBtn" style="background:#4f46e5;color:#fff;border:none;padding:8px 12px;cursor:pointer;">🔄 Devret</button>' +
         '</div>' +
@@ -13458,7 +13515,7 @@ setInterval(function() {
       var r = await origFetch('/api/admin/krd-ai-execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: tname + ' ligden çekildi 3-0 hükmen' })
+        body: JSON.stringify({ command: tname + ' 3-0 hükmen' })
       });
       var j = await r.json();
       dpMsg.textContent = j.reply || 'İşlem tamamlandı.';
