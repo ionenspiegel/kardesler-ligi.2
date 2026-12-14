@@ -13255,40 +13255,55 @@ setInterval(function() {
   }, 600);
 })();
 </script>
-<style id="krdSmoothFixCss">
-  /* 1. DİKEY KAYDIRMA (SCROLL) VE YAN BOŞLUKLARIN KESİN DÜZELTMESİ */
+<style id="krdUltimateFix2026Css">
+  /* 1. MOBİL YARIM EKRAN / SOLA SIKIŞMA KESİN ÇÖZÜMÜ (krdStabilityCss 2-sütun ezmesi) */
   html, body {
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 100% !important;
-    height: auto !important;
     overflow-x: clip !important;
     overflow-y: auto !important;
     touch-action: pan-y !important;
     -webkit-overflow-scrolling: touch !important;
     margin: 0 !important;
-    padding: 0 0 80px 0 !important;
+    padding: 0 0 82px 0 !important;
   }
 
-  #app, main, .wrap, .container {
+  #app {
     width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 6px !important;
+    max-width: 960px !important;
+    margin: 0 auto !important;
+    padding: 0 8px !important;
     box-sizing: border-box !important;
   }
 
-  /* 2. AÇILIŞTA GELİP GİDEN KURA / ÇEKİLİŞ KUTUSU */
+  /* Mobilde #app .grid kesinlikle tek sütun tam genişlik olsun */
+  @media (max-width: 768px) {
+    body:not(.krd-admin-page) #app .grid,
+    #app .grid {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      gap: 10px !important;
+    }
+    body:not(.krd-admin-page) #app .grid > *,
+    #app .grid > * {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 0 !important;
+    }
+  }
+
+  /* 2. KURA / CANLI ÇEKİLİŞ KUTUSUNU TAMAMEN GİZLE */
   #krdTopStudioDock, .krd-top-studio-dock, [id*="kura" i], [id*="drawDock" i] {
     display: none !important;
   }
 
-  /* 3. CANLI AKIŞ & SON MAÇ ÜST ÜSTE BİNME DÜZELTMESİ */
+  /* 3. CANLI AKIŞ ÜST ÜSTE BİNME DÜZELTMESİ */
   #krdLiveTickerWrap, .ticker-wrap, .live-ticker {
     position: relative !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: flex-start !important;
     gap: 8px !important;
     overflow: hidden !important;
     min-height: 36px !important;
@@ -13298,14 +13313,25 @@ setInterval(function() {
     position: static !important;
     transform: none !important;
   }
-  #krdLiveTickerWrap .badge, .ticker-wrap .badge, .live-ticker .badge,
-  #krdLiveTickerWrap [class*="tag"], .ticker-wrap [class*="tag"] {
+
+  /* 4. H1, H2, H3 HAFTA BUTONLARI KORUNSUN VE ŞIK GÖRÜNSÜN */
+  .krd-week-strip, [class*="week-pills"], [class*="weeks"] {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 6px 2px !important;
+    scrollbar-width: none !important;
+  }
+  .krd-week-strip::-webkit-scrollbar { display: none !important; }
+  .krd-week-strip button {
     flex: 0 0 auto !important;
-    white-space: nowrap !important;
-    margin-right: 4px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
   }
 
-  /* 4. SÜRPRİZ KULÜP KARİYER & H2H KARTI */
+  /* 5. KULÜP KARİYER & H2H KARTI */
   #krdSurpriseClubHub {
     margin-top: 8px;
     padding: 8px;
@@ -13327,11 +13353,27 @@ setInterval(function() {
   .krd-stat-pill span { font-size: 10px; color: #94a3b8; }
 </style>
 
-<script id="krdSmoothFixJs">
+<script id="krdUltimateFix2026Js">
 (function() {
   var SELECTED_CLUB_KEY = 'krd_selected_club_id_v1';
 
-  // Canlı akışta üst üste binen ikiz etiketleri temizle
+  // Çiftlenen Maçlar / Fikstür bölümlerini temizle (H1, H2, H3 hafta butonlarına dokunmadan)
+  function deduplicateFixtures() {
+    var toolbars = document.querySelectorAll('.krd-fixture-toolbar');
+    if (toolbars.length > 1) {
+      for (var i = 1; i < toolbars.length; i++) toolbars[i].remove();
+    }
+    var headings = Array.from(document.querySelectorAll('#app h2, #app .sh')).filter(function(el) {
+      return /Fikst[üu]r|Ma[çc]lar/i.test((el.textContent || '').trim()) && (el.textContent || '').trim().length < 40;
+    });
+    if (headings.length > 1) {
+      for (var j = 1; j < headings.length; j++) {
+        var sec = headings[j].closest('.card, section') || headings[j];
+        if (sec && sec.id !== 'app') sec.style.display = 'none';
+      }
+    }
+  }
+
   function fixTickerOverlap() {
     var ticker = document.querySelector('#krdLiveTickerWrap, .ticker-wrap, .live-ticker');
     if (!ticker) return;
@@ -13346,7 +13388,6 @@ setInterval(function() {
     });
   }
 
-  // Hafif Kulüp Kariyer & H2H Kartı (CPU yormaz)
   function renderSurpriseClubStats() {
     var bar = document.getElementById('krdClubSelectorBar');
     if (!bar || !window.S || !Array.isArray(S.teams)) return;
@@ -13402,10 +13443,12 @@ setInterval(function() {
     if (!oldHub) bar.appendChild(hub);
   }
 
+  // Sadece hafif ve stabil kontrol (titreme/yeniden yükleme yapmaz)
   setInterval(function() {
+    deduplicateFixtures();
     fixTickerOverlap();
     renderSurpriseClubStats();
-  }, 1500);
+  }, 2500);
 })();
 </script>
 </body></html>
