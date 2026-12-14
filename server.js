@@ -626,6 +626,124 @@ ${allUpcomingByTeam}`;
     
     
     
+    // === KRD AI FULL AUTHORITY START ===
+    if (M === 'POST' && P === '/api/admin/krd-ai-execute') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici yetkisi gerekli');
+      const reqBody = await body(req).catch(() => ({}));
+      const cmdRaw = String((reqBody && (reqBody.command || reqBody.question || reqBody.prompt)) || '').trim();
+      if (!cmdRaw) return send(res, 400, { ok: 0, reply: 'Lütfen bir komut yazın.' });
+
+      const lg = await league();
+      const teams = Array.isArray(lg.teams) ? lg.teams : [];
+      const matches = Array.isArray(lg.matches) ? lg.matches : [];
+      const logs = [];
+
+      const findTeam = (txt) => {
+        const low = txt.toLowerCase();
+        return teams.find(t => low.includes(String(t.name).toLowerCase())) ||
+               teams.find(t => t.short && new RegExp('\\b' + String(t.short).toLowerCase() + '\\b', 'i').test(low));
+      };
+
+      // A) SKOR GİRME / GÜNCELLEME: "TakımA 3 - 1 TakımB" veya "TakımA 3-1 TakımB"
+      const scoreMatch = cmdRaw.match(/(.+?)\s+(\d{1,2})\s*[-:]\s*(\d{1,2})\s+(.+)/i);
+      if (scoreMatch && !/h[üu]kmen/i.test(cmdRaw)) {
+        const t1 = findTeam(scoreMatch[1]);
+        const t2 = findTeam(scoreMatch[4]);
+        const hs = Number(scoreMatch[2]);
+        const aws = Number(scoreMatch[3]);
+        if (t1 && t2 && t1.id !== t2.id) {
+          let mRow = matches.find(m => !m.played && Number(m.home_id) === Number(t1.id) && Number(m.away_id) === Number(t2.id));
+          let finalHs = hs, finalAws = aws;
+          if (!mRow) {
+            mRow = matches.find(m => !m.played && Number(m.home_id) === Number(t2.id) && Number(m.away_id) === Number(t1.id));
+            if (mRow) { finalHs = aws; finalAws = hs; }
+          }
+          if (!mRow) {
+            mRow = matches.find(m => Number(m.home_id) === Number(t1.id) && Number(m.away_id) === Number(t2.id));
+          }
+          if (mRow) {
+            await run(`UPDATE ${MATCHES} SET hs=$1, aws=$2, played=1 WHERE id=$3`, finalHs, finalAws, mRow.id);
+            logs.push(`⚽ Maç skoru güncellendi: ${t1.name} ${hs} - ${aws} ${t2.name}`);
+          } else {
+            const maxW = matches.reduce((mx, m) => Math.max(mx, Number(m.week) || 1), 1);
+            await run(`INSERT INTO ${MATCHES}(week,home_id,away_id,hs,aws,played) VALUES($1,$2,$3,$4,$5,1)`, maxW, t1.id, t2.id, hs, aws);
+            logs.push(`⚽ Yeni maç oluşturuldu ve skor girildi: ${t1.name} ${hs} - ${aws} ${t2.name}`);
+          }
+          sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${t1.name} ${hs} - ${aws} ${t2.name}` });
+        }
+      }
+
+      // B) LİGDEN ÇEKİLME & 3-0 HÜKMEN
+      if (/h[üu]kmen|[çc]ekildi|diskalifiye/i.test(cmdRaw)) {
+        const target = findTeam(cmdRaw);
+        if (target) {
+          const unplayed = matches.filter(m => !m.played && (Number(m.home_id) === Number(target.id) || Number(m.away_id) === Number(target.id)));
+          for (const m of unplayed) {
+            const hs = Number(m.home_id) === Number(target.id) ? 0 : 3;
+            const aws = Number(m.away_id) === Number(target.id) ? 0 : 3;
+            await run(`UPDATE ${MATCHES} SET hs=$1, aws=$2, played=1 WHERE id=$3`, hs, aws, m.id);
+          }
+          const sRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_discipline'`);
+          let disc = {};
+          try { disc = JSON.parse((sRow && sRow.v) || '{}'); } catch {}
+          disc[String(target.id)] = { yellow: 2, dq: true };
+          await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_discipline',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(disc));
+          logs.push(`⛔ ${target.name} diskalifiye edildi ve kalan ${unplayed.length} maçı rakiplerine 3-0 hükmen yazıldı.`);
+          sendPushAll({ title: '⛔ Disiplin & Hükmen Kararı', body: `${target.name} ligden çekildi; kalan maçları 3-0 hükmen tescil edildi.` });
+        }
+      }
+
+      // C) PUAN CEZASI / ÖDÜLÜ: "Takım -3 puan" veya "Takım +2 puan"
+      const penMatch = cmdRaw.match(/([+-]\d+)\s*puan/i);
+      if (penMatch) {
+        const target = findTeam(cmdRaw);
+        const ptsVal = Number(penMatch[1]);
+        if (target && !Number.isNaN(ptsVal)) {
+          const pRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='penalties'`);
+          let arr = [];
+          try { arr = JSON.parse((pRow && pRow.v) || '[]'); } catch {}
+          arr.push({ id: Date.now(), team_id: Number(target.id), team: target.name, pts: ptsVal, reason: 'KRD AI Komiser Kararı' });
+          await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('penalties',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(arr));
+          logs.push(`⚖️ ${target.name} takımına ${ptsVal > 0 ? '+' : ''}${ptsVal} puan işlendi.`);
+          sendPushAll({ title: '⚖️ Disiplin Kurulu Kararı', body: `${target.name}: ${ptsVal > 0 ? '+' : ''}${ptsVal} Puan` });
+        }
+      }
+
+      // D) YENİ TAKIM EKLEME: "Takım ekle: YeniTakım"
+      const addTeamMatch = cmdRaw.match(/tak[ıi]m\s*ekle\s*[:\-]?\s*(.+)/i);
+      if (addTeamMatch) {
+        const newName = addTeamMatch[1].trim().slice(0, 32);
+        if (newName) {
+          const sh = newName.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 3).toUpperCase() || 'KRD';
+          await run(`INSERT INTO ${TEAMS}(name,short,color) VALUES($1,$2,$3)`, newName, sh, '#38bdf8');
+          logs.push(`👕 Yeni takım lige eklendi: ${newName}`);
+        }
+      }
+
+      // E) DUYURU & BİLDİRİM GÖNDERME: "Duyuru: ..." veya "Bildirim gönder: ..."
+      const annMatch = cmdRaw.match(/(?:duyuru|bildirim(?:\s*g[öo]nder)?)\s*[:\-]\s*(.+)/i);
+      if (annMatch) {
+        const msgTxt = annMatch[1].trim();
+        if (msgTxt) {
+          await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title: '📢 KRD Ligi Duyuru', body: msgTxt }));
+          await sendPushAll({ title: '📢 KRD Ligi Duyuru', body: msgTxt });
+          logs.push(`📲 Tüm kayıtlı telefonlara bildirim ve duyuru gönderildi: "${msgTxt}"`);
+        }
+      }
+
+      if (logs.length > 0) {
+        if (typeof notifyClients === 'function') notifyClients();
+        return send(res, 200, { ok: 1, executed: true, reply: '✅ İŞLEM TAMAMLANDI:\n• ' + logs.join('\n• ') });
+      }
+
+      // Doğrudan komut eşleşmediyse mevcut advisor analizine devret veya rehber ver
+      return send(res, 200, {
+        ok: 1,
+        executed: false,
+        reply: '🤖 KRD AI Tam Yetkili Komuta Merkezi Hazır!\nDoğrudan uygulayabileceğim komut örnekleri:\n• "Galatasaray 3 - 1 Stuttgart"\n• "Dexter -3 puan ceza"\n• "Stuttgart ligden çekildi 3-0 hükmen"\n• "Takım ekle: Real Madrid"\n• "Bildirim gönder: Akşam 22:00 maçlar başlıyor!"'
+      });
+    }
+// === KRD AI FULL AUTHORITY END ===
     if (M === 'POST' && P === '/api/admin/krd-ai-advisor') {
       try {
         const reqBody = typeof body === 'function' ? await body(req).catch(() => ({})) : {};
