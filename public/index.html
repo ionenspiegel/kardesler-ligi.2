@@ -4113,13 +4113,46 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(refreshPushStatsCard, 1200);
 })();
 </script>
+<style id="krdFullTeamNamesStyle">
+  /* PUAN DURUMU TABLOSUNDA KESİLEN TAKIM ADLARI VE EMOJİLERİ TAM GÖSTER */
+  table td, table th {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+  table td:nth-child(2),
+  table th:nth-child(2) {
+    max-width: none !important;
+    width: auto !important;
+    min-width: 122px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  table td:nth-child(2) span,
+  table td:nth-child(2) div {
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: 12.5px !important;
+  }
+  /* SON 5 rozetlerini biraz kompakt yap ki takım adına geniş alan kalsın */
+  table td:last-child {
+    white-space: nowrap !important;
+  }
+  table td:last-child span,
+  table td:last-child div {
+    padding: 2px 4px !important;
+    font-size: 10px !important;
+    margin-left: 1px !important;
+    margin-right: 1px !important;
+  }
+</style>
+
 <script id="krdProFeatures1And4Script">
 (function() {
   var origFetch = window.fetch;
 
-  // ---------------------------------------------------------------------------
-  // ÖZELLİK 1: MAÇ SKORU GİRİLDİĞİNDE OTOMATİK PUSH BİLDİRİM TETİKLEME
-  // ---------------------------------------------------------------------------
+  // 1. OTOMATİK MAÇ SKORU BİLDİRİM TETİKLEYİCİSİ
   if (origFetch && !window.__krdAutoMatchPushHooked) {
     window.__krdAutoMatchPushHooked = true;
     window.fetch = function(input, init) {
@@ -4157,9 +4190,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // BİLDİRİM DENETİMİ & TEST KARTI (YÖNETİCİ PANELİ)
-  // ---------------------------------------------------------------------------
+  // 2. YÖNETİCİ ABONE DENETİMİ & TEST BİLDİRİMİ
   async function loadPushStats() {
     var txt = document.getElementById('krdPushAuditText');
     if (!txt) return;
@@ -4168,7 +4199,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       var d = await res.json();
       if (d && d.ok) {
         txt.innerHTML = 'Kayıtlı Benzersiz Cihaz: <b style="color:#10b981;font-size:14px;">' + d.total + ' Telefon</b> ' +
-          '(🤖 Android: <b>' + d.android + '</b> • 🍎 iPhone PWA: <b>' + d.apple + '</b> • 💻 Diğer: <b>' + d.other + '</b>) • <span style="color:#38bdf8;">Otomatik Maç Bildirimi Aktif</span>';
+          '(🤖 Android: <b>' + d.android + '</b> • 🍎 iPhone PWA: <b>' + d.apple + '</b> • 💻 Diğer: <b>' + d.other + '</b>)';
       }
     } catch (e) {
       txt.textContent = 'Abone bilgisi alınamadı.';
@@ -4188,11 +4219,11 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     card.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
         '<div>' +
-          '<div style="font-size:13.5px;font-weight:900;color:#34d399;">🔔 Gerçek Bildirim Abone Denetimi & Otomatik Skor Yayını</div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:#34d399;">🔔 Gerçek Bildirim Abone Denetimi (Tekilleştirilmiş)</div>' +
           '<div id="krdPushAuditText" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Veritabanı taranıyor...</div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button type="button" id="krdPushRefreshBtn" style="padding:7px 11px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Yenile & Tekilleştir</button>' +
+          '<button type="button" id="krdPushRefreshBtn" style="padding:7px 11px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Yenile</button>' +
           '<button type="button" id="krdPushSelfTestBtn" style="padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">🧪 Test Bildirimi At</button>' +
         '</div>' +
       '</div>';
@@ -4212,40 +4243,65 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
             icon: '/icon-192.png'
           });
           btn.textContent = '✅ Cihazına Düştü!';
-        } else {
-          btn.textContent = '⚠️ İzin Kapalı';
-        }
+        } else { btn.textContent = '⚠️ İzin Kapalı'; }
       } catch (e) { btn.textContent = '❌ Hata'; }
       setTimeout(function() { btn.disabled = false; btn.textContent = '🧪 Test Bildirimi At'; }, 3000);
     });
     loadPushStats();
   }
 
-  // ---------------------------------------------------------------------------
-  // ÖZELLİK 4: TEK TIKLA TIKTOK HİKÂYE & PUAN TABLOSU KARTI (1080x1920)
-  // ---------------------------------------------------------------------------
+  // 3. TIKTOK HİKÂYE & PUAN KARTI (ARMALAR + TAM İSİMLER + EMOJİLER + SON MAÇLAR)
   function extractLiveStandingsAndMatches(st) {
-    var standings = [];
-    var playedMatches = [];
+    var rawTeams = (st && (st.teams || st.players || st.standings || st.clubs)) || [];
+    var rawMatches = (st && (st.matches || st.fixtures || st.games || st.results)) || [];
+    var teamById = {};
+    var teamByName = {};
 
-    // 1. Önce doğrudan ekrandaki canlı Puan Durumu tablosundan satırları okumayı dene (en kesin veri)
+    rawTeams.forEach(function(t) {
+      var id = String(t.id ?? t.team_id ?? t.player_id ?? '');
+      var nm = String(t.name || t.team_name || t.player_name || t.title || 'Takım').trim();
+      var sh = String(t.short || nm.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 3).toUpperCase() || 'KRD');
+      var col = t.color || '#38bdf8';
+      var obj = { id: id, name: nm, short: sh, color: col };
+      if (id) teamById[id] = obj;
+      teamByName[nm.toLowerCase()] = obj;
+    });
+
+    var standings = [];
+    // Önce ekrandaki gerçek Puan Durumu tablosundan tam isim + emojileri oku
     var tables = Array.from(document.querySelectorAll('table'));
     for (var ti = 0; ti < tables.length; ti++) {
       var rows = Array.from(tables[ti].querySelectorAll('tbody tr, tr'));
       var parsedRows = [];
       rows.forEach(function(tr) {
-        var cells = Array.from(tr.querySelectorAll('td')).map(function(td) { return (td.textContent || '').trim(); });
-        if (cells.length >= 4) {
+        var tds = Array.from(tr.querySelectorAll('td'));
+        if (tds.length >= 4) {
+          var cells = tds.map(function(td) { return (td.textContent || '').trim(); });
           var nums = cells.filter(function(c) { return /^[+-]?\d+$/.test(c); });
-          var nameCell = cells.find(function(c) { return c.length >= 2 && !/^[+-]?\d+$/.test(c) && !/^#$/.test(c); });
-          if (nameCell && nums.length >= 2) {
-            var cleanName = nameCell.replace(/^\d+[\.\)\s-]*/, '').trim();
+          var teamCell = tds[1] || tds.find(function(td) { return !/^[+-]?\d+$/.test((td.textContent || '').trim()) && (td.textContent || '').trim().length >= 2; });
+          if (teamCell && nums.length >= 2) {
+            // Rozet içindeki 3 harfli kısaltmayı ayırıp asıl takım adı + emojiyi al
+            var badgeEl = teamCell.querySelector('span, div');
+            var badgeText = badgeEl ? (badgeEl.textContent || '').trim() : '';
+            var fullText = (teamCell.textContent || '').trim();
+            var cleanName = fullText;
+            if (badgeText && badgeText.length <= 4 && fullText.indexOf(badgeText) === 0) {
+              cleanName = fullText.slice(badgeText.length).trim();
+            }
+            cleanName = cleanName.replace(/^\d+[\.\)\s-]*/, '').trim();
+            var meta = teamByName[cleanName.toLowerCase()] || Object.values(teamByName).find(function(x) { return cleanName.toLowerCase().indexOf(x.name.toLowerCase()) !== -1; });
             var pts = parseInt(nums[nums.length - 1], 10);
             var played = parseInt(nums[0], 10) || 0;
-            var wins = nums.length >= 4 ? (parseInt(nums[1], 10) || 0) : 0;
             var av = nums.length >= 3 ? (parseInt(nums[nums.length - 2], 10) || 0) : 0;
             if (cleanName && !isNaN(pts)) {
-              parsedRows.push({ name: cleanName, o: played, g: wins, av: av, p: pts });
+              parsedRows.push({
+                name: meta ? meta.name : cleanName,
+                short: (meta && meta.short) || badgeText || cleanName.slice(0, 3).toUpperCase(),
+                color: (meta && meta.color) || '#38bdf8',
+                o: played,
+                av: av,
+                p: pts
+              });
             }
           }
         }
@@ -4256,74 +4312,56 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       }
     }
 
-    // 2. API state verisinden takımları ve oynanmış maçları her türlü alan adına göre çöz
-    var rawTeams = (st && (st.teams || st.players || st.standings || st.clubs)) || [];
-    var rawMatches = (st && (st.matches || st.fixtures || st.games || st.results)) || [];
-    var teamMap = {};
-    rawTeams.forEach(function(t) {
-      var id = t.id ?? t.team_id ?? t.player_id;
-      var nm = t.name || t.team_name || t.player_name || t.title || 'Takım';
-      if (id !== undefined) teamMap[String(id)] = nm;
-    });
-
+    // Oynanmış maçları API state'den veya ekrandaki Fikstür/Sonuçlar listesinden çöz
+    var playedMatches = [];
     rawMatches.forEach(function(m) {
       var hs = m.home_score ?? m.homeScore ?? m.hs ?? m.score1 ?? m.goals_home;
       var as = m.away_score ?? m.awayScore ?? m.as ?? m.score2 ?? m.goals_away;
       if (hs === null || hs === undefined || hs === '' || as === null || as === undefined || as === '') return;
-      var hId = m.home_id ?? m.homeId ?? m.team1_id ?? m.home_team_id;
-      var aId = m.away_id ?? m.awayId ?? m.team2_id ?? m.away_team_id;
-      var hn = m.home_name || m.homeName || teamMap[String(hId)] || 'Ev Sahibi';
-      var an = m.away_name || m.awayName || teamMap[String(aId)] || 'Deplasman';
+      var hId = String(m.home_id ?? m.homeId ?? m.team1_id ?? m.home_team_id ?? '');
+      var aId = String(m.away_id ?? m.awayId ?? m.team2_id ?? m.away_team_id ?? '');
+      var hMeta = teamById[hId];
+      var aMeta = teamById[aId];
       playedMatches.push({
         home_id: hId,
         away_id: aId,
-        home_name: hn,
-        away_name: an,
+        home_name: (hMeta && hMeta.name) || m.home_name || m.homeName || 'Ev Sahibi',
+        away_name: (aMeta && aMeta.name) || m.away_name || m.awayName || 'Deplasman',
         home_score: Number(hs),
         away_score: Number(as)
       });
     });
 
-    // Eğer DOM tablosundan okunamadıysa API verisinden puan tablosunu hesapla
     if (standings.length === 0 && rawTeams.length > 0) {
       var calcMap = {};
       rawTeams.forEach(function(t) {
         var id = String(t.id ?? t.team_id ?? t.name);
         calcMap[id] = {
-          name: t.name || t.team_name || t.player_name || 'Takım',
+          name: String(t.name || t.team_name || 'Takım'),
+          short: String(t.short || (t.name || 'KRD').slice(0, 3).toUpperCase()),
+          color: t.color || '#38bdf8',
           o: Number(t.o ?? t.played ?? 0),
-          g: Number(t.g ?? t.won ?? t.wins ?? 0),
           ag: Number(t.ag ?? t.gf ?? 0),
           yg: Number(t.yg ?? t.ga ?? 0),
           p: Number(t.p ?? t.pts ?? t.points ?? 0)
         };
       });
-
       if (playedMatches.length > 0 && Object.values(calcMap).every(function(x) { return x.o === 0 && x.p === 0; })) {
         playedMatches.forEach(function(m) {
-          var h = calcMap[String(m.home_id)] || Object.values(calcMap).find(function(x) { return x.name === m.home_name; });
-          var a = calcMap[String(m.away_id)] || Object.values(calcMap).find(function(x) { return x.name === m.away_name; });
+          var h = calcMap[m.home_id];
+          var a = calcMap[m.away_id];
           if (!h || !a) return;
           h.o++; a.o++; h.ag += m.home_score; h.yg += m.away_score; a.ag += m.away_score; a.yg += m.home_score;
-          if (m.home_score > m.away_score) { h.g++; h.p += 3; }
-          else if (m.away_score > m.home_score) { a.g++; a.p += 3; }
+          if (m.home_score > m.away_score) h.p += 3;
+          else if (m.away_score > m.home_score) a.p += 3;
           else { h.p += 1; a.p += 1; }
         });
       }
-
-      var pens = [];
-      try { pens = JSON.parse((st && st.settings && st.settings.penalties) || '[]'); } catch (e) {}
-      pens.forEach(function(pen) {
-        var tObj = calcMap[String(pen.team_id)];
-        if (tObj) tObj.p += Number(pen.points || 0);
-      });
-
       standings = Object.values(calcMap).map(function(t) {
-        return { name: t.name, o: t.o, g: t.g, av: t.ag - t.yg, p: t.p };
+        return { name: t.name, short: t.short, color: t.color, o: t.o, av: t.ag - t.yg, p: t.p };
       }).sort(function(a, b) {
         if (b.p !== a.p) return b.p - a.p;
-        if (b.av !== a.av) return b.av - a.av;
-        return b.g - a.g;
+        return b.av - a.av;
       });
     }
 
@@ -4365,28 +4403,22 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     ctx.fillStyle = glow1;
     ctx.fillRect(0, 0, 1080, 800);
 
-    var glow2 = ctx.createRadialGradient(540, 1650, 40, 540, 1650, 540);
-    glow2.addColorStop(0, 'rgba(168, 85, 247, 0.25)');
-    glow2.addColorStop(1, 'rgba(168, 85, 247, 0)');
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 1100, 1080, 820);
-
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
     ctx.lineWidth = 4;
     roundRect(ctx, 44, 44, 992, 1832, 42);
     ctx.stroke();
 
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 28px sans-serif';
+    ctx.font = 'bold 28px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('KRD 2026 • RESMİ LİG BÜLTENİ', 540, 125);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 68px sans-serif';
+    ctx.font = '900 68px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.fillText('🏆 KRD PES LİGİ', 540, 205);
 
     ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 30px sans-serif';
+    ctx.font = 'bold 30px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.fillText('CANLI PUAN DURUMU & SON SKORLAR', 540, 258);
 
     roundRect(ctx, 76, 305, 928, 64, 16);
@@ -4396,12 +4428,11 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     ctx.fillStyle = '#7dd3fc';
     ctx.font = 'bold 24px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('#   OYUNCU / TAKIM', 105, 346);
+    ctx.fillText('#    TAKIM', 105, 346);
     ctx.textAlign = 'center';
-    ctx.fillText('O', 650, 346);
-    ctx.fillText('G', 730, 346);
-    ctx.fillText('AV', 825, 346);
-    ctx.fillText('PUAN', 935, 346);
+    ctx.fillText('O', 710, 346);
+    ctx.fillText('AV', 815, 346);
+    ctx.fillText('PUAN', 930, 346);
 
     var maxRows = Math.min(standings.length, 10);
     for (var i = 0; i < maxRows; i++) {
@@ -4422,33 +4453,45 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       ctx.lineWidth = 2;
       ctx.stroke();
 
+      // Sıra Numarası / Taç
       ctx.textAlign = 'left';
       ctx.fillStyle = i === 0 ? '#fbbf24' : '#94a3b8';
-      ctx.font = '900 30px sans-serif';
-      ctx.fillText(i === 0 ? '👑' : String(i + 1), 104, y + 50);
+      ctx.font = '900 30px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText(i === 0 ? '👑' : String(i + 1), 102, y + 50);
 
+      // Renkli Takım Arması Yuvarlağı
+      ctx.beginPath();
+      ctx.arc(182, y + 40, 26, 0, Math.PI * 2);
+      ctx.fillStyle = t.color || '#0ea5e9';
+      ctx.fill();
+      ctx.fillStyle = '#040711';
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(t.short || 'KRD').slice(0, 3), 182, y + 46);
+
+      // Tam Takım Adı + Yanındaki Emojiler
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 31px sans-serif';
-      ctx.fillText(String(t.name).slice(0, 18), 165, y + 50);
+      ctx.font = 'bold 31px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText(String(t.name).slice(0, 22), 224, y + 50);
 
       var av = Number(t.av || 0);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(String(t.o), 650, y + 50);
-      ctx.fillText(String(t.g), 730, y + 50);
+      ctx.fillText(String(t.o), 710, y + 50);
       ctx.fillStyle = av >= 0 ? '#34d399' : '#f87171';
-      ctx.fillText((av > 0 ? '+' : '') + av, 825, y + 50);
+      ctx.fillText((av > 0 ? '+' : '') + av, 815, y + 50);
 
       ctx.fillStyle = i === 0 ? '#fbbf24' : '#38bdf8';
       ctx.font = '900 34px sans-serif';
-      ctx.fillText(String(t.p), 935, y + 50);
+      ctx.fillText(String(t.p), 930, y + 50);
     }
 
     var matchBoxY = 1365;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#c084fc';
-    ctx.font = '900 30px sans-serif';
+    ctx.font = '900 30px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.fillText('⚡ SON OYNANAN KARŞILAŞMALAR', 540, matchBoxY);
 
     if (playedMatches.length === 0) {
@@ -4464,11 +4507,11 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
         ctx.strokeStyle = 'rgba(168, 85, 247, 0.35)';
         ctx.stroke();
 
-        var hn = String(m.home_name || 'Ev').slice(0, 14);
-        var an = String(m.away_name || 'Dep').slice(0, 14);
+        var hn = String(m.home_name || 'Ev').slice(0, 18);
+        var an = String(m.away_name || 'Dep').slice(0, 18);
 
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 28px sans-serif';
+        ctx.font = 'bold 27px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(hn, 455, my + 49);
 
@@ -4481,7 +4524,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
         ctx.fillText(m.home_score + ' - ' + m.away_score, 540, my + 49);
 
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 28px sans-serif';
+        ctx.font = 'bold 27px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(an, 625, my + 49);
       });
