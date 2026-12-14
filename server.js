@@ -1766,6 +1766,10 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.url && req.url.split('?')[0] === '/api/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));
+  }
   if (req.url && req.url.split('?')[0] === '/api/ticker') {
     if (req.method !== 'GET' && !(await getAdminSessionInfo(req))) {
       res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
