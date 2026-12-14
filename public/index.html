@@ -3845,63 +3845,6 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(refreshPushStatsCard, 1200);
 })();
 </script>
-<style id="krdMobileFullFixCss">
-  /* MOBİL YARIM EKRAN / SOLA SIKIŞMA KESİN ÇÖZÜMÜ */
-  *, *::before, *::after {
-    box-sizing: border-box !important;
-  }
-  html {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: hidden !important;
-    -webkit-text-size-adjust: 100% !important;
-  }
-  body {
-    width: 100% !important;
-    min-width: 100% !important;
-    max-width: 100vw !important;
-    overflow-x: hidden !important;
-    margin: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    display: block !important;
-  }
-  main, #main-content, #app, .container, .wrap {
-    width: 100% !important;
-    max-width: 960px !important;
-    min-width: 0 !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-    contain: none !important;
-    overflow-x: visible !important;
-  }
-  #app > div, #app > section, .card, #krdClubSelectorBar, #krdFastAdminCommandHub {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-  }
-  /* Yatay kaydırılabilir tabloların dış kabı daraltmasını engelle */
-  .tw, .table-wrap, #standingsTable {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    display: block !important;
-  }
-  .tw table {
-    width: 100% !important;
-    min-width: 480px !important;
-  }
-  /* Üstteki kulüp seçici ve bildirim şeritlerinin ekranı itmesini engelle */
-  .krd-club-pills {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-  }
-</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -13312,113 +13255,62 @@ setInterval(function() {
   }, 600);
 })();
 </script>
-<style id="krdMobileAppMasterCss">
-  /* 1. AÇILIŞTA GELİP GİDEN KURA & CANLI KUTUSUNU İLK MİLİSANİYEDE TAMAMEN YOK ET */
-  #krdTopStudioDock, .krd-top-studio-dock, [id*="kura" i], [class*="kura-dock" i],
-  [id*="drawDock" i], [id*="liveDraw" i], [class*="live-draw" i] {
-    display: none !important;
-    visibility: hidden !important;
-    height: 0 !important;
-    max-height: 0 !important;
-    overflow: hidden !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-  }
-
-  /* 2. MOBİL UYGULAMA GİBİ TAM GENİŞLİK VE SAĞDAN KESİLME ÖNLEYİCİ */
+<style id="krdSmoothFixCss">
+  /* 1. DİKEY KAYDIRMA (SCROLL) VE YAN BOŞLUKLARIN KESİN DÜZELTMESİ */
   html, body {
     width: 100% !important;
-    max-width: 100vw !important;
-    overflow-x: hidden !important;
-    overscroll-behavior-y: contain !important;
-    -webkit-tap-highlight-color: transparent !important;
-    padding-bottom: 76px !important; /* Alt sabit uygulama menüsü için boşluk */
+    max-width: 100% !important;
+    min-height: 100% !important;
+    height: auto !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin: 0 !important;
+    padding: 0 0 80px 0 !important;
   }
 
   #app, main, .wrap, .container {
     width: 100% !important;
-    max-width: 680px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 10px !important;
-    padding-right: 10px !important;
-    box-sizing: border-box !important;
-  }
-
-  /* KURAL KARTLARI, YAPIMCI KARTI VE MANŞETLERDE SAĞDAN METİN KESİLMESİNİ BİTİR */
-  .card, .card * {
     max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
     box-sizing: border-box !important;
   }
-  .card p, .card div, .card span, .card li, .card h1, .card h2, .card h3 {
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-    word-break: break-word !important;
+
+  /* 2. AÇILIŞTA GELİP GİDEN KURA / ÇEKİLİŞ KUTUSU */
+  #krdTopStudioDock, .krd-top-studio-dock, [id*="kura" i], [id*="drawDock" i] {
+    display: none !important;
   }
 
-  /* CANLI AKIŞ VE KOMİSER DUYURUSU ÇAKIŞMASINI DÜZELT */
+  /* 3. CANLI AKIŞ & SON MAÇ ÜST ÜSTE BİNME DÜZELTMESİ */
   #krdLiveTickerWrap, .ticker-wrap, .live-ticker {
-    overflow: hidden !important;
+    position: relative !important;
     display: flex !important;
     align-items: center !important;
+    justify-content: flex-start !important;
     gap: 8px !important;
+    overflow: hidden !important;
+    min-height: 36px !important;
+    padding: 4px 10px !important;
   }
-
-  /* 3. PUAN TABLOSUNDA TAKIM İSİMLERİ KESİLMESİN (Stuttg -> Stuttgart Spor) */
-  #app .card.tw {
-    width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    padding: 8px 6px !important;
+  #krdLiveTickerWrap > *, .ticker-wrap > *, .live-ticker > * {
+    position: static !important;
+    transform: none !important;
   }
-  #app .card.tw table {
-    width: 100% !important;
-    min-width: 440px !important;
-    border-collapse: collapse !important;
-  }
-  #app .card.tw th,
-  #app .card.tw td {
-    padding: 8px 4px !important;
-    font-size: 12px !important;
+  #krdLiveTickerWrap .badge, .ticker-wrap .badge, .live-ticker .badge,
+  #krdLiveTickerWrap [class*="tag"], .ticker-wrap [class*="tag"] {
+    flex: 0 0 auto !important;
     white-space: nowrap !important;
-  }
-  #app .card.tw td.n,
-  #app .card.tw th.n {
-    min-width: 132px !important;
-    max-width: none !important;
-    width: auto !important;
-    white-space: nowrap !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    font-weight: 700 !important;
+    margin-right: 4px !important;
   }
 
-  /* 4. TAKIM SEÇİNCE BOZULMAYAN SAF RENK DEĞİŞKENLERİ */
-  body.krd-club-themed #app .card.tw {
-    border: 1.5px solid var(--club-c1, #38bdf8) !important;
-  }
-  body.krd-club-themed .tab.act,
-  body.krd-club-themed button.pri {
-    background: var(--club-grad, linear-gradient(135deg, #38bdf8, #6366f1)) !important;
-    color: #ffffff !important;
-    border-color: var(--club-c1, #38bdf8) !important;
-  }
-
-  /* ALT NAVİGASYON BAR MOBİL UYGULAMA HİSSİ */
-  nav, .bnav, .bottom-nav {
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45) !important;
-  }
-
-  /* SÜRPRİZ: KULÜP KARİYER & H2H REKABET KARTI */
+  /* 4. SÜRPRİZ KULÜP KARİYER & H2H KARTI */
   #krdSurpriseClubHub {
     margin-top: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.88));
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.95);
     border: 1px solid var(--club-c1, #38bdf8);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -13426,41 +13318,35 @@ setInterval(function() {
     text-align: center;
   }
   .krd-stat-pill {
-    background: rgba(2, 6, 23, 0.65);
-    border-radius: 9px;
-    padding: 6px 4px;
+    background: rgba(2, 6, 23, 0.7);
+    border-radius: 8px;
+    padding: 5px 4px;
     border: 1px solid rgba(148, 163, 184, 0.16);
   }
-  .krd-stat-pill b {
-    display: block;
-    font-size: 13.5px;
-    color: var(--club-c1, #38bdf8);
-  }
-  .krd-stat-pill span {
-    font-size: 10px;
-    color: #94a3b8;
-  }
+  .krd-stat-pill b { display: block; font-size: 13px; color: var(--club-c1, #38bdf8); }
+  .krd-stat-pill span { font-size: 10px; color: #94a3b8; }
 </style>
 
-<script id="krdMobileAppMasterJs">
+<script id="krdSmoothFixJs">
 (function() {
   var SELECTED_CLUB_KEY = 'krd_selected_club_id_v1';
 
-  // Açılışta gelip giden Kura & Canlı Çekiliş kutusunu daha çizilmeden yakala ve sil
-  function destroyKuraPopups() {
-    document.querySelectorAll('div, section, aside').forEach(function(el) {
-      if (el.id === 'app' || el.id === 'krdClubSelectorBar' || el.id === 'krdModernAdminSuite') return;
-      var txt = (el.textContent || '').trim();
-      if (txt.length > 0 && txt.length < 240 && /Kuralar\s*&\s*Canl[ıi]\s*Çekili[şs]|E[şs]le[şs]me\s*&\s*Kura\s*Salonu/i.test(txt)) {
-        el.remove();
+  // Canlı akışta üst üste binen ikiz etiketleri temizle
+  function fixTickerOverlap() {
+    var ticker = document.querySelector('#krdLiveTickerWrap, .ticker-wrap, .live-ticker');
+    if (!ticker) return;
+    var badges = ticker.querySelectorAll('span, div, b');
+    var seenLive = false;
+    badges.forEach(function(el) {
+      var t = (el.textContent || '').trim();
+      if (/^CANLI AKIŞ$/i.test(t) || /^SON MAÇ$/i.test(t)) {
+        if (seenLive) el.style.display = 'none';
+        else seenLive = true;
       }
     });
   }
-  destroyKuraPopups();
-  var obs = new MutationObserver(destroyKuraPopups);
-  obs.observe(document.documentElement, { childList: true, subtree: true });
 
-  // SÜRPRİZ ÖZELLİK: Seçili Takım İçin Canlı Performans, Seri & H2H Rakip Analiz Kartı
+  // Hafif Kulüp Kariyer & H2H Kartı (CPU yormaz)
   function renderSurpriseClubStats() {
     var bar = document.getElementById('krdClubSelectorBar');
     if (!bar || !window.S || !Array.isArray(S.teams)) return;
@@ -13476,17 +13362,15 @@ setInterval(function() {
     if (!team) return;
 
     var rows = typeof window.liveStandings === 'function' ? (window.liveStandings().rows || []) : (S.table || []);
-    var st = rows.find(function(r) { return String(r.id) === String(team.id); }) || { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+    var st = rows.find(function(r) { return String(r.id) === String(team.id); }) || { p: 0, w: 0, gf: 0 };
     var played = Number(st.p) || 0;
     var winRate = played > 0 ? Math.round(((Number(st.w) || 0) / played) * 100) : 0;
     var goalAvg = played > 0 ? ((Number(st.gf) || 0) / played).toFixed(1) : '0.0';
 
-    // Sıradaki rakip ve geçmiş H2H skoru
     var nextM = (S.matches || []).find(function(m) {
       return !m.played && (String(m.home_id) === String(team.id) || String(m.away_id) === String(team.id));
     });
-    var h2hLabel = 'Fikstür Tamam';
-    var h2hScore = '—';
+    var h2hLabel = 'Fikstür Tamam', h2hScore = '—';
     if (nextM) {
       var oppId = String(nextM.home_id) === String(team.id) ? nextM.away_id : nextM.home_id;
       var opp = S.teams.find(function(x) { return String(x.id) === String(oppId); });
@@ -13518,7 +13402,10 @@ setInterval(function() {
     if (!oldHub) bar.appendChild(hub);
   }
 
-  setInterval(renderSurpriseClubStats, 1000);
+  setInterval(function() {
+    fixTickerOverlap();
+    renderSurpriseClubStats();
+  }, 1500);
 })();
 </script>
 </body></html>
