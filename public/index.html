@@ -4113,6 +4113,379 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(refreshPushStatsCard, 1200);
 })();
 </script>
+<script id="krdProFeatures1And4Script">
+(function() {
+  var origFetch = window.fetch;
+
+  // ---------------------------------------------------------------------------
+  // ÖZELLİK 1: MAÇ SKORU GİRİLDİĞİNDE OTOMATİK PUSH BİLDİRİM TETİKLEME
+  // ---------------------------------------------------------------------------
+  if (origFetch && !window.__krdAutoMatchPushHooked) {
+    window.__krdAutoMatchPushHooked = true;
+    window.fetch = function(input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      var method = (init && init.method ? init.method : 'GET').toUpperCase();
+      var reqPromise = origFetch.apply(this, arguments);
+
+      if ((method === 'POST' || method === 'PUT') && /\/api\/admin\/matches/i.test(url) && init && init.body) {
+        reqPromise.then(async function(res) {
+          if (!res.ok) return;
+          try {
+            var payload = typeof init.body === 'string' ? JSON.parse(init.body) : {};
+            var hs = payload.home_score ?? payload.homeScore ?? payload.hs;
+            var as = payload.away_score ?? payload.awayScore ?? payload.as;
+            if (hs !== undefined && hs !== null && hs !== '' && as !== undefined && as !== null && as !== '') {
+              var st = await (await origFetch('/api/state')).json();
+              var teams = st.teams || [];
+              var hTeam = teams.find(function(t) { return Number(t.id) === Number(payload.home_id || payload.homeId); });
+              var aTeam = teams.find(function(t) { return Number(t.id) === Number(payload.away_id || payload.awayId); });
+              var hName = hTeam ? hTeam.name : (payload.home_name || 'Ev Sahibi');
+              var aName = aTeam ? aTeam.name : (payload.away_name || 'Deplasman');
+              await origFetch('/api/admin/auto-match-push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  title: '⚽ MAÇ SONUCU • KRD PES LİGİ',
+                  body: hName + ' ' + hs + ' - ' + as + ' ' + aName + ' • Canlı puan durumu güncellendi!'
+                })
+              });
+            }
+          } catch (e) {}
+        });
+      }
+      return reqPromise;
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // BİLDİRİM DENETİMİ & TEST KARTI (YÖNETİCİ PANELİ)
+  // ---------------------------------------------------------------------------
+  async function loadPushStats() {
+    var txt = document.getElementById('krdPushAuditText');
+    if (!txt) return;
+    try {
+      var res = await origFetch('/api/admin/push-stats', { cache: 'no-store' });
+      var d = await res.json();
+      if (d && d.ok) {
+        txt.innerHTML = 'Kayıtlı Benzersiz Cihaz: <b style="color:#10b981;font-size:14px;">' + d.total + ' Telefon</b> ' +
+          '(🤖 Android: <b>' + d.android + '</b> • 🍎 iPhone PWA: <b>' + d.apple + '</b> • 💻 Diğer: <b>' + d.other + '</b>) • <span style="color:#38bdf8;">Otomatik Maç Bildirimi Aktif</span>';
+      }
+    } catch (e) {
+      txt.textContent = 'Abone bilgisi alınamadı.';
+    }
+  }
+
+  function injectPushAuditCard() {
+    if (document.querySelector('input[type="password"]')) return;
+    var anchor = document.getElementById('krdProAdminAiCard') || Array.from(document.querySelectorAll('h2, h3, button')).find(function(el) {
+      return /^(Bildirim Gönder|Duyuru Gönder|Maç Ekle|Çıkış Yap)$/i.test((el.textContent || '').trim());
+    });
+    if (!anchor || document.getElementById('krdPushAuditCard')) return;
+
+    var card = document.createElement('div');
+    card.id = 'krdPushAuditCard';
+    card.style.cssText = 'margin:12px 0;padding:14px;border-radius:16px;background:linear-gradient(145deg,#090f1d,#111c33);border:1px solid rgba(16,185,129,0.42);color:#f8fafc;';
+    card.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:#34d399;">🔔 Gerçek Bildirim Abone Denetimi & Otomatik Skor Yayını</div>' +
+          '<div id="krdPushAuditText" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Veritabanı taranıyor...</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" id="krdPushRefreshBtn" style="padding:7px 11px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Yenile & Tekilleştir</button>' +
+          '<button type="button" id="krdPushSelfTestBtn" style="padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">🧪 Test Bildirimi At</button>' +
+        '</div>' +
+      '</div>';
+    if (anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+
+    document.getElementById('krdPushRefreshBtn').addEventListener('click', loadPushStats);
+    document.getElementById('krdPushSelfTestBtn').addEventListener('click', async function() {
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = '⏳ Gönderiliyor...';
+      try {
+        if ('Notification' in window && Notification.permission !== 'granted') await Notification.requestPermission();
+        if ('serviceWorker' in navigator && Notification.permission === 'granted') {
+          var reg = await navigator.serviceWorker.ready;
+          await reg.showNotification('🏆 KRD PES Ligi • Test Başarılı', {
+            body: 'Bildirim hattı aktif! Maç skorları girildiği an cihazına otomatik düşecek.',
+            icon: '/icon-192.png'
+          });
+          btn.textContent = '✅ Cihazına Düştü!';
+        } else {
+          btn.textContent = '⚠️ İzin Kapalı';
+        }
+      } catch (e) { btn.textContent = '❌ Hata'; }
+      setTimeout(function() { btn.disabled = false; btn.textContent = '🧪 Test Bildirimi At'; }, 3000);
+    });
+    loadPushStats();
+  }
+
+  // ---------------------------------------------------------------------------
+  // ÖZELLİK 4: TEK TIKLA INSTAGRAM STORY MAÇ & PUAN TABLOSU KARTI (1080x1920)
+  // ---------------------------------------------------------------------------
+  function computeStandingsFromState(st) {
+    var teams = (st.teams || []).map(function(t) {
+      return { id: t.id, name: t.name, short: t.short || t.name.slice(0,3).toUpperCase(), color: t.color || '#38bdf8', o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, p: 0 };
+    });
+    var map = {};
+    teams.forEach(function(t) { map[t.id] = t; });
+
+    (st.matches || []).forEach(function(m) {
+      if (m.home_score === null || m.home_score === undefined || m.home_score === '' ||
+          m.away_score === null || m.away_score === undefined || m.away_score === '') return;
+      var hs = Number(m.home_score), as = Number(m.away_score);
+      var h = map[m.home_id], a = map[m.away_id];
+      if (!h || !a) return;
+      h.o++; a.o++; h.ag += hs; h.yg += as; a.ag += as; a.yg += hs;
+      if (hs > as) { h.g++; h.p += 3; a.m++; }
+      else if (as > hs) { a.g++; a.p += 3; h.m++; }
+      else { h.b++; a.b++; h.p += 1; a.p += 1; }
+    });
+
+    var pens = [];
+    try { pens = JSON.parse((st.settings && st.settings.penalties) || '[]'); } catch (e) {}
+    pens.forEach(function(pen) {
+      if (map[pen.team_id]) map[pen.team_id].p += Number(pen.points || 0);
+    });
+
+    teams.sort(function(a, b) {
+      if (b.p !== a.p) return b.p - a.p;
+      var avA = a.ag - a.yg, avB = b.ag - b.yg;
+      if (avB !== avA) return avB - avA;
+      return b.ag - a.ag;
+    });
+    return teams;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function openProStoryCardModal() {
+    var st = await (await origFetch('/api/state', { cache: 'no-store' })).json();
+    var standings = computeStandingsFromState(st);
+    var playedMatches = (st.matches || []).filter(function(m) {
+      return m.home_score !== null && m.home_score !== '' && m.away_score !== null && m.away_score !== '';
+    }).slice(-3).reverse();
+
+    var canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    var ctx = canvas.getContext('2d');
+
+    // Arka Plan Gradient
+    var bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+    bg.addColorStop(0, '#040711');
+    bg.addColorStop(0.5, '#0b152c');
+    bg.addColorStop(1, '#120824');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Üst ve Alt Neon Işık Hareleri
+    var glow1 = ctx.createRadialGradient(540, 220, 40, 540, 220, 540);
+    glow1.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+    glow1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0, 0, 1080, 800);
+
+    var glow2 = ctx.createRadialGradient(540, 1650, 40, 540, 1650, 540);
+    glow2.addColorStop(0, 'rgba(168, 85, 247, 0.25)');
+    glow2.addColorStop(1, 'rgba(168, 85, 247, 0)');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 1100, 1080, 820);
+
+    // Dış Altın-Mavi Çerçeve
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 4;
+    roundRect(ctx, 44, 44, 992, 1832, 42);
+    ctx.stroke();
+
+    // Üst Başlık & Kupa Rozeti
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('KRD 2026 • RESMİ LİG BÜLTENİ', 540, 125);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 68px sans-serif';
+    ctx.fillText('🏆 KRD PES LİGİ', 540, 205);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('CANLI PUAN DURUMU & SON SKORLAR', 540, 258);
+
+    // Tablo Başlık Şeridi
+    roundRect(ctx, 76, 305, 928, 64, 16);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.fill();
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('#   OYUNCU / TAKIM', 105, 346);
+    ctx.textAlign = 'center';
+    ctx.fillText('O', 650, 346);
+    ctx.fillText('G', 730, 346);
+    ctx.fillText('AV', 825, 346);
+    ctx.fillText('PUAN', 935, 346);
+
+    // Puan Tablosu Satırları (İlk 10 Takım)
+    var maxRows = Math.min(standings.length, 10);
+    for (var i = 0; i < maxRows; i++) {
+      var t = standings[i];
+      var y = 390 + i * 94;
+      roundRect(ctx, 76, y, 928, 80, 18);
+      if (i === 0) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+      } else if (i < 3) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      } else {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      }
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = i === 0 ? '#fbbf24' : '#94a3b8';
+      ctx.font = '900 30px sans-serif';
+      ctx.fillText(i === 0 ? '👑' : String(i + 1), 104, y + 50);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 31px sans-serif';
+      ctx.fillText(String(t.name).slice(0, 18), 165, y + 50);
+
+      var av = t.ag - t.yg;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(String(t.o), 650, y + 50);
+      ctx.fillText(String(t.g), 730, y + 50);
+      ctx.fillStyle = av >= 0 ? '#34d399' : '#f87171';
+      ctx.fillText((av > 0 ? '+' : '') + av, 825, y + 50);
+
+      ctx.fillStyle = i === 0 ? '#fbbf24' : '#38bdf8';
+      ctx.font = '900 34px sans-serif';
+      ctx.fillText(String(t.p), 935, y + 50);
+    }
+
+    // Alt Bölüm: Son Oynanan Maçlar
+    var matchBoxY = 1365;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#c084fc';
+    ctx.font = '900 30px sans-serif';
+    ctx.fillText('⚡ SON OYNANAN KARŞILAŞMALAR', 540, matchBoxY);
+
+    var teamMap = {};
+    (st.teams || []).forEach(function(tm) { teamMap[tm.id] = tm.name; });
+
+    if (playedMatches.length === 0) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Henüz tamamlanan maç bulunmuyor.', 540, matchBoxY + 70);
+    } else {
+      playedMatches.forEach(function(m, idx) {
+        var my = matchBoxY + 26 + idx * 96;
+        roundRect(ctx, 76, my, 928, 78, 18);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.35)';
+        ctx.stroke();
+
+        var hn = (teamMap[m.home_id] || 'Ev').slice(0, 14);
+        var an = (teamMap[m.away_id] || 'Dep').slice(0, 14);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(hn, 455, my + 49);
+
+        roundRect(ctx, 475, my + 14, 130, 50, 12);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.home_score + ' - ' + m.away_score, 540, my + 49);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(an, 625, my + 49);
+      });
+    }
+
+    // Alt İmza
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 24px sans-serif';
+    var dateStr = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
+    ctx.fillText('KRD PES LİGİ CANLI ARENA • ' + dateStr.toUpperCase(), 540, 1835);
+
+    // Önizleme & İndirme Modalı
+    var oldModal = document.getElementById('krdProStoryModal');
+    if (oldModal) oldModal.remove();
+
+    var dataUrl = canvas.toDataURL('image/png');
+    var modal = document.createElement('div');
+    modal.id = 'krdProStoryModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.92);backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML =
+      '<div style="max-width:380px;width:100%;background:#0f172a;border:1px solid rgba(56,189,248,0.5);border-radius:20px;padding:14px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7);">' +
+        '<div style="font-size:14px;font-weight:900;color:#7dd3fc;margin-bottom:10px;">📸 Instagram Story Puan Kartı (1080×1920)</div>' +
+        '<img src="' + dataUrl + '" style="width:100%;max-height:58vh;object-fit:contain;border-radius:14px;border:1px solid rgba(148,163,184,0.25);" />' +
+        '<div style="display:flex;gap:8px;margin-top:12px;">' +
+          '<a href="' + dataUrl + '" download="KRD-Ligi-Story-Kart.png" style="flex:1;padding:11px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:800;font-size:13px;text-decoration:none;">📥 HD İndir</a>' +
+          '<button type="button" id="krdShareStoryBtn" style="flex:1;padding:11px;border-radius:12px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:13px;cursor:pointer;">📤 Hikâyede Paylaş</button>' +
+        '</div>' +
+        '<button type="button" id="krdCloseStoryModal" style="margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;">Kapat</button>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    document.getElementById('krdCloseStoryModal').addEventListener('click', function() { modal.remove(); });
+    document.getElementById('krdShareStoryBtn').addEventListener('click', async function() {
+      try {
+        var blob = await (await fetch(dataUrl)).blob();
+        var file = new File([blob], 'KRD-Ligi-Story.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'KRD PES Ligi Canlı Puan Durumu' });
+        } else {
+          alert('Tarayıcınız doğrudan paylaşımı desteklemiyor; "HD İndir" butonuna basıp galeriden Instagram Hikâye olarak paylaşabilirsiniz.');
+        }
+      } catch (e) {}
+    });
+  }
+
+  function bindProStoryButton() {
+    document.querySelectorAll('button').forEach(function(btn) {
+      if (btn.dataset.krdProStoryBound === '1') return;
+      if (/Hik[âa]ye\s*Kart[ıi]/i.test((btn.textContent || '').trim())) {
+        btn.dataset.krdProStoryBound = '1';
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          openProStoryCardModal();
+        }, true);
+      }
+    });
+  }
+
+  setInterval(function() {
+    injectPushAuditCard();
+    bindProStoryButton();
+  }, 800);
+})();
+</script>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
