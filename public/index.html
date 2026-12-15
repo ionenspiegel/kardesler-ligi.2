@@ -12180,6 +12180,118 @@ window.adminClTab = function() {
   document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
 })();
 </script>
+<style id="krdMuseumAndModalFixCss">
+  /* 1. Müze sekmesindeki şampiyon kartının üstten kırpılmasını kaldır */
+  #archives, [id*="archive" i], [id*="museum" i], [id*="muze" i],
+  .archive-card, .museum-card, .krd-archive-card {
+    height: auto !important;
+    min-height: 78px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 14px 16px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* "Tabloyu Gör →" butonu tek satır kalsın */
+  #archives button, #archives a,
+  [id*="archive" i] button, [id*="archive" i] a,
+  [id*="museum" i] button, [id*="muze" i] button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 7px 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* 2. Takımlar açık değilken Takımlar butonunun mavi çerçevesini kaldır */
+  body:not(.krd-teams-open) #krdNavTeamsBtn {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    opacity: 0.78 !important;
+  }
+
+  /* 3. Modal kapatma (✕) butonları her zaman en üstte ve tıklanabilir olsun */
+  [class*="modal" i] button, [id*="modal" i] button,
+  [class*="archive" i] button, [id*="archive" i] button {
+    position: relative !important;
+    z-index: 100005 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+</style>
+
+<script id="krdMuseumAndModalFixJs">
+(function() {
+  function closeOpenedArchiveModals(triggerEl) {
+    // 1. Önce tetiklenen X butonunun içinde bulunduğu sabit/overlay modalı kapat
+    if (triggerEl) {
+      var cur = triggerEl.parentElement;
+      while (cur && cur !== document.body) {
+        var st = window.getComputedStyle(cur);
+        if (st.position === 'fixed' || (cur.id && /modal|archive|overlay|popup|dialog/i.test(cur.id)) || (cur.className && typeof cur.className === 'string' && /modal|archive|overlay|popup|dialog/i.test(cur.className))) {
+          cur.style.setProperty('display', 'none', 'important');
+          cur.classList.remove('active', 'open', 'show');
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+    }
+
+    // 2. Genel açık modal/overlay taraması
+    document.querySelectorAll('[id*="modal" i], [class*="modal" i], [id*="archive" i], [class*="archive" i]').forEach(function(el) {
+      var st = window.getComputedStyle(el);
+      if (st.position === 'fixed' && st.display !== 'none' && el.id !== 'krdTeamsProView') {
+        el.style.setProperty('display', 'none', 'important');
+        el.classList.remove('active', 'open', 'show');
+      }
+    });
+    return false;
+  }
+
+  // En üst seviyede (capturing) X butonuna veya kapatma butonuna tıklamayı yakala
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, a, span, div') : null;
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim();
+    if (txt === '✕' || txt === '×' || txt === 'X' || txt === '✖' || btn.getAttribute('aria-label') === 'Close' || (btn.className && typeof btn.className === 'string' && /close/i.test(btn.className))) {
+      var closed = closeOpenedArchiveModals(btn);
+      if (closed) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+  }, true);
+
+  function fixMuseumCardsAndNav() {
+    if (!document.body.classList.contains('krd-teams-open')) {
+      var tBtn = document.getElementById('krdNavTeamsBtn');
+      if (tBtn) {
+        tBtn.classList.remove('active', 'on');
+        tBtn.style.removeProperty('background');
+        tBtn.style.removeProperty('border-color');
+      }
+    }
+
+    document.querySelectorAll('div, section, article').forEach(function(el) {
+      var txt = (el.textContent || '');
+      if (txt.indexOf('Tabloyu Gör') !== -1 && el.offsetHeight > 20 && el.offsetHeight < 120) {
+        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('min-height', '78px', 'important');
+        el.style.setProperty('overflow', 'visible', 'important');
+        el.style.setProperty('padding-top', '13px', 'important');
+        el.style.setProperty('padding-bottom', '13px', 'important');
+      }
+    });
+  }
+
+  setInterval(fixMuseumCardsAndNav, 350);
+  document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
+})();
+</script>
 </body></html>
 
 
