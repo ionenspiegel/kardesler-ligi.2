@@ -11891,6 +11891,143 @@ window.adminClTab = function() {
   }, 1000);
 })();
 </script>
+<style id="krd6NavExactFixCss">
+  /* Alt navigasyon barını kesinlikle TEK SATIR ve 6 EŞİT SÜTUN yap (Sohbet aşağı taşmasın) */
+  .krd-native-bottom-nav,
+  #krdNativeBottomNav,
+  #krdBottomNav,
+  .krd-bottom-nav,
+  body.krd-has-bottom-nav nav:last-of-type {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-flow: column !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    height: auto !important;
+    min-height: 58px !important;
+    padding: 5px 3px calc(6px + env(safe-area-inset-bottom, 0px)) 3px !important;
+    gap: 1px !important;
+  }
+
+  .krd-native-bottom-nav > *,
+  #krdNativeBottomNav > *,
+  #krdBottomNav > *,
+  .krd-bottom-nav > *,
+  body.krd-has-bottom-nav nav:last-of-type > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 5px 1px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  /* Takımlar ekranı açıkken #app kesin gizli, #krdTeamsProView kesin görünür olsun */
+  body.krd-teams-open #app {
+    display: none !important;
+  }
+  body.krd-teams-open #krdTeamsProView {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-height: 75vh !important;
+  }
+</style>
+
+<script id="krd6NavExactFixJs">
+(function() {
+  function getBottomNav() {
+    var btn = document.getElementById('krdNavTeamsBtn');
+    if (btn && btn.parentElement) return btn.parentElement;
+    return document.querySelector('.krd-native-bottom-nav, #krdNativeBottomNav, #krdBottomNav, .krd-bottom-nav');
+  }
+
+  function forceSingleRow6Cols() {
+    var nav = getBottomNav();
+    if (!nav) return;
+    nav.style.setProperty('display', 'grid', 'important');
+    nav.style.setProperty('grid-template-columns', 'repeat(6, minmax(0, 1fr))', 'important');
+    nav.style.setProperty('gap', '1px', 'important');
+    nav.style.setProperty('padding', '5px 3px calc(6px + env(safe-area-inset-bottom, 0px)) 3px', 'important');
+  }
+
+  function openTeamsProScreen() {
+    document.body.classList.add('krd-teams-open');
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.style.setProperty('display', 'none', 'important');
+
+    var view = document.getElementById('krdTeamsProView');
+    if (!view && appEl && appEl.parentNode) {
+      view = document.createElement('div');
+      view.id = 'krdTeamsProView';
+      appEl.parentNode.insertBefore(view, appEl.nextSibling);
+    }
+    if (view) {
+      view.classList.add('active');
+      view.style.setProperty('display', 'block', 'important');
+    }
+
+    var nav = getBottomNav();
+    if (nav) {
+      Array.from(nav.children).forEach(function(item) {
+        if (item.id === 'krdNavTeamsBtn') item.classList.add('active', 'on');
+        else item.classList.remove('active', 'on');
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function closeTeamsProScreen() {
+    document.body.classList.remove('krd-teams-open');
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.style.removeProperty('display');
+    var view = document.getElementById('krdTeamsProView');
+    if (view) {
+      view.classList.remove('active');
+      view.style.setProperty('display', 'none', 'important');
+    }
+    var tBtn = document.getElementById('krdNavTeamsBtn');
+    if (tBtn) tBtn.classList.remove('active', 'on');
+  }
+
+  // En üst seviyede (capturing) tıklamayı yakala: Takımlar'a basınca kesin aç, diğerlerine basınca kesin kapat
+  document.addEventListener('click', function(e) {
+    var clicked = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (!clicked) return;
+
+    if (clicked.id === 'krdNavTeamsBtn' || (clicked.textContent || '').trim() === 'Takımlar') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openTeamsProScreen();
+      return;
+    }
+
+    var nav = getBottomNav();
+    if (nav && nav.contains(clicked) && clicked.id !== 'krdNavTeamsBtn') {
+      closeTeamsProScreen();
+    }
+  }, true);
+
+  setInterval(function() {
+    forceSingleRow6Cols();
+    if (document.body.classList.contains('krd-teams-open')) {
+      var view = document.getElementById('krdTeamsProView');
+      if (view && (!view.innerHTML || view.innerHTML.trim() === '')) {
+        // İlk açılışta içerik boşsa Takımlar butonunu tekrar tetikle
+        var tBtn = document.getElementById('krdNavTeamsBtn');
+        if (tBtn && typeof tBtn.onclick === 'function') tBtn.onclick(new Event('click'));
+      }
+    }
+  }, 300);
+})();
+</script>
 </body></html>
 
 
