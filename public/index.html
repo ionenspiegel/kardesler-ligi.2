@@ -10854,93 +10854,6 @@ window.adminClTab = function() {
   }, 600);
 })();
 </script>
-<style id="krdMobileAdminAiFixCss">
-  /* Mobilde Yönetici KRD AI Butonu ve Modalının Alt Menü Altında Kalmasını Önle */
-  #krdMobileAdminAiFab {
-    display: none;
-    position: fixed !important;
-    right: 14px !important;
-    bottom: 84px !important;
-    z-index: 99998 !important;
-    background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
-    color: #ffffff !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-    border-radius: 999px !important;
-    padding: 11px 16px !important;
-    font-weight: 800 !important;
-    font-size: 13px !important;
-    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.55) !important;
-    align-items: center !important;
-    gap: 6px !important;
-    cursor: pointer !important;
-  }
-  body.krd-admin-page #krdMobileAdminAiFab,
-  body.adm #krdMobileAdminAiFab {
-    display: inline-flex !important;
-  }
-
-  /* Mevcut KRD AI Studio penceresi mobilde açıldığında tam ekran ve en üstte görünsün */
-  @media (max-width: 768px) {
-    #krdAiStudioModal, #krdAiPanel, [id*="krdAi" i][class*="modal" i], [id*="krdAi" i][class*="panel" i] {
-      position: fixed !important;
-      inset: 0 !important;
-      width: 100vw !important;
-      height: 100dvh !important;
-      max-width: 100vw !important;
-      max-height: 100dvh !important;
-      z-index: 99999 !important;
-      border-radius: 0 !important;
-      margin: 0 !important;
-      overflow-y: auto !important;
-    }
-  }
-</style>
-
-<script id="krdMobileAdminAiFixJs">
-(function() {
-  function syncAdminAiFab() {
-    var isAdmMode = /^#\/(yonetici|krd-kontrol)/i.test(location.hash || '') ||
-                    document.body.classList.contains('krd-admin-page') ||
-                    document.body.classList.contains('adm') ||
-                    !!window.isAdm;
-
-    var fab = document.getElementById('krdMobileAdminAiFab');
-    if (!isAdmMode) {
-      if (fab) fab.style.display = 'none';
-      return;
-    }
-
-    if (!fab) {
-      fab = document.createElement('button');
-      fab.id = 'krdMobileAdminAiFab';
-      fab.type = 'button';
-      fab.innerHTML = '✨ Yönetici KRD AI';
-      fab.onclick = function() {
-        if (typeof window.openKrdAiStudio === 'function') {
-          window.openKrdAiStudio();
-          return;
-        }
-        var trigger = document.querySelector('#krdAiStudioBtn, [data-krd-ai-open], [onclick*="krdAi" i], [onclick*="openAi" i]');
-        if (trigger) {
-          trigger.click();
-          return;
-        }
-        var panel = document.querySelector('#krdAiStudioModal, #krdAiPanel, [id*="krdAi" i]');
-        if (panel) {
-          panel.style.display = 'flex';
-          panel.style.visibility = 'visible';
-          panel.style.opacity = '1';
-        }
-      };
-      document.body.appendChild(fab);
-    }
-    fab.style.display = 'inline-flex';
-  }
-
-  window.addEventListener('hashchange', syncAdminAiFab);
-  setInterval(syncAdminAiFab, 1200);
-})();
-</script>
 <style id="krdNoBlinkFixtureCss">
   /* Maçlar & Fikstür bölümünde yanıp sönme, opaklık değişimi ve animasyonu sıfırla */
   #app, #app * {
@@ -11009,6 +10922,98 @@ window.adminClTab = function() {
       if (typeof window.render === 'function') window.render();
     }
   }, true);
+})();
+</script>
+<style id="krdVisual4FixesCss">
+  /* 1. Yönetici KRD AI butonunu tamamen yok et, normal AI ikonu tertemiz kalsın */
+  #krdMobileAdminAiFab, [id*="MobileAdminAi" i] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* 2. Spor Gazetesi Manşetleri ile ZİRVE RAPORU arasındaki boşluğu kesin kapat */
+  .sh {
+    margin-bottom: 6px !important;
+    padding-bottom: 4px !important;
+  }
+  .news-ticker {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    gap: 8px !important;
+  }
+  /* Başlık ile news-ticker arasına sıkışmış boş div/kutuları sıfırla */
+  .sh + *:not(.news-ticker):not(.tabs):not(.krd-weeks-bar):not(.card):not(.grid):not(section):not(table) {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 3. CANLI AKIŞ çubuğundaki yarım futbol topunu ve kesilen yazı taşmasını düzelt */
+  .ticker-wrap, .live-ticker, #krdLiveTickerWrap {
+    display: flex !important;
+    align-items: center !important;
+    overflow: hidden !important;
+    position: relative !important;
+  }
+  .ticker-wrap::before, .ticker-wrap::after,
+  .live-ticker::before, .live-ticker::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* 4. Takım Profili (Stuttgart Spor vb.) açıldığında üst başlığın ilk kartı kesmesini önle */
+  #krdTeamProfileModal > div,
+  [id*="TeamProfile" i] .modal-body,
+  [id*="teamModal" i] .modal-body {
+    padding-top: 12px !important;
+  }
+</style>
+
+<script id="krdVisual4FixesJs">
+(function() {
+  function cleanDomGlitches() {
+    // 1. Olası kalıntı Yönetici KRD AI butonunu DOM'dan sil
+    var badFab = document.getElementById('krdMobileAdminAiFab');
+    if (badFab) badFab.remove();
+
+    // 2. Spor Gazetesi Manşetleri başlığı ile haberler arasına girmiş boş kutuları gizle
+    document.querySelectorAll('.sh').forEach(function(sh) {
+      if ((sh.textContent || '').indexOf('Spor Gazetesi') !== -1) {
+        sh.style.marginBottom = '6px';
+        var next = sh.nextElementSibling;
+        while (next && !next.classList.contains('news-ticker') && (next.textContent || '').trim() === '') {
+          next.style.display = 'none';
+          next = next.nextElementSibling;
+        }
+        if (next && next.classList.contains('news-ticker')) {
+          next.style.marginTop = '0px';
+          next.style.paddingTop = '0px';
+          next.style.minHeight = '0px';
+        }
+      }
+    });
+
+    // 3. Takım profili modalı açıldığında üst header'ın alttaki istatistik kutusunu ezmesini engelle
+    document.querySelectorAll('div').forEach(function(el) {
+      if (el.textContent && el.textContent.indexOf('KAPAT') !== -1 && el.textContent.indexOf('SEZON • SIRA #') !== -1 && el.offsetHeight > 40 && el.offsetHeight < 140) {
+        var nextBox = el.nextElementSibling;
+        if (nextBox && nextBox.offsetHeight > 30) {
+          nextBox.style.marginTop = '8px';
+        }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', cleanDomGlitches);
+  } else {
+    cleanDomGlitches();
+  }
+  setInterval(cleanDomGlitches, 1000);
 })();
 </script>
 </body></html>
