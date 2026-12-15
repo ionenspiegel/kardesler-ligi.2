@@ -11887,7 +11887,7 @@ window.adminClTab = function() {
 
   setInterval(function() {
     injectTeamsNavItem();
-    if (isTeamsTabOpen) renderTeamsProView();
+    if (isTeamsTabOpen) { var v = document.getElementById("krdTeamsProView"); if (v && !v.dataset.rendered) { renderTeamsProView(); v.dataset.rendered = "1"; } }
   }, 1000);
 })();
 </script>
@@ -12026,6 +12026,47 @@ window.adminClTab = function() {
       }
     }
   }, 300);
+})();
+</script>
+<style id="krdTeamsScrollPreserveCss">
+  /* Takım seçici şerit akıcı ve kesintisiz sağa-sola kaysın */
+  .krd-tp-selector {
+    overflow-x: auto !important;
+    scroll-behavior: smooth;
+    touch-action: pan-x !important;
+    padding-right: 24px !important;
+  }
+  /* Sağ alttaki yuvarlak AI ikonunun yüzdelik rakamların üstüne binmesini önle */
+  .krd-tp-bar-lbl {
+    padding-right: 48px !important;
+  }
+  .krd-tp-card-title {
+    padding-right: 44px !important;
+  }
+</style>
+
+<script id="krdTeamsScrollPreserveJs">
+(function() {
+  var savedChipScrollLeft = 0;
+
+  // Kullanıcı takım şeridini kaydırdıkça mevcut kaydırma pozisyonunu hafızada tut
+  document.addEventListener('scroll', function(e) {
+    if (e.target && e.target.classList && e.target.classList.contains('krd-tp-selector')) {
+      savedChipScrollLeft = e.target.scrollLeft;
+    }
+  }, true);
+
+  // Bir takıma tıklandığında yeniden çizim sonrası kaydırma pozisyonunu (scrollLeft) anında geri yükle
+  document.addEventListener('click', function(e) {
+    var chip = e.target && e.target.closest ? e.target.closest('.krd-tp-chip') : null;
+    if (!chip) return;
+    var sel = chip.parentElement;
+    if (sel) savedChipScrollLeft = sel.scrollLeft;
+    setTimeout(function() {
+      var newSel = document.querySelector('#krdTeamsProView .krd-tp-selector');
+      if (newSel) newSel.scrollLeft = savedChipScrollLeft;
+    }, 10);
+  }, true);
 })();
 </script>
 </body></html>
