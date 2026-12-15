@@ -12069,6 +12069,52 @@ window.adminClTab = function() {
   }, true);
 })();
 </script>
+<script id="krdTeamsExitFixJs">
+(function() {
+  function exitTeamsViewAndActivate(targetBtn) {
+    document.body.classList.remove('krd-teams-open');
+
+    var view = document.getElementById('krdTeamsProView');
+    if (view) {
+      view.classList.remove('active');
+      view.style.setProperty('display', 'none', 'important');
+    }
+
+    var appEl = document.getElementById('app');
+    if (appEl) {
+      appEl.style.setProperty('display', 'block', 'important');
+    }
+
+    var tBtn = document.getElementById('krdNavTeamsBtn');
+    if (tBtn) {
+      tBtn.classList.remove('active', 'on');
+    }
+
+    if (targetBtn) {
+      targetBtn.classList.add('active', 'on');
+    }
+  }
+
+  // En üst seviyede (capturing) dinle: Takımlar dışındaki herhangi bir alt menü butonuna basılırsa Takımlar'ı anında kapat
+  document.addEventListener('pointerdown', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (!btn) return;
+    var nav = btn.closest('.krd-native-bottom-nav, #krdNativeBottomNav, #krdBottomNav, .krd-bottom-nav') || (document.getElementById('krdNavTeamsBtn') && document.getElementById('krdNavTeamsBtn').parentElement);
+    if (nav && nav.contains(btn) && btn.id !== 'krdNavTeamsBtn' && (btn.textContent || '').trim() !== 'Takımlar') {
+      exitTeamsViewAndActivate(btn);
+    }
+  }, true);
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (!btn) return;
+    var nav = btn.closest('.krd-native-bottom-nav, #krdNativeBottomNav, #krdBottomNav, .krd-bottom-nav') || (document.getElementById('krdNavTeamsBtn') && document.getElementById('krdNavTeamsBtn').parentElement);
+    if (nav && nav.contains(btn) && btn.id !== 'krdNavTeamsBtn' && (btn.textContent || '').trim() !== 'Takımlar') {
+      exitTeamsViewAndActivate(btn);
+    }
+  }, true);
+})();
+</script>
 </body></html>
 
 
