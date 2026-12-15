@@ -11056,6 +11056,841 @@ window.adminClTab = function() {
   setInterval(cleanDomGlitches, 1000);
 })();
 </script>
+<style id="krdTikTokStoryProCss">
+  /* Hikâye Kartı Modalı açıkken Kapat butonu kesinlikle en üstte ve tıklanabilir olsun */
+  #krdStoryModal,
+  [id*="story" i][class*="modal" i],
+  [id*="Story" i] {
+    z-index: 2147483645 !important;
+  }
+  button[data-krd-story-close="1"],
+  #krdStoryCloseBtnOverride {
+    position: relative !important;
+    z-index: 2147483647 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+  }
+</style>
+
+<script id="krdTikTokStoryProJs">
+(function() {
+  function hideStoryModalNow(fromEl) {
+    var modal = fromEl ? fromEl.closest('[id*="story" i], [class*="story" i], .modal, .modal-backdrop') : null;
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.remove('open', 'show', 'active');
+    }
+    document.querySelectorAll('[id*="story" i], [class*="story-modal" i], .modal-backdrop').forEach(function(el) {
+      if ((el.textContent || '').indexOf('PNG İndir') !== -1 || el.id.toLowerCase().indexOf('story') !== -1) {
+        el.style.display = 'none';
+        el.classList.remove('open', 'show', 'active');
+      }
+    });
+    document.body.style.overflow = '';
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function download1080x1920TikTokPng(modalRoot) {
+    var W = 1080, H = 1920;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    // 1. Derin Stadyum Arka Plan Gradyanı
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#040914');
+    bg.addColorStop(0.45, '#0b192c');
+    bg.addColorStop(1, '#050b16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Üst ışık halesi
+    var glow = ctx.createRadialGradient(W / 2, 220, 40, W / 2, 220, 620);
+    glow.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+    glow.addColorStop(0.6, 'rgba(56, 189, 248, 0.08)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, 900);
+
+    // Dış çerçeve kartı
+    roundRect(ctx, 56, 72, W - 112, H - 144, 44);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.stroke();
+
+    // Aktif sekmeyi tespit et (Puan Durumu mu yoksa Son Maçlar / H1, H2... mi?)
+    var activeTabBtn = modalRoot ? modalRoot.querySelector('button.on, button.active, [aria-selected="true"]') : null;
+    var modeText = activeTabBtn ? (activeTabBtn.textContent || '').trim() : 'Puan Durumu';
+    var isFixturesMode = /^(Son Maçlar|H\d+)$/i.test(modeText);
+
+    // Veri okuma (window.S üzerinden gerçek ve eksiksiz veri)
+    var Sdata = window.S || {};
+    var teams = Array.isArray(Sdata.teams) ? Sdata.teams : [];
+    var matches = Array.isArray(Sdata.matches) ? Sdata.matches : [];
+    var seasonName = (Sdata.settings && Sdata.settings.season_name) ? Sdata.settings.season_name : 'KRD 2026 • 3. SEZON';
+    var playedCount = matches.filter(function(m) { return m.played; }).length;
+
+    // Üst Başlık Bloğu
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+    ctx.fillText(seasonName.toUpperCase() + ' • ' + playedCount + ' MAÇ OYNANDI', W / 2, 165);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 64px system-ui, -apple-system, sans-serif';
+    ctx.fillText('🏆 KRD PES LİGİ', W / 2, 245);
+
+    // Alt başlık rozeti
+    roundRect(ctx, W / 2 - 240, 275, 480, 52, 26);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText(isFixturesMode ? ('⚽ ' + modeText.toUpperCase() + ' SONUÇLARI') : ('📊 PUAN DURUMU (' + teams.length + ' TAKIM)'), W / 2, 310);
+
+    if (!isFixturesMode) {
+      // PUAN DURUMU TABLOSU ÇİZİMİ (1080x1920 KUSURSUZ HİZALI)
+      var tableMap = {};
+      teams.forEach(function(t) {
+        tableMap[t.id] = { id: t.id, name: t.name, color: t.color || '#38bdf8', p: 0, gf: 0, ga: 0, pts: Number(t.bonus_pts || 0) - Number(t.penalty_pts || 0) };
+      });
+      matches.forEach(function(m) {
+        if (!m.played) return;
+        var h = tableMap[m.home_id], a = tableMap[m.away_id];
+        if (!h || !a) return;
+        var hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+        h.p++; a.p++;
+        h.gf += hs; h.ga += aws;
+        a.gf += aws; a.ga += hs;
+        if (hs > aws) h.pts += 3;
+        else if (aws > hs) a.pts += 3;
+        else { h.pts += 1; a.pts += 1; }
+      });
+
+      var rows = Object.values(tableMap).sort(function(x, y) {
+        if (y.pts !== x.pts) return y.pts - x.pts;
+        var gdY = y.gf - y.ga, gdX = x.gf - x.ga;
+        if (gdY !== gdX) return gdY - gdX;
+        return y.gf - x.gf;
+      });
+
+      // Sütun Başlıkları
+      var headerY = 395;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('#', 110, headerY);
+      ctx.fillText('TAKIM', 175, headerY);
+      ctx.textAlign = 'center';
+      ctx.fillText('O', 735, headerY);
+      ctx.fillText('AV', 835, headerY);
+      ctx.fillText('PUAN', 940, headerY);
+
+      var startY = 425;
+      var rowH = Math.min(126, Math.floor(1320 / Math.max(rows.length, 1)));
+
+      rows.forEach(function(r, idx) {
+        var y = startY + idx * rowH;
+        var boxH = rowH - 14;
+
+        roundRect(ctx, 92, y, W - 184, boxH, 22);
+        if (idx === 0) {
+          ctx.fillStyle = 'rgba(234, 179, 8, 0.16)';
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+        } else if (idx === 1) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+        } else if (idx === 2) {
+          ctx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+        } else {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        }
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        var midY = y + boxH / 2 + 10;
+
+        // Sıra numarası
+        ctx.textAlign = 'left';
+        ctx.fillStyle = idx === 0 ? '#facc15' : (idx === 1 ? '#e2e8f0' : (idx === 2 ? '#fb923c' : '#94a3b8'));
+        ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+        ctx.fillText((idx + 1) + '.', 114, midY);
+
+        // Takım dairesel rozeti
+        var cx = 205, cy = y + boxH / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+        ctx.fillStyle = r.color || '#0284c7';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+        var initials = (r.name || 'KRD').replace(/[^a-zA-Z0-9ğüşöçıİĞÜŞÖÇ]/g, '').slice(0, 3).toUpperCase();
+        ctx.fillText(initials, cx, cy + 7);
+
+        // Takım adı (tam ve kesilmeden)
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+        var dispName = r.name || '';
+        if (dispName.length > 18) dispName = dispName.slice(0, 17) + '…';
+        ctx.fillText(dispName, 252, midY);
+
+        // Oynanan (O)
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+        ctx.fillText(String(r.p), 735, midY);
+
+        // Averaj (AV)
+        var gd = r.gf - r.ga;
+        ctx.fillStyle = gd > 0 ? '#38bdf8' : (gd < 0 ? '#f87171' : '#94a3b8');
+        ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+        ctx.fillText((gd > 0 ? '+' : '') + gd, 835, midY);
+
+        // Puan (P)
+        ctx.fillStyle = '#10b981';
+        ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+        ctx.fillText(r.pts + ' P', 940, midY);
+      });
+    } else {
+      // SON MAÇLAR / HAFTA FİKSTÜRÜ ÇİZİMİ (1080x1920)
+      var list = matches.slice();
+      if (/^H(\d+)$/i.test(modeText)) {
+        var wkNum = Number(modeText.replace(/\D/g, ''));
+        list = list.filter(function(m) { return Number(m.week) === wkNum; });
+      } else {
+        list = list.filter(function(m) { return m.played; }).slice(-10).reverse();
+      }
+      var tMap = {};
+      teams.forEach(function(t) { tMap[t.id] = t.name; });
+
+      var mStartY = 395;
+      var mRowH = Math.min(130, Math.floor(1340 / Math.max(list.length, 1)));
+      list.slice(0, 10).forEach(function(m, i) {
+        var y = mStartY + i * mRowH;
+        var bh = mRowH - 16;
+        roundRect(ctx, 92, y, W - 184, bh, 22);
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        var my = y + bh / 2 + 10;
+        var hName = (tMap[m.home_id] || 'Ev Sahibi').slice(0, 15);
+        var aName = (tMap[m.away_id] || 'Deplasman').slice(0, 15);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+        ctx.fillText(hName, W / 2 - 115, my);
+
+        // Skor kutusu
+        roundRect(ctx, W / 2 - 90, y + 16, 180, bh - 32, 16);
+        ctx.fillStyle = m.played ? 'rgba(16, 185, 129, 0.2)' : 'rgba(148, 163, 184, 0.15)';
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = m.played ? '#34d399' : '#94a3b8';
+        ctx.font = '900 34px system-ui, -apple-system, sans-serif';
+        ctx.fillText(m.played ? (m.hs + ' - ' + m.aws) : 'VS', W / 2, my);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+        ctx.fillText(aName, W / 2 + 115, my);
+      });
+    }
+
+    // Alt TikTok İmza Satırı
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('📱 KRD PES LİGİ • RESMİ TİKTOK PUAN & SKOR KARTI', W / 2, H - 105);
+
+    // İndirme Tetikle
+    canvas.toBlob(function(blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'krd-pes-ligi-tiktok-1080x1920.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 300);
+    }, 'image/png', 1.0);
+  }
+
+  // Tüm tıklamaları en üst seviyede yakala:
+  // 1) "✕ Kapat" butonuna basılınca modalı anında kapat
+  // 2) "PNG İndir" butonuna basılınca kristal netlikte 1080x1920 TikTok PNG indir
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : e.target;
+    if (!btn) return;
+    var label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+
+    if (/kapat|^x$|^×$|^✕$/i.test(label) && btn.closest('[id*="story" i], [class*="story" i], .modal, .modal-backdrop')) {
+      e.preventDefault();
+      e.stopPropagation();
+      hideStoryModalNow(btn);
+      return;
+    }
+
+    if (/PNG İndir/i.test(label)) {
+      e.preventDefault();
+      e.stopPropagation();
+      var modalRoot = btn.closest('[id*="story" i], [class*="story" i], .modal, div');
+      download1080x1920TikTokPng(modalRoot);
+    }
+  }, true);
+})();
+</script>
+<style id="krdTeamsProTabCss">
+  /* Alt navigasyon barını 6 sekmeye kusursuz sıkıştır (taşma ve bozulma sıfır) */
+  #krdBottomNav, .krd-bottom-nav, nav[id*="bottom" i] {
+    display: grid !important;
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 2px !important;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) 4px !important;
+  }
+  #krdBottomNav button, #krdBottomNav a,
+  .krd-bottom-nav button, .krd-bottom-nav a,
+  nav[id*="bottom" i] button, nav[id*="bottom" i] a {
+    min-width: 0 !important;
+    padding: 6px 2px !important;
+    font-size: 10.5px !important;
+    letter-spacing: -0.2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Takımlar Vitrini Konteyneri */
+  #krdTeamsProView {
+    display: none;
+    padding: 8px 0 92px 0;
+    animation: krdTeamFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #krdTeamsProView.active {
+    display: block;
+  }
+
+  @keyframes krdTeamFadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .krd-tp-header {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.88));
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  }
+  .krd-tp-header h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    color: #f8fafc;
+    letter-spacing: 0.2px;
+  }
+  .krd-tp-header span {
+    font-size: 11px;
+    font-weight: 800;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  /* Yatay Kaydırılabilir Takım Seçici Şerit */
+  .krd-tp-selector {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 2px 12px 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .krd-tp-selector::-webkit-scrollbar { display: none; }
+
+  .krd-tp-chip {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .krd-tp-chip.on {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.35), rgba(16, 185, 129, 0.25));
+    border-color: #38bdf8;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+  }
+  .krd-tp-chip-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  /* Seçili Takım Analiz Kartı */
+  .krd-tp-hero {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.92));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+  }
+  .krd-tp-hero-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .krd-tp-emblem {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+  }
+  .krd-tp-title h3 {
+    margin: 0 0 4px 0;
+    font-size: 20px;
+    font-weight: 900;
+    color: #f8fafc;
+  }
+  .krd-tp-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .krd-tp-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .krd-tp-badge.gold {
+    background: rgba(234, 179, 8, 0.16);
+    color: #facc15;
+    border-color: rgba(250, 204, 21, 0.35);
+  }
+
+  /* 4 Ana Sayısal Kutu (Gol, Yenilen, Averaj, Puan) */
+  .krd-tp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .krd-tp-kpi {
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .krd-tp-kpi b {
+    display: block;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+  .krd-tp-kpi span {
+    display: block;
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-top: 3px;
+    font-weight: 700;
+  }
+
+  /* Animasyonlu Güç & Verimlilik Barları */
+  .krd-tp-card {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 12px;
+  }
+  .krd-tp-card-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e2e8f0;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .krd-tp-bar-row {
+    margin-bottom: 11px;
+  }
+  .krd-tp-bar-row:last-child { margin-bottom: 0; }
+  .krd-tp-bar-lbl {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 5px;
+  }
+  .krd-tp-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.9);
+    overflow: hidden;
+  }
+  .krd-tp-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* W-D-L Oran Çubuğu & Detay Satırları */
+  .krd-tp-wdl-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(30, 41, 59, 0.9);
+    margin: 8px 0 10px 0;
+  }
+  .krd-tp-stat-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .krd-tp-stat-item {
+    background: rgba(2, 6, 23, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+    padding: 9px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .krd-tp-stat-item span { color: #94a3b8; font-weight: 600; }
+  .krd-tp-stat-item b { color: #f8fafc; font-weight: 800; }
+</style>
+
+<script id="krdTeamsProTabJs">
+(function() {
+  var selectedTeamId = null;
+  var isTeamsTabOpen = false;
+
+  function computeTeamAnalytics() {
+    var Sdata = window.S || {};
+    var teams = Array.isArray(Sdata.teams) ? Sdata.teams : [];
+    var matches = Array.isArray(Sdata.matches) ? Sdata.matches : [];
+    var archives = Array.isArray(Sdata.archives) ? Sdata.archives : [];
+    var players = Array.isArray(Sdata.players) ? Sdata.players : [];
+
+    var map = {};
+    teams.forEach(function(t) {
+      map[t.id] = {
+        id: t.id,
+        name: t.name || 'Takım',
+        color: t.color || '#0284c7',
+        played: 0, w: 0, d: 0, l: 0,
+        gf: 0, ga: 0,
+        cs: 0, // Gol yemediği maç (Clean Sheet)
+        homePts: 0, awayPts: 0,
+        biggestWin: null,
+        biggestDiff: -1,
+        bonus: Number(t.bonus_pts || 0),
+        penalty: Number(t.penalty_pts || 0),
+        pts: Number(t.bonus_pts || 0) - Number(t.penalty_pts || 0),
+        titles: 0
+      };
+    });
+
+    // Şampiyonlar müzesinden geçmiş şampiyonluk sayısı
+    archives.forEach(function(a) {
+      var champ = String(a.champion || '').toLowerCase();
+      Object.values(map).forEach(function(tm) {
+        if (champ && tm.name.toLowerCase().indexOf(champ) !== -1) tm.titles++;
+      });
+    });
+
+    matches.forEach(function(m) {
+      if (!m.played) return;
+      var h = map[m.home_id], a = map[m.away_id];
+      if (!h || !a) return;
+      var hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+
+      h.played++; a.played++;
+      h.gf += hs; h.ga += aws;
+      a.gf += aws; a.ga += hs;
+      if (aws === 0) h.cs++;
+      if (hs === 0) a.cs++;
+
+      if (hs > aws) {
+        h.w++; a.l++;
+        h.pts += 3; h.homePts += 3;
+        if ((hs - aws) > h.biggestDiff) { h.biggestDiff = hs - aws; h.biggestWin = hs + '-' + aws + ' (' + a.name + ')'; }
+      } else if (aws > hs) {
+        a.w++; h.l++;
+        a.pts += 3; a.awayPts += 3;
+        if ((aws - hs) > a.biggestDiff) { a.biggestDiff = aws - hs; a.biggestWin = aws + '-' + hs + ' (' + h.name + ')'; }
+      } else {
+        h.d++; a.d++;
+        h.pts += 1; a.pts += 1;
+        h.homePts += 1; a.awayPts += 1;
+      }
+    });
+
+    var ranked = Object.values(map).sort(function(x, y) {
+      if (y.pts !== x.pts) return y.pts - x.pts;
+      var gdY = y.gf - y.ga, gdX = x.gf - x.ga;
+      if (gdY !== gdX) return gdY - gdX;
+      return y.gf - x.gf;
+    });
+
+    ranked.forEach(function(item, i) {
+      item.rank = i + 1;
+      item.gd = item.gf - item.ga;
+      item.gpg = item.played ? (item.gf / item.played).toFixed(2) : '0.00';
+      item.gapg = item.played ? (item.ga / item.played).toFixed(2) : '0.00';
+      item.winRate = item.played ? Math.round((item.w / item.played) * 100) : 0;
+      item.topPlayers = players.filter(function(p) { return Number(p.team_id) === Number(item.id); });
+    });
+
+    return ranked;
+  }
+
+  function renderTeamsProView() {
+    var view = document.getElementById('krdTeamsProView');
+    if (!view) return;
+    var list = computeTeamAnalytics();
+    if (!list.length) {
+      view.innerHTML = '<div class="krd-tp-card">Takım verileri yükleniyor...</div>';
+      return;
+    }
+    if (!selectedTeamId || !list.some(function(x) { return x.id === selectedTeamId; })) {
+      selectedTeamId = list[0].id;
+    }
+    var cur = list.find(function(x) { return x.id === selectedTeamId; }) || list[0];
+
+    // Güç endeksleri (0-100 arası animasyonlu barlar)
+    var maxGf = Math.max.apply(null, list.map(function(x) { return x.gf; }).concat([1]));
+    var atkPower = Math.min(100, Math.round((cur.gf / maxGf) * 100));
+    var defPower = cur.played ? Math.max(15, Math.min(100, Math.round(100 - (cur.ga / (cur.played * 4)) * 100))) : 50;
+    var formPower = cur.played ? Math.min(100, Math.round((cur.pts / (cur.played * 3)) * 100)) : 0;
+
+    var wPct = cur.played ? Math.round((cur.w / cur.played) * 100) : 0;
+    var dPct = cur.played ? Math.round((cur.d / cur.played) * 100) : 0;
+    var lPct = Math.max(0, 100 - wPct - dPct);
+
+    var initials = cur.name.replace(/[^a-zA-Z0-9ğüşöçıİĞÜŞÖÇ]/g, '').slice(0, 3).toUpperCase() || 'KRD';
+
+    var chipsHtml = list.map(function(t) {
+      var ini = t.name.replace(/[^a-zA-Z0-9ğüşöçıİĞÜŞÖÇ]/g, '').slice(0, 2).toUpperCase();
+      return '<button type="button" class="krd-tp-chip ' + (t.id === cur.id ? 'on' : '') + '" data-tid="' + t.id + '">' +
+        '<span class="krd-tp-chip-dot" style="background:' + t.color + '">' + ini + '</span>' +
+        '<span>' + t.name + '</span>' +
+      '</button>';
+    }).join('');
+
+    var playersHtml = cur.topPlayers.length
+      ? cur.topPlayers.map(function(p) {
+          return '<div class="krd-tp-stat-item"><span>⚽ ' + (p.name || 'Oyuncu') + '</span><b>' + (p.goals || 0) + 'G • ' + (p.assists || 0) + 'A</b></div>';
+        }).join('')
+      : '<div style="font-size:12px;color:#94a3b8;grid-column:1/-1;">Bu takım için henüz bireysel gol/asist kaydı girilmemiş.</div>';
+
+    view.innerHTML =
+      '<div class="krd-tp-header">' +
+        '<h2>🛡️ Kulüp & İstatistik Merkezi</h2>' +
+        '<span>' + list.length + ' KULÜP</span>' +
+      '</div>' +
+      '<div class="krd-tp-selector">' + chipsHtml + '</div>' +
+      '<div class="krd-tp-hero">' +
+        '<div class="krd-tp-hero-top">' +
+          '<div class="krd-tp-emblem" style="background:linear-gradient(135deg,' + cur.color + ',#0f172a)">' + initials + '</div>' +
+          '<div class="krd-tp-title">' +
+            '<h3>' + cur.name + '</h3>' +
+            '<div class="krd-tp-badges">' +
+              '<span class="krd-tp-badge">Lig Sırası: #' + cur.rank + '</span>' +
+              '<span class="krd-tp-badge">Galibiyet: %' + cur.winRate + '</span>' +
+              (cur.titles > 0 ? '<span class="krd-tp-badge gold">🏆 ' + cur.titles + 'x Şampiyon</span>' : '') +
+              (cur.penalty > 0 ? '<span class="krd-tp-badge" style="color:#f87171;border-color:rgba(248,113,113,0.4)">⚠️ -' + cur.penalty + ' Ceza</span>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="krd-tp-kpi-grid">' +
+          '<div class="krd-tp-kpi"><b style="color:#38bdf8">' + cur.gf + '</b><span>⚽ Atılan Gol</span></div>' +
+          '<div class="krd-tp-kpi"><b style="color:#f87171">' + cur.ga + '</b><span>🥅 Yenilen Gol</span></div>' +
+          '<div class="krd-tp-kpi"><b style="color:' + (cur.gd >= 0 ? '#34d399' : '#fb7185') + '">' + (cur.gd > 0 ? '+' : '') + cur.gd + '</b><span>📊 Averaj</span></div>' +
+          '<div class="krd-tp-kpi"><b style="color:#facc15">' + cur.pts + '</b><span>🏆 Toplam Puan</span></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="krd-tp-card">' +
+        '<div class="krd-tp-card-title"><span>⚡ Kulüp Güç & Performans Analizi</span><span style="color:#38bdf8">' + cur.played + ' Maç</span></div>' +
+        '<div class="krd-tp-bar-row">' +
+          '<div class="krd-tp-bar-lbl"><span>🔥 Hücum & Gol Gücü</span><span>' + cur.gpg + ' Gol/Maç (%' + atkPower + ')</span></div>' +
+          '<div class="krd-tp-track"><div class="krd-tp-fill" style="width:' + atkPower + '%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div>' +
+        '</div>' +
+        '<div class="krd-tp-bar-row">' +
+          '<div class="krd-tp-bar-lbl"><span>🛡️ Savunma Direnci</span><span>' + cur.gapg + ' Yenen/Maç (%' + defPower + ')</span></div>' +
+          '<div class="krd-tp-track"><div class="krd-tp-fill" style="width:' + defPower + '%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>' +
+        '</div>' +
+        '<div class="krd-tp-bar-row">' +
+          '<div class="krd-tp-bar-lbl"><span>📈 Puan Toplama Verimliliği</span><span>%' + formPower + '</span></div>' +
+          '<div class="krd-tp-track"><div class="krd-tp-fill" style="width:' + formPower + '%;background:linear-gradient(90deg,#d97706,#facc15)"></div></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="krd-tp-card">' +
+        '<div class="krd-tp-card-title"><span>🎯 Sezon Geçmişi & Rekorlar</span><span>' + cur.w + 'G • ' + cur.d + 'B • ' + cur.l + 'M</span></div>' +
+        '<div class="krd-tp-wdl-bar">' +
+          '<div style="width:' + wPct + '%;background:#10b981" title="Galibiyet"></div>' +
+          '<div style="width:' + dPct + '%;background:#f59e0b" title="Beraberlik"></div>' +
+          '<div style="width:' + lPct + '%;background:#ef4444" title="Mağlubiyet"></div>' +
+        '</div>' +
+        '<div class="krd-tp-stat-list">' +
+          '<div class="krd-tp-stat-item"><span>🧤 Gol Yemediği Maç</span><b>' + cur.cs + ' Maç</b></div>' +
+          '<div class="krd-tp-stat-item"><span>🏠 İç / ✈️ Dış Puan</span><b>' + cur.homePts + ' / ' + cur.awayPts + ' P</b></div>' +
+          '<div class="krd-tp-stat-item" style="grid-column:1/-1"><span>🏅 En Farklı Galibiyet</span><b>' + (cur.biggestWin || 'Henüz yok') + '</b></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="krd-tp-card">' +
+        '<div class="krd-tp-card-title"><span>🌟 Kadro & Oyuncu Katkıları</span></div>' +
+        '<div class="krd-tp-stat-list">' + playersHtml + '</div>' +
+      '</div>';
+
+    view.querySelectorAll('.krd-tp-chip').forEach(function(btn) {
+      btn.onclick = function() {
+        selectedTeamId = Number(btn.getAttribute('data-tid'));
+        renderTeamsProView();
+      };
+    });
+  }
+
+  function setTeamsTabState(open) {
+    isTeamsTabOpen = open;
+    var appEl = document.getElementById('app');
+    var view = document.getElementById('krdTeamsProView');
+    if (!view && appEl && appEl.parentNode) {
+      view = document.createElement('div');
+      view.id = 'krdTeamsProView';
+      appEl.parentNode.insertBefore(view, appEl.nextSibling);
+    }
+    if (open) {
+      if (appEl) appEl.style.display = 'none';
+      if (view) {
+        view.classList.add('active');
+        renderTeamsProView();
+      }
+      document.querySelectorAll('#krdBottomNav button, .krd-bottom-nav button, nav[id*="bottom" i] button').forEach(function(b) {
+        if (b.id === 'krdNavTeamsBtn') b.classList.add('active', 'on');
+        else b.classList.remove('active', 'on');
+      });
+    } else {
+      if (view) view.classList.remove('active');
+      if (appEl) appEl.style.display = '';
+    }
+  }
+
+  function injectTeamsNavItem() {
+    var nav = document.getElementById('krdBottomNav') || document.querySelector('.krd-bottom-nav, nav[id*="bottom" i]');
+    if (!nav) return;
+    if (!document.getElementById('krdNavTeamsBtn')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'krdNavTeamsBtn';
+      btn.innerHTML = '<div style="font-size:17px;line-height:1.1">🛡️</div><div>Takımlar</div>';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setTeamsTabState(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      // Puan sekmesinin hemen sağına yerleştir
+      var items = nav.querySelectorAll('button, a');
+      if (items.length >= 2) {
+        nav.insertBefore(btn, items[2]);
+      } else {
+        nav.appendChild(btn);
+      }
+
+      // Diğer alt menü sekmelerine basıldığında Takımlar görünümünü kapat
+      nav.querySelectorAll('button, a').forEach(function(other) {
+        if (other.id !== 'krdNavTeamsBtn') {
+          other.addEventListener('click', function() {
+            setTeamsTabState(false);
+          }, true);
+        }
+      });
+    }
+  }
+
+  setInterval(function() {
+    injectTeamsNavItem();
+    if (isTeamsTabOpen) renderTeamsProView();
+  }, 1000);
+})();
+</script>
 </body></html>
 
 
