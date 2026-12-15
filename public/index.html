@@ -1,5 +1,45 @@
 ﻿<!doctype html>
 <html lang="tr"><head>
+<script id="krdBodyClassLockJs">
+(function() {
+  function isRealAdminRoute() {
+    var h = (location.hash || '').toLowerCase();
+    var p = (location.pathname || '').toLowerCase();
+    return h.indexOf('yonetici') !== -1 || h.indexOf('krd-kontrol') !== -1 || p.indexOf('yonetici') !== -1 || p.indexOf('krd-kontrol') !== -1;
+  }
+
+  function enforceBodyClass() {
+    if (!document.body) return;
+    if (isRealAdminRoute()) {
+      if (!document.body.classList.contains('krd-admin-page')) {
+        document.body.classList.add('krd-admin-page');
+      }
+    } else {
+      if (document.body.classList.contains('krd-admin-page')) {
+        document.body.classList.remove('krd-admin-page');
+      }
+      if (document.body.classList.contains('adm')) {
+        document.body.classList.remove('adm');
+      }
+    }
+  }
+
+  // DOMTokenList.prototype.add'i kancala: Normal sayfadayken hiçbir script 'krd-admin-page' ekleyemesin!
+  var origAdd = DOMTokenList.prototype.add;
+  DOMTokenList.prototype.add = function() {
+    for (var i = 0; i < arguments.length; i++) {
+      if ((arguments[i] === 'krd-admin-page' || arguments[i] === 'adm') && this === (document.body && document.body.classList) && !isRealAdminRoute()) {
+        return;
+      }
+    }
+    return origAdd.apply(this, arguments);
+  };
+
+  window.addEventListener('hashchange', enforceBodyClass);
+  document.addEventListener('DOMContentLoaded', enforceBodyClass);
+  setInterval(enforceBodyClass, 150);
+})();
+</script>
 <script>
 (function(){
   if(window.__krdFastFetchDedupe) return;
