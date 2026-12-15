@@ -4344,7 +4344,7 @@ function home(){
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
  ${playoffSection()}
  
- ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="tabs">${weeks.map(w=>`<button class="${htab===w?'on':''}" onclick="htab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
+ ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="krd-weeks-bar">${weeks.map(w=>`<button type="button" data-week="${w}" class="krd-wk-btn ${htab===w?'on':''}" onclick="event.stopPropagation();htab=${w};window.__krdLastHtab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
  <section id="krdChampionsMuseum" class="krd-champions-museum">
   <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>
   ${ars.length?`<div class="krd-champions-museum-grid">${ars.map(a=>{const details=archiveCardDetails(a);return `<article class="champ krd-champion-card" onclick="archView=${a.id};render()">
@@ -10954,28 +10954,61 @@ window.adminClTab = function() {
   }
 </style>
 
-<script id="krdNoBlinkFixtureJs">
-(function() {
-  // Arka planda veri değişmediyse gereksiz render() tetiklenmesini engelle (yanıp sönmeyi bitirir)
-  var lastDataHash = '';
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function(force) {
-      try {
-        if (!force && window.S) {
-          var h = JSON.stringify({
-            m: (S.matches || []).map(function(x) { return [x.id, x.hs, x.aws, x.played, x.live, x.week]; }),
-            t: (S.teams || []).length,
-            w: window.wk,
-            tab: window.tab
-          });
-          if (h === lastDataHash) return;
-          lastDataHash = h;
-        }
-      } catch (e) {}
-      return origRender.apply(this, arguments);
-    };
+<style id="krdWeeksFixFinalCss">
+  /* Hafta butonları (H1, H2, H3...) kesin görünsün, tıklansın ve kaybolmasın */
+  .krd-weeks-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 8px 0 12px 0 !important;
+    position: relative !important;
+    z-index: 50 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
+  .krd-wk-btn {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    padding: 7px 13px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    color: #e2e8f0 !important;
+    font-weight: 800 !important;
+    font-size: 12.5px !important;
+    position: relative !important;
+    z-index: 51 !important;
+    touch-action: manipulation !important;
+  }
+  .krd-wk-btn.on {
+    background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
+    color: #ffffff !important;
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
+  }
+
+  /* Maç kartlarının saniyelerle yanıp sönmesini veya yeniden animasyon yapmasını engelle */
+  #app, #app .mcard, #app .match, #app .card {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+</style>
+
+<script id="krdWeeksFixFinalJs">
+(function() {
+  // Herhangi bir katman tıklamayı engellese bile H1, H2, H3 butonlarına dokunulduğunda kesin çalıştır
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.krd-wk-btn') : null;
+    if (!btn) return;
+    var w = Number(btn.getAttribute('data-week'));
+    if (w > 0) {
+      window.__krdLastHtab = w;
+      try { if (typeof htab !== 'undefined') htab = w; } catch (err) {}
+      if (typeof window.render === 'function') window.render();
+    }
+  }, true);
 })();
 </script>
 </body></html>
