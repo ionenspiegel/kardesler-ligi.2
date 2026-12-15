@@ -3845,6 +3845,60 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   setInterval(refreshPushStatsCard, 1200);
 })();
 </script>
+<style id="krdFinalVisualPolishCss">
+  /* 1. SPOR GAZETESİ ALTINDAKİ DEV BOŞLUĞU SIFIRLA */
+  .news-ticker {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 4px 0 !important;
+    margin: 4px 0 8px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .news-item {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* 2. PUAN DURUMU TABLOSUNDA TAKIM İSİMLERİ VE YILDIZLAR KESİLMESİN */
+  .card.tw {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .card.tw table {
+    min-width: 580px !important;
+    width: 100% !important;
+  }
+  .card.tw th.n,
+  .card.tw td.n {
+    min-width: 150px !important;
+    max-width: none !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
+  .card.tw .tlink {
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  /* 3. CANLI AKIŞ YAZILARININ ÜST ÜSTE BİNMESİNİ ENGELLE */
+  #krdLiveTickerWrap, .ticker-wrap, .live-ticker {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+  #krdLiveTickerWrap > *, .ticker-wrap > *, .live-ticker > * {
+    position: static !important;
+    transform: none !important;
+  }
+</style>
 </head><body><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
@@ -11034,8 +11088,7 @@ setInterval(function() {
   setInterval(renderMainMenuLiveDraw, 15000);
 })();
 </script>
-<script src="/js/draw.js" defer></script>
-    <script src="/js/admin-login.js?v=20261207m1" defer></script>
+<script src="/js/admin-login.js?v=20261207m1" defer></script>
   <script src="/js/home-layout-fix.js?v=20261207-ui-stability-01" defer></script>
 <script id="krdTypingScrollLock">
 (function(){
