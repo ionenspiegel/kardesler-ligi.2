@@ -5815,7 +5815,7 @@ events.onmessage = async () => {
         <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;max-height:150px;overflow-y:auto;">${serverLogHtml || '<div style="padding:6px;font-size:12px;color:#64748b;">Kayıt yok</div>'}</div>
       `;
     } catch (err) {
-      box.innerHTML = '<div style="color:#f87171;font-size:12.5px;">Altyapı verisi alınamadı: ' + (err.message || err) + '</div>';
+      console.error('Altyapi hatasi:', err); box.innerHTML = '<div style="color:#f87171;font-size:12.5px;">Altyapı verisi şu an alınamadı.</div>';
     }
   };
 })();
@@ -6108,7 +6108,7 @@ events.onmessage = async () => {
           out.innerHTML = '<div style="color:#f87171;">⚠️ Hata: ' + escLocal(errDetail) + '</div>';
         }
       } catch (e) {
-        out.innerHTML = '<div style="color:#f87171;">⚠️ Bağlantı/Yetki hatası: ' + escLocal(e && e.message ? e.message : String(e)) + '</div>';
+        console.error('Analiz hatasi:', e); out.innerHTML = '<div style="color:#f87171;">⚠️ Bağlantı veya yetki sorunu oluştu.</div>';
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -14641,6 +14641,67 @@ window.adminClTab = function() {
   if (document.body || document.documentElement) {
     observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
   }
+})();
+</script>
+<style id="krdOverlapSpacingFixStyle">
+  .krd-champion-card {
+    margin-bottom: 24px !important;
+    clear: both !important;
+    z-index: 2 !important;
+  }
+  .krd-champion-card + div,
+  .krd-champion-card + section,
+  .krd-champions-museum-grid + div,
+  .krd-champions-museum-grid + section {
+    margin-top: 18px !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  .card,
+  section,
+  article {
+    overflow-wrap: break-word !important;
+  }
+  button {
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+</style>
+<style id="krdAuditMobileLayoutStyle">
+  html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+  .krd-champion-card {
+    margin-bottom: 24px !important;
+    clear: both !important;
+    z-index: 2 !important;
+  }
+  .krd-champion-card + div,
+  .krd-champion-card + section,
+  .krd-champions-museum-grid + div,
+  .krd-champions-museum-grid + section {
+    margin-top: 18px !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  .card, section, article {
+    overflow-wrap: break-word !important;
+  }
+  button {
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+</style>
+<script id="krdAuditErrorGuardScript">
+(function() {
+  window.addEventListener('error', function(ev) {
+    if (ev && ev.message) {
+      console.error('Sayfa hatasi:', ev.message);
+    }
+  });
 })();
 </script>
 </body></html>

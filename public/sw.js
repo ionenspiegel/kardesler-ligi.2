@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261212-stable-v20261217-010220';
+const CACHE = 'krd-cache-20261217-audit-v1';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 
 self.addEventListener('install', event => {
@@ -25,14 +25,14 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
-  // krd-skip-media: Range/206 ve medya dosyalari onbellege alinmaz
-  if (req.headers.has('range') || /\.(mp3|ogg|wav|m4a|mp4|webm)$/i.test(url.pathname)) return;
 
+  const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
   event.respondWith(
-    fetch((req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') ? new Request(req, { cache: 'no-store' }) : req)
+    fetch(isHtml ? new Request(req, { cache: 'no-store' }) : req)
       .then(res => {
-        if (res.ok && res.status === 200 && url.origin === self.location.origin) {
+        if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
@@ -44,20 +44,22 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('push', event => {
   let data = { title: 'KRD Ligi', body: 'Ligde yeni bir gelişme var!', url: '/' };
-  try {
-    if (event.data) data = { ...data, ...event.data.json() };
-  } catch (e) {
-    if (event.data) data.body = event.data.text();
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') data = Object.assign(data, parsed);
+    } catch (_) {
+      const txt = event.data.text();
+      if (txt) data.body = txt;
+    }
   }
   event.waitUntil(
     self.registration.showNotification(data.title || 'KRD Ligi', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'krd-cache-20261212-stable-v20261217-010220' + Date.now(),
+      tag: CACHE + '-' + Date.now(),
       renotify: true,
-      requireInteraction: false,
-      vibrate: [180, 90, 180],
       data: { url: data.url || '/' }
     })
   );
@@ -67,15 +69,18 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      for (const client of list) {
-        if ('focus' in client) return client.focus();
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.focus();
+          if ('navigate' in client && client.url !== targetUrl) {
+            return client.navigate(targetUrl).catch(() => null);
+          }
+          return Promise.resolve();
+        }
       }
       if (clients.openWindow) return clients.openWindow(targetUrl);
+      return Promise.resolve();
     })
   );
 });
-
-
-
-
