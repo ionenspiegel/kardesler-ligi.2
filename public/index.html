@@ -12118,115 +12118,10 @@ window.adminClTab = function() {
 })();
 </script>
 <style id="krdMuseumAndNavFixCss">
-  /* 1. Müze sekmesindeki şampiyon kartının üstten kırpılmasını tamamen kaldır */
-  #archives, [id*="archive" i], [id*="museum" i], [id*="muze" i],
-  .archive-card, .museum-card, .krd-archive-card {
-    height: auto !important;
-    min-height: 76px !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 14px 16px !important;
-    line-height: 1.35 !important;
-  }
-
-  /* "Tabloyu Gör →" butonunun ok işareti alt satıra düşmesin, tek satır kalsın */
-  #archives button, #archives a,
-  [id*="archive" i] button, [id*="archive" i] a,
-  [id*="museum" i] button, [id*="muze" i] button {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    padding: 7px 12px !important;
-    font-size: 11.5px !important;
-  }
-
-  /* 2. Takımlar açık değilken Takımlar butonunun aktif mavi çerçevesini kesin kaldır */
-  body:not(.krd-teams-open) #krdNavTeamsBtn {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    color: inherit !important;
-    opacity: 0.78 !important;
-  }
-</style>
-
-<script id="krdMuseumAndNavFixJs">
-(function() {
-  function fixMuseumCardsAndNav() {
-    // Takımlar açık değilse Takımlar butonundaki active/on sınıflarını sürekli temizle
-    if (!document.body.classList.contains('krd-teams-open')) {
-      var tBtn = document.getElementById('krdNavTeamsBtn');
-      if (tBtn) {
-        tBtn.classList.remove('active', 'on');
-        tBtn.style.removeProperty('background');
-        tBtn.style.removeProperty('border-color');
-      }
-    }
-
-    // "Tabloyu Gör" içeren kartların kırpılmasını düzelt
-    document.querySelectorAll('div, section, article').forEach(function(el) {
-      var txt = (el.textContent || '');
-      if (txt.indexOf('Tabloyu Gör') !== -1 && el.offsetHeight > 20 && el.offsetHeight < 120) {
-        el.style.setProperty('height', 'auto', 'important');
-        el.style.setProperty('min-height', '78px', 'important');
-        el.style.setProperty('overflow', 'visible', 'important');
-        el.style.setProperty('padding-top', '13px', 'important');
-        el.style.setProperty('padding-bottom', '13px', 'important');
-      }
-    });
-  }
-
-  setInterval(fixMuseumCardsAndNav, 350);
-  document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
-})();
+  <script id="krdMuseumAndNavFixJs">
 </script>
 <style id="krdMuseumAndModalFixCss">
-  /* 1. Müze sekmesindeki şampiyon kartının üstten kırpılmasını kaldır */
-  #archives, [id*="archive" i], [id*="museum" i], [id*="muze" i],
-  .archive-card, .museum-card, .krd-archive-card {
-    height: auto !important;
-    min-height: 78px !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 14px 16px !important;
-    line-height: 1.35 !important;
-  }
-
-  /* "Tabloyu Gör →" butonu tek satır kalsın */
-  #archives button, #archives a,
-  [id*="archive" i] button, [id*="archive" i] a,
-  [id*="museum" i] button, [id*="muze" i] button {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    padding: 7px 12px !important;
-    font-size: 11.5px !important;
-  }
-
-  /* 2. Takımlar açık değilken Takımlar butonunun mavi çerçevesini kaldır */
-  body:not(.krd-teams-open) #krdNavTeamsBtn {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    color: inherit !important;
-    opacity: 0.78 !important;
-  }
-
-  /* 3. Modal kapatma (✕) butonları her zaman en üstte ve tıklanabilir olsun */
-  [class*="modal" i] button, [id*="modal" i] button,
-  [class*="archive" i] button, [id*="archive" i] button {
-    position: relative !important;
-    z-index: 100005 !important;
-    pointer-events: auto !important;
-    cursor: pointer !important;
-  }
-</style>
-
-<script id="krdMuseumAndModalFixJs">
+  <script id="krdMuseumAndModalFixJs">
 (function() {
   function closeOpenedArchiveModals(triggerEl) {
     // 1. Önce tetiklenen X butonunun içinde bulunduğu sabit/overlay modalı kapat
@@ -12322,701 +12217,6 @@ window.adminClTab = function() {
       return origFetch.apply(this, arguments);
     };
   }
-})();
-</script>
-<style id="krdAccessGateCss">
-  /* Tam Ekran Takım & Ziyaretçi Giriş Kapısı */
-  #krdAccessGateOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483000;
-    background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.18), transparent 45%),
-                radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.16), transparent 45%),
-                rgba(4, 9, 20, 0.94);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    overflow-y: auto;
-  }
-  #krdAccessGateOverlay.open {
-    display: flex;
-  }
-  .krd-gate-card {
-    width: 100%;
-    max-width: 420px;
-    background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 28, 0.98));
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 24px;
-    padding: 24px 20px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
-    font-family: inherit;
-  }
-  .krd-gate-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #7dd3fc;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    margin-bottom: 10px;
-  }
-  .krd-gate-title {
-    font-size: 22px;
-    font-weight: 800;
-    margin: 0 0 4px 0;
-    background: linear-gradient(90deg, #ffffff, #7dd3fc);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .krd-gate-sub {
-    font-size: 12.5px;
-    color: #94a3b8;
-    margin: 0 0 16px 0;
-    line-height: 1.45;
-  }
-  .krd-gate-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    background: rgba(2, 6, 23, 0.65);
-    padding: 5px;
-    border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    margin-bottom: 16px;
-  }
-  .krd-gate-tab {
-    border: none;
-    background: transparent;
-    color: #94a3b8;
-    padding: 10px 8px;
-    border-radius: 10px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .krd-gate-tab.active {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
-    color: #fff;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
-  }
-  .krd-gate-field {
-    margin-bottom: 13px;
-  }
-  .krd-gate-field label {
-    display: block;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #cbd5e1;
-    margin-bottom: 6px;
-  }
-  .krd-gate-input, .krd-gate-select {
-    width: 100%;
-    box-sizing: border-box;
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.26);
-    border-radius: 12px;
-    padding: 12px 14px;
-    color: #fff;
-    font-size: 14px;
-    outline: none;
-  }
-  .krd-gate-input:focus, .krd-gate-select:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
-  }
-  .krd-gate-btn {
-    width: 100%;
-    padding: 13px;
-    border-radius: 13px;
-    border: none;
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
-    margin-top: 4px;
-  }
-  .krd-gate-err {
-    margin-top: 10px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.35);
-    color: #fca5a5;
-    font-size: 12px;
-    display: none;
-  }
-  .krd-gate-footer {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(148, 163, 184, 0.14);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11.5px;
-    color: #64748b;
-  }
-  .krd-gate-adm-link {
-    color: #38bdf8;
-    text-decoration: none;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  /* Kullanıcı Aktif Oturum Çubuğu (Giriş yaptıktan sonra görünür) */
-  #krdUserSessionPill {
-    position: fixed;
-    top: 8px;
-    right: 10px;
-    z-index: 99990;
-    display: none;
-    align-items: center;
-    gap: 7px;
-    background: rgba(9, 15, 29, 0.88);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(56, 189, 248, 0.32);
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 11px;
-    color: #e2e8f0;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
-  }
-  #krdUserSessionPill button {
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    color: #fca5a5;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 10.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  /* Yönetici Paneli Erişim & Şifre Kontrol Merkezi */
-  #krdAdminAccessManager {
-    margin: 16px auto;
-    max-width: 960px;
-    background: linear-gradient(160deg, rgba(13, 21, 38, 0.96), rgba(8, 13, 26, 0.98));
-    border: 1px solid rgba(56, 189, 248, 0.32);
-    border-radius: 20px;
-    padding: 18px;
-    color: #f1f5f9;
-    box-shadow: 0 12px 34px rgba(0,0,0,0.45);
-  }
-  .krd-aam-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-  }
-  .krd-aam-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-  .krd-aam-tab {
-    background: rgba(30, 41, 59, 0.8);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    color: #cbd5e1;
-    padding: 7px 13px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .krd-aam-tab.active {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
-    color: #fff;
-    border-color: #38bdf8;
-  }
-  .krd-aam-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    border-radius: 13px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-  }
-  .krd-aam-btn {
-    border: none;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-    color: #fff;
-  }
-  .krd-aam-inp {
-    background: rgba(2, 6, 23, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 8px;
-    padding: 6px 10px;
-    color: #fff;
-    font-size: 12px;
-  }
-</style>
-
-<script id="krdAccessGateJs">
-(function() {
-  var TOKEN_KEY = 'krd_member_access_token_v1';
-  var currentMode = 'team';
-  var knownTeamsList = [];
-  var activeAdminSubTab = 'teams';
-
-  function isAdminUser() {
-    try {
-      if (typeof window.isAdm === 'function' && window.isAdm()) return true;
-      if (window.me && window.me.admin) return true;
-      var h = (window.location.hash || '') + (window.location.pathname || '');
-      if (/yonetici|krd-kontrol/i.test(h) && document.body.classList.contains('krd-admin-active')) return true;
-    } catch (_) {}
-    return false;
-  }
-
-  function extractLeagueTeams() {
-    var set = new Set();
-    try {
-      if (window.state && Array.isArray(window.state.teams)) {
-        window.state.teams.forEach(function(t) {
-          var n = typeof t === 'string' ? t : (t && (t.name || t.team));
-          if (n) set.add(String(n).trim());
-        });
-      }
-      if (window.state && Array.isArray(window.state.matches)) {
-        window.state.matches.forEach(function(m) {
-          if (m.home) set.add(String(m.home).trim());
-          if (m.away) set.add(String(m.away).trim());
-        });
-      }
-    } catch (_) {}
-    knownTeamsList.forEach(function(t) { if (t) set.add(t); });
-    return Array.from(set).filter(Boolean);
-  }
-
-  function buildGateOverlay() {
-    if (document.getElementById('krdAccessGateOverlay')) return;
-    var wrap = document.createElement('div');
-    wrap.id = 'krdAccessGateOverlay';
-    wrap.innerHTML = [
-      '<div class="krd-gate-card">',
-      '  <div class="krd-gate-badge">🛡️ KRD LİGİ GÜVENLİ ERİŞİM KAPISI</div>',
-      '  <h2 class="krd-gate-title">Kulüp & Misafir Girişi</h2>',
-      '  <p class="krd-gate-sub">Lig verilerine, canlı fikstüre ve sohbete erişmek için takım şifrenizi veya tek kullanımlık ziyaretçi kodunuzu girin.</p>',
-      '  <div class="krd-gate-tabs">',
-      '    <button type="button" class="krd-gate-tab active" data-mode="team">🛡️ Takım Girişi</button>',
-      '    <button type="button" class="krd-gate-tab" data-mode="guest">🎟️ Ziyaretçi Kodu</button>',
-      '  </div>',
-      '  <div id="krdGateTeamFields">',
-      '    <div class="krd-gate-field">',
-      '      <label>Takımınızı Seçin</label>',
-      '      <select id="krdGateTeamSelect" class="krd-gate-select"></select>',
-      '    </div>',
-      '    <div class="krd-gate-field">',
-      '      <label>Takım Özel Şifreniz</label>',
-      '      <input type="password" id="krdGateTeamPwd" class="krd-gate-input" placeholder="Yöneticinin verdiği şifre..." autocomplete="current-password">',
-      '    </div>',
-      '  </div>',
-      '  <div id="krdGateGuestFields" style="display:none;">',
-      '    <div class="krd-gate-field">',
-      '      <label>Tek Girişlik Ziyaretçi Kodu</label>',
-      '      <input type="text" id="krdGateGuestCode" class="krd-gate-input" placeholder="Örn: KRD-A1B2C3" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">',
-      '    </div>',
-      '  </div>',
-      '  <button type="button" id="krdGateSubmitBtn" class="krd-gate-btn">Sisteme Giriş Yap →</button>',
-      '  <div id="krdGateErrBox" class="krd-gate-err"></div>',
-      '  <div class="krd-gate-footer">',
-      '    <span>🔒 256-Bit Korumalı Oturum</span>',
-      '    <a class="krd-gate-adm-link" id="krdGateAdmJump">Yönetici Girişi</a>',
-      '  </div>',
-      '</div>'
-    ].join('');
-    document.body.appendChild(wrap);
-
-    // Oturum rozeti (Giriş yaptıktan sonra sağ üstte görünür)
-    var pill = document.createElement('div');
-    pill.id = 'krdUserSessionPill';
-    pill.innerHTML = '<span id="krdUserSessionLabel">🛡️ Takım</span><button type="button" id="krdUserLogoutBtn">Çıkış</button>';
-    document.body.appendChild(pill);
-
-    // Sekme geçişleri
-    wrap.querySelectorAll('.krd-gate-tab').forEach(function(tab) {
-      tab.addEventListener('click', function() {
-        wrap.querySelectorAll('.krd-gate-tab').forEach(function(t) { t.classList.remove('active'); });
-        tab.classList.add('active');
-        currentMode = tab.getAttribute('data-mode');
-        document.getElementById('krdGateTeamFields').style.display = currentMode === 'team' ? 'block' : 'none';
-        document.getElementById('krdGateGuestFields').style.display = currentMode === 'guest' ? 'block' : 'none';
-        document.getElementById('krdGateErrBox').style.display = 'none';
-      });
-    });
-
-    // Giriş Gönder
-    document.getElementById('krdGateSubmitBtn').addEventListener('click', submitGateLogin);
-    document.getElementById('krdGateTeamPwd').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
-    document.getElementById('krdGateGuestCode').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
-
-    // Yönetici Girişi bağlantısı
-    document.getElementById('krdGateAdmJump').addEventListener('click', function() {
-      wrap.classList.remove('open');
-      window.location.hash = '#/yonetici';
-    });
-
-    // Çıkış Yap
-    document.getElementById('krdUserLogoutBtn').addEventListener('click', function() {
-      var tok = localStorage.getItem(TOKEN_KEY) || '';
-      fetch('/api/access/logout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-access-token': tok },
-        body: JSON.stringify({ token: tok })
-      }).finally(function() {
-        localStorage.removeItem(TOKEN_KEY);
-        pill.style.display = 'none';
-        checkAccessStatus();
-      });
-    });
-  }
-
-  function populateTeamDropdown() {
-    var sel = document.getElementById('krdGateTeamSelect');
-    if (!sel) return;
-    var prev = sel.value;
-    var teams = extractLeagueTeams();
-    sel.innerHTML = '<option value="">-- Takım Seçin --</option>' + teams.map(function(t) {
-      return '<option value="' + t.replace(/"/g, '&quot;') + '">' + t + '</option>';
-    }).join('');
-    if (prev && teams.indexOf(prev) !== -1) sel.value = prev;
-  }
-
-  function submitGateLogin() {
-    var errBox = document.getElementById('krdGateErrBox');
-    var btn = document.getElementById('krdGateSubmitBtn');
-    errBox.style.display = 'none';
-
-    var payload = currentMode === 'team'
-      ? { mode: 'team', team: document.getElementById('krdGateTeamSelect').value, password: document.getElementById('krdGateTeamPwd').value }
-      : { mode: 'guest', code: document.getElementById('krdGateGuestCode').value };
-
-    btn.disabled = true;
-    btn.textContent = 'Doğrulanıyor...';
-
-    fetch('/api/access/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      btn.disabled = false;
-      btn.textContent = 'Sisteme Giriş Yap →';
-      if (!data.ok) {
-        errBox.textContent = '⚠️ ' + (data.error || 'Giriş başarısız.');
-        errBox.style.display = 'block';
-        return;
-      }
-      localStorage.setItem(TOKEN_KEY, data.token);
-      document.getElementById('krdAccessGateOverlay').classList.remove('open');
-      showSessionPill(data.session);
-    })
-    .catch(function() {
-      btn.disabled = false;
-      btn.textContent = 'Sisteme Giriş Yap →';
-      errBox.textContent = '⚠️ Bağlantı hatası oluştu.';
-      errBox.style.display = 'block';
-    });
-  }
-
-  function showSessionPill(session) {
-    var pill = document.getElementById('krdUserSessionPill');
-    var lbl = document.getElementById('krdUserSessionLabel');
-    if (!pill || !lbl || !session) return;
-    lbl.textContent = (session.type === 'guest' ? '🎟️ ' : '🛡️ ') + session.label;
-    pill.style.display = 'inline-flex';
-  }
-
-  function checkAccessStatus() {
-    buildGateOverlay();
-    var h = (window.location.hash || '') + (window.location.pathname || '');
-    if (isAdminUser() || /yonetici|krd-kontrol/i.test(h)) {
-      document.getElementById('krdAccessGateOverlay').classList.remove('open');
-      return;
-    }
-
-    var tok = localStorage.getItem(TOKEN_KEY) || '';
-    fetch('/api/access/status?token=' + encodeURIComponent(tok), {
-      headers: { 'x-access-token': tok }
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      if (!data || !data.ok) return;
-      if (Array.isArray(data.configuredTeams)) {
-        knownTeamsList = data.configuredTeams.map(function(x) { return x.name; });
-      }
-      populateTeamDropdown();
-
-      if (!data.gateEnabled) {
-        document.getElementById('krdAccessGateOverlay').classList.remove('open');
-        return;
-      }
-      if (data.authenticated && data.session) {
-        document.getElementById('krdAccessGateOverlay').classList.remove('open');
-        showSessionPill(data.session);
-      } else {
-        localStorage.removeItem(TOKEN_KEY);
-        document.getElementById('krdUserSessionPill').style.display = 'none';
-        document.getElementById('krdAccessGateOverlay').classList.add('open');
-      }
-    })
-    .catch(function() {});
-  }
-
-  // ==========================================================================
-  // YÖNETİCİ KONTROL MERKEZİ (Takım Şifreleri, Tek Girişlik Kodlar & Loglar)
-  // ==========================================================================
-  function adminHeaders() {
-    var h = { 'Content-Type': 'application/json', 'x-krd-admin': '1' };
-    try {
-      var tok = localStorage.getItem('admin_token') || localStorage.getItem('krd_admin_token') || sessionStorage.getItem('admin_token');
-      if (tok) h['x-admin-token'] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  function adminPost(payload, cb) {
-    fetch('/api/admin/access/action', {
-      method: 'POST',
-      headers: adminHeaders(),
-      body: JSON.stringify(payload)
-    }).then(function(r) { return r.json(); }).then(function() {
-      if (cb) cb();
-      renderAdminAccessPanel();
-    });
-  }
-
-  function renderAdminAccessPanel() {
-    if (!isAdminUser()) {
-      var old = document.getElementById('krdAdminAccessManager');
-      if (old) old.remove();
-      return;
-    }
-
-    var box = document.getElementById('krdAdminAccessManager');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'krdAdminAccessManager';
-      var target = document.querySelector('#adminPanel, .admin-panel, #app') || document.body;
-      target.insertBefore(box, target.firstChild);
-    }
-
-    fetch('/api/admin/access/overview', { headers: adminHeaders() })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (!data || !data.ok) return;
-        var allTeams = Array.from(new Set(extractLeagueTeams().concat(Object.keys(data.teams || {}))));
-        var gateOn = Boolean(data.gateEnabled);
-
-        var html = [
-          '<div class="krd-aam-head">',
-          '  <div>',
-          '    <div style="font-size:16px;font-weight:800;color:#38bdf8;">🔐 Takım Şifreleri, Ziyaretçi Kodları & Giriş Logları</div>',
-          '    <div style="font-size:11.5px;color:#94a3b8;">Tüm girişleri canlı izleyin, takım şifrelerini yönetin, tek girişlik misafir kodu üretin.</div>',
-          '  </div>',
-          '  <button type="button" id="krdAamGateToggle" class="krd-aam-btn" style="background:' + (gateOn ? '#059669' : '#dc2626') + ';padding:8px 14px;">',
-          (gateOn ? '🔒 Giriş Kapısı: AKTİF (Şifreli)' : '🔓 Giriş Kapısı: KAPALI (Herkese Açık)'),
-          '  </button>',
-          '</div>',
-          '<div class="krd-aam-tabs">',
-          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'teams' ? 'active' : '') + '" data-sub="teams">🛡️ Takım Şifreleri (' + allTeams.length + ')</button>',
-          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'guests' ? 'active' : '') + '" data-sub="guests">🎟️ Tek Girişlik Kodlar (' + (data.guestCodes || []).length + ')</button>',
-          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'sessions' ? 'active' : '') + '" data-sub="sessions">🟢 Aktif Oturumlar (' + (data.activeSessions || []).length + ')</button>',
-          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'logs' ? 'active' : '') + '" data-sub="logs">📜 Giriş/Çıkış Logları (' + (data.logs || []).length + ')</button>',
-          '</div>'
-        ];
-
-        if (activeAdminSubTab === 'teams') {
-          html.push('<div style="display:flex;gap:6px;margin-bottom:10px;"><input id="krdNewCustomTeamInp" class="krd-aam-inp" placeholder="Listede olmayan takım/üye adı ekle..." style="flex:1;"><button type="button" id="krdAddCustomTeamBtn" class="krd-aam-btn" style="background:#0284c7;">+ Ekle</button></div>');
-          allTeams.forEach(function(tm) {
-            var info = (data.teams && data.teams[tm]) || {};
-            var isBlocked = Boolean(info.blocked);
-            var curPwd = info.passwordPlain || '';
-            html.push(
-              '<div class="krd-aam-row">' +
-                '<div style="min-width:130px;">' +
-                  '<div style="font-weight:800;font-size:13px;">' + tm + (isBlocked ? ' <span style="color:#f87171;font-size:11px;">(ENGELLİ)</span>' : '') + '</div>' +
-                  '<div style="font-size:11px;color:' + (curPwd ? '#34d399' : '#fbbf24') + ';">' + (curPwd ? 'Mevcut Şifre: <b>' + curPwd + '</b>' : '⚠️ Şifre atanmamış') + '</div>' +
-                '</div>' +
-                '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
-                  '<input type="text" class="krd-aam-inp krd-tm-pwd-inp" data-team="' + tm + '" value="' + curPwd + '" placeholder="Yeni şifre..." style="width:115px;">' +
-                  '<button type="button" class="krd-aam-btn krd-tm-rand" data-team="' + tm + '" style="background:#475569;" title="Rastgele Şifre">🎲</button>' +
-                  '<button type="button" class="krd-aam-btn krd-tm-save" data-team="' + tm + '" style="background:#0284c7;">Kaydet</button>' +
-                  '<button type="button" class="krd-aam-btn krd-tm-kick" data-team="' + tm + '" style="background:#d97706;">Çıkış Yaptır</button>' +
-                  '<button type="button" class="krd-aam-btn krd-tm-block" data-team="' + tm + '" data-blk="' + (isBlocked ? '0' : '1') + '" style="background:' + (isBlocked ? '#10b981' : '#dc2626') + ';">' + (isBlocked ? 'Engeli Aç' : 'Engelle') + '</button>' +
-                  '<button type="button" class="krd-aam-btn krd-tm-del" data-team="' + tm + '" style="background:#7f1d1d;">Sil</button>' +
-                '</div>' +
-              '</div>'
-            );
-          });
-        }
-        else if (activeAdminSubTab === 'guests') {
-          html.push(
-            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' +
-              '<input id="krdGuestNoteInp" class="krd-aam-inp" placeholder="Kime verilecek? (Örn: Ahmet misafir)" style="flex:1;min-width:160px;">' +
-              '<button type="button" id="krdCreate1CodeBtn" class="krd-aam-btn" style="background:#10b981;padding:8px 12px;">+ 1 Tek Girişlik Kod Üret</button>' +
-              '<button type="button" id="krdCreate5CodeBtn" class="krd-aam-btn" style="background:#0284c7;padding:8px 12px;">+ 5 Kod Üret</button>' +
-            '</div>'
-          );
-          (data.guestCodes || []).forEach(function(c) {
-            html.push(
-              '<div class="krd-aam-row">' +
-                '<div>' +
-                  '<span style="font-family:monospace;font-size:13.5px;font-weight:800;color:#7dd3fc;">' + c.code + '</span> ' +
-                  (c.note ? '<span style="font-size:11.5px;color:#cbd5e1;">(' + c.note + ')</span> ' : '') +
-                  '<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:' + (c.used ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') + ';color:' + (c.used ? '#fca5a5' : '#6ee7b7') + ';">' + (c.used ? '🔴 Kullanıldı' : '🟢 Kullanıma Hazır') + '</span>' +
-                  (c.used && c.usedIp ? '<div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Kullanan IP: ' + c.usedIp + ' (' + (c.usedUa || '') + ')</div>' : '') +
-                '</div>' +
-                '<div style="display:flex;gap:5px;">' +
-                  '<button type="button" class="krd-aam-btn krd-copy-code" data-code="' + c.code + '" style="background:#334155;">📋 Kopyala</button>' +
-                  '<button type="button" class="krd-aam-btn krd-del-code" data-code="' + c.code + '" style="background:#991b1b;">Sil</button>' +
-                '</div>' +
-              '</div>'
-            );
-          });
-        }
-        else if (activeAdminSubTab === 'sessions') {
-          if (!(data.activeSessions || []).length) {
-            html.push('<div style="font-size:12px;color:#94a3b8;padding:10px;">Şu anda aktif üye/misafir oturumu bulunmuyor.</div>');
-          }
-          (data.activeSessions || []).forEach(function(s) {
-            html.push(
-              '<div class="krd-aam-row">' +
-                '<div>' +
-                  '<div style="font-weight:800;font-size:12.5px;">' + (s.type === 'guest' ? '🎟️ ' : '🛡️ ') + s.label + '</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;">IP: ' + s.ip + ' • Cihaz: ' + s.ua + '</div>' +
-                '</div>' +
-                '<button type="button" class="krd-aam-btn krd-kick-tok" data-tok="' + s.token + '" style="background:#dc2626;">Oturumu Kapat</button>' +
-              '</div>'
-            );
-          });
-        }
-        else if (activeAdminSubTab === 'logs') {
-          html.push('<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" id="krdClearLogsBtn" class="krd-aam-btn" style="background:#475569;">🗑️ Logları Temizle</button></div>');
-          (data.logs || []).slice(0, 50).forEach(function(lg) {
-            var isBad = /HATALI|YANLIŞ|ENGELLİ|RED|ŞİFRE TANIMSIZ/i.test(lg.status || '');
-            var dt = lg.time ? new Date(lg.time).toLocaleString('tr-TR') : '';
-            html.push(
-              '<div class="krd-aam-row">' +
-                '<div>' +
-                  '<div style="font-size:12px;font-weight:800;color:' + (isBad ? '#fca5a5' : '#6ee7b7') + ';">[' + lg.status + '] ' + lg.label + ' <span style="color:#94a3b8;font-weight:400;">(' + lg.type + ')</span></div>' +
-                  '<div style="font-size:11px;color:#94a3b8;">' + lg.detail + ' • IP: <b>' + lg.ip + '</b> • ' + lg.ua + ' • ' + dt + '</div>' +
-                '</div>' +
-                (lg.ip ? '<button type="button" class="krd-aam-btn krd-blk-ip" data-ip="' + lg.ip + '" style="background:#7f1d1d;">🚫 IP Engelle</button>' : '') +
-              '</div>'
-            );
-          });
-        }
-
-        box.innerHTML = html.join('');
-
-        // Event bindings
-        var gateBtn = document.getElementById('krdAamGateToggle');
-        if (gateBtn) gateBtn.onclick = function() { adminPost({ action: 'toggle_gate', enabled: !gateOn }); };
-
-        box.querySelectorAll('.krd-aam-tab').forEach(function(t) {
-          t.onclick = function() { activeAdminSubTab = t.getAttribute('data-sub'); renderAdminAccessPanel(); };
-        });
-
-        var addCustomBtn = document.getElementById('krdAddCustomTeamBtn');
-        if (addCustomBtn) addCustomBtn.onclick = function() {
-          var v = (document.getElementById('krdNewCustomTeamInp').value || '').trim();
-          if (v) adminPost({ action: 'set_team_password', team: v, password: String(Math.floor(100000 + Math.random() * 900000)) });
-        };
-
-        box.querySelectorAll('.krd-tm-rand').forEach(function(b) {
-          b.onclick = function() {
-            var tm = b.getAttribute('data-team');
-            var inp = box.querySelector('.krd-tm-pwd-inp[data-team="' + tm + '"]');
-            if (inp) inp.value = 'KRD' + Math.floor(1000 + Math.random() * 9000);
-          };
-        });
-        box.querySelectorAll('.krd-tm-save').forEach(function(b) {
-          b.onclick = function() {
-            var tm = b.getAttribute('data-team');
-            var inp = box.querySelector('.krd-tm-pwd-inp[data-team="' + tm + '"]');
-            if (inp && inp.value.trim()) adminPost({ action: 'set_team_password', team: tm, password: inp.value.trim() });
-          };
-        });
-        box.querySelectorAll('.krd-tm-kick').forEach(function(b) {
-          b.onclick = function() { adminPost({ action: 'kick_team_sessions', team: b.getAttribute('data-team') }); };
-        });
-        box.querySelectorAll('.krd-tm-block').forEach(function(b) {
-          b.onclick = function() { adminPost({ action: 'toggle_team_block', team: b.getAttribute('data-team'), blocked: b.getAttribute('data-blk') === '1' }); };
-        });
-        box.querySelectorAll('.krd-tm-del').forEach(function(b) {
-          b.onclick = function() { if (confirm('Bu takımın şifresini silmek istediğinize emin misiniz?')) adminPost({ action: 'delete_team_password', team: b.getAttribute('data-team') }); };
-        });
-
-        var c1 = document.getElementById('krdCreate1CodeBtn');
-        if (c1) c1.onclick = function() { adminPost({ action: 'create_guest_codes', count: 1, note: document.getElementById('krdGuestNoteInp').value }); };
-        var c5 = document.getElementById('krdCreate5CodeBtn');
-        if (c5) c5.onclick = function() { adminPost({ action: 'create_guest_codes', count: 5, note: document.getElementById('krdGuestNoteInp').value }); };
-
-        box.querySelectorAll('.krd-copy-code').forEach(function(b) {
-          b.onclick = function() {
-            var code = b.getAttribute('data-code');
-            var msg = '🏆 KRD PES Ligi Tek Girişlik Ziyaretçi Kodun: ' + code + '\n🔗 Giriş: ' + window.location.origin;
-            if (navigator.clipboard) navigator.clipboard.writeText(msg);
-            b.textContent = '✅ Kopyalandı';
-          };
-        });
-        box.querySelectorAll('.krd-del-code').forEach(function(b) {
-          b.onclick = function() { adminPost({ action: 'delete_guest_code', code: b.getAttribute('data-code') }); };
-        });
-        box.querySelectorAll('.krd-kick-tok').forEach(function(b) {
-          b.onclick = function() { adminPost({ action: 'kick_single_session', token: b.getAttribute('data-tok') }); };
-        });
-        box.querySelectorAll('.krd-blk-ip').forEach(function(b) {
-          b.onclick = function() { if (confirm('Bu IP adresini kalıcı engellemek istiyor musunuz?')) adminPost({ action: 'block_ip', targetIp: b.getAttribute('data-ip') }); };
-        });
-        var clrBtn = document.getElementById('krdClearLogsBtn');
-        if (clrBtn) clrBtn.onclick = function() { adminPost({ action: 'clear_logs' }); };
-      })
-      .catch(function() {});
-  }
-
-  document.addEventListener('DOMContentLoaded', function() {
-    checkAccessStatus();
-    setTimeout(renderAdminAccessPanel, 800);
-  });
-  window.addEventListener('hashchange', function() {
-    checkAccessStatus();
-    setTimeout(renderAdminAccessPanel, 400);
-  });
-  // Yönetici tarafından engellenen veya oturumu kapatılan kullanıcıyı 15 saniyede bir canlı denetle
-  setInterval(function() {
-    checkAccessStatus();
-    if (isAdminUser() && !document.getElementById('krdAdminAccessManager')) {
-      renderAdminAccessPanel();
-    }
-  }, 15000);
 })();
 </script>
 <style id="krdThreeBugsFixCss">
@@ -13256,6 +12456,772 @@ window.adminClTab = function() {
     separateOverlappingCards();
     forceBootAccessGate();
   });
+})();
+</script>
+<style id="krdAccessGateCss">
+  /* Tam Ekran Takım & Ziyaretçi Giriş Kapısı */
+  #krdAccessGateOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.2), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
+                rgba(4, 9, 20, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+  }
+  #krdAccessGateOverlay.open { display: flex; }
+  .krd-gate-card {
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(165deg, rgba(15, 23, 42, 0.97), rgba(9, 14, 28, 0.99));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 24px;
+    padding: 24px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+  }
+  .krd-gate-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .krd-gate-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    background: linear-gradient(90deg, #ffffff, #7dd3fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .krd-gate-sub {
+    font-size: 12.5px;
+    color: #94a3b8;
+    margin: 0 0 16px 0;
+    line-height: 1.45;
+  }
+  .krd-gate-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: rgba(2, 6, 23, 0.65);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    margin-bottom: 16px;
+  }
+  .krd-gate-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .krd-gate-tab.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  }
+  .krd-gate-field { margin-bottom: 13px; }
+  .krd-gate-field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+  .krd-gate-input, .krd-gate-select {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+  }
+  .krd-gate-select option {
+    background: #0f172a;
+    color: #ffffff;
+  }
+  .krd-gate-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 13px;
+    border: none;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+    margin-top: 4px;
+  }
+  .krd-gate-err {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    font-size: 12px;
+    display: none;
+  }
+  .krd-gate-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  .krd-gate-adm-link {
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Kullanıcı Aktif Oturum Rozeti */
+  #krdUserSessionPill {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    z-index: 99990;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    background: rgba(9, 15, 29, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: #e2e8f0;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+  #krdUserSessionPill button {
+    background: rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* SADECE YÖNETİCİYE ÖZEL AYRI MENÜ BUTONU + MODAL PENCERESİ */
+  #krdAdminOnlyMenuBtn {
+    position: fixed;
+    bottom: 84px;
+    left: 12px;
+    z-index: 99998;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #0284c7, #1d4ed8);
+    border: 1px solid rgba(125, 211, 252, 0.55);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.5);
+  }
+  #krdAdminAccessModal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147482900;
+    background: rgba(2, 6, 23, 0.88);
+    backdrop-filter: blur(14px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #krdAdminAccessModal.open { display: flex; }
+  .krd-aam-modal-card {
+    width: 100%;
+    max-width: 780px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(165deg, #0f172a, #070b16);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 22px;
+    padding: 18px;
+    color: #f1f5f9;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+  }
+  .krd-aam-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .krd-aam-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .krd-aam-tab {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .krd-aam-tab.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    border-color: #38bdf8;
+  }
+  .krd-aam-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .krd-aam-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .krd-aam-inp {
+    background: #020617;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #fff;
+    font-size: 12px;
+  }
+</style>
+
+<script id="krdAccessGateJs">
+(function() {
+  var TOKEN_KEY = 'krd_member_access_token_v1';
+  var currentMode = 'team';
+  var knownTeamsList = [];
+  var activeAdminSubTab = 'teams';
+
+  function isAdminUser() {
+    try {
+      if (typeof window.isAdm === 'function' && window.isAdm()) return true;
+      if (window.me && window.me.admin) return true;
+      var h = (window.location.hash || '') + (window.location.pathname || '');
+      if (/yonetici|krd-kontrol/i.test(h) && document.body.classList.contains('krd-admin-active')) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function collectTeamsFromStateObj(st) {
+    var out = [];
+    if (!st) return out;
+    if (Array.isArray(st.teams)) {
+      st.teams.forEach(function(t) {
+        var n = typeof t === 'string' ? t : (t && (t.name || t.team));
+        if (n) out.push(String(n).trim());
+      });
+    }
+    if (Array.isArray(st.matches)) {
+      st.matches.forEach(function(m) {
+        if (m && m.home) out.push(String(m.home).trim());
+        if (m && m.away) out.push(String(m.away).trim());
+      });
+    }
+    return out;
+  }
+
+  function extractLeagueTeams() {
+    var set = new Set();
+    collectTeamsFromStateObj(window.state).forEach(function(n) { set.add(n); });
+    knownTeamsList.forEach(function(t) { if (t) set.add(String(t).trim()); });
+    return Array.from(set).filter(Boolean);
+  }
+
+  // Lig state'ini doğrudan çekerek takım listesini garanti altına al
+  function fetchTeamsFromApiState() {
+    fetch('/api/state')
+      .then(function(r) { return r.json(); })
+      .then(function(st) {
+        var found = collectTeamsFromStateObj(st);
+        if (found.length) {
+          knownTeamsList = Array.from(new Set(knownTeamsList.concat(found)));
+          populateTeamDropdown();
+        }
+      })
+      .catch(function() {});
+  }
+
+  function buildGateOverlay() {
+    if (document.getElementById('krdAccessGateOverlay')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'krdAccessGateOverlay';
+    wrap.innerHTML = [
+      '<div class="krd-gate-card">',
+      '  <div class="krd-gate-badge">🛡️ KRD LİGİ GÜVENLİ ERİŞİM KAPISI</div>',
+      '  <h2 class="krd-gate-title">Kulüp & Misafir Girişi</h2>',
+      '  <p class="krd-gate-sub">Lig verilerine, canlı fikstüre ve sohbete erişmek için takım şifrenizi veya tek kullanımlık ziyaretçi kodunuzu girin.</p>',
+      '  <div class="krd-gate-tabs">',
+      '    <button type="button" class="krd-gate-tab active" data-mode="team">🛡️ Takım Girişi</button>',
+      '    <button type="button" class="krd-gate-tab" data-mode="guest">🎟️ Ziyaretçi Kodu</button>',
+      '  </div>',
+      '  <div id="krdGateTeamFields">',
+      '    <div class="krd-gate-field">',
+      '      <label>Takımınızı Seçin</label>',
+      '      <select id="krdGateTeamSelect" class="krd-gate-select"><option value="">Takımlar yükleniyor...</option></select>',
+      '    </div>',
+      '    <div class="krd-gate-field">',
+      '      <label>Takım Özel Şifreniz</label>',
+      '      <input type="password" id="krdGateTeamPwd" class="krd-gate-input" placeholder="Yöneticinin verdiği şifre..." autocomplete="current-password">',
+      '    </div>',
+      '  </div>',
+      '  <div id="krdGateGuestFields" style="display:none;">',
+      '    <div class="krd-gate-field">',
+      '      <label>Tek Girişlik Ziyaretçi Kodu</label>',
+      '      <input type="text" id="krdGateGuestCode" class="krd-gate-input" placeholder="Örn: KRD-A1B2C3" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">',
+      '    </div>',
+      '  </div>',
+      '  <button type="button" id="krdGateSubmitBtn" class="krd-gate-btn">Sisteme Giriş Yap →</button>',
+      '  <div id="krdGateErrBox" class="krd-gate-err"></div>',
+      '  <div class="krd-gate-footer">',
+      '    <span>🔒 256-Bit Korumalı Oturum</span>',
+      '    <a class="krd-gate-adm-link" id="krdGateAdmJump">Yönetici Girişi</a>',
+      '  </div>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(wrap);
+
+    var pill = document.createElement('div');
+    pill.id = 'krdUserSessionPill';
+    pill.innerHTML = '<span id="krdUserSessionLabel">🛡️ Takım</span><button type="button" id="krdUserLogoutBtn">Çıkış</button>';
+    document.body.appendChild(pill);
+
+    wrap.querySelectorAll('.krd-gate-tab').forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        wrap.querySelectorAll('.krd-gate-tab').forEach(function(t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        currentMode = tab.getAttribute('data-mode');
+        document.getElementById('krdGateTeamFields').style.display = currentMode === 'team' ? 'block' : 'none';
+        document.getElementById('krdGateGuestFields').style.display = currentMode === 'guest' ? 'block' : 'none';
+        document.getElementById('krdGateErrBox').style.display = 'none';
+      });
+    });
+
+    document.getElementById('krdGateSubmitBtn').addEventListener('click', submitGateLogin);
+    document.getElementById('krdGateTeamPwd').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
+    document.getElementById('krdGateGuestCode').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
+
+    document.getElementById('krdGateAdmJump').addEventListener('click', function() {
+      wrap.classList.remove('open');
+      window.location.hash = '#/yonetici';
+      setTimeout(function() {
+        var admBtn = document.querySelector('[onclick*="admin" i], [onclick*="login" i], #adminLoginBtn');
+        if (admBtn && typeof admBtn.click === 'function') admBtn.click();
+      }, 200);
+    });
+
+    document.getElementById('krdUserLogoutBtn').addEventListener('click', function() {
+      var tok = localStorage.getItem(TOKEN_KEY) || '';
+      fetch('/api/access/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-access-token': tok },
+        body: JSON.stringify({ token: tok })
+      }).finally(function() {
+        localStorage.removeItem(TOKEN_KEY);
+        pill.style.display = 'none';
+        checkAccessStatus();
+      });
+    });
+  }
+
+  function populateTeamDropdown() {
+    var sel = document.getElementById('krdGateTeamSelect');
+    if (!sel) return;
+    var prev = sel.value;
+    var teams = extractLeagueTeams();
+    if (!teams.length) {
+      sel.innerHTML = '<option value="">-- Takım bulunamadı (Yönetici şifre eklemeli) --</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">-- Takımınızı Seçin (' + teams.length + ' Takım) --</option>' + teams.map(function(t) {
+      return '<option value="' + t.replace(/"/g, '&quot;') + '">' + t + '</option>';
+    }).join('');
+    if (prev && teams.indexOf(prev) !== -1) sel.value = prev;
+  }
+
+  function submitGateLogin() {
+    var errBox = document.getElementById('krdGateErrBox');
+    var btn = document.getElementById('krdGateSubmitBtn');
+    errBox.style.display = 'none';
+
+    var payload = currentMode === 'team'
+      ? { mode: 'team', team: document.getElementById('krdGateTeamSelect').value, password: document.getElementById('krdGateTeamPwd').value }
+      : { mode: 'guest', code: document.getElementById('krdGateGuestCode').value };
+
+    btn.disabled = true;
+    btn.textContent = 'Doğrulanıyor...';
+
+    fetch('/api/access/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      btn.disabled = false;
+      btn.textContent = 'Sisteme Giriş Yap →';
+      if (!data.ok) {
+        errBox.textContent = '⚠️ ' + (data.error || 'Giriş başarısız.');
+        errBox.style.display = 'block';
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, data.token);
+      document.getElementById('krdAccessGateOverlay').classList.remove('open');
+      showSessionPill(data.session);
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.textContent = 'Sisteme Giriş Yap →';
+      errBox.textContent = '⚠️ Bağlantı hatası oluştu.';
+      errBox.style.display = 'block';
+    });
+  }
+
+  function showSessionPill(session) {
+    var pill = document.getElementById('krdUserSessionPill');
+    var lbl = document.getElementById('krdUserSessionLabel');
+    if (!pill || !lbl || !session) return;
+    lbl.textContent = (session.type === 'guest' ? '🎟️ ' : '🛡️ ') + session.label;
+    pill.style.display = 'inline-flex';
+  }
+
+  function checkAccessStatus() {
+    buildGateOverlay();
+    populateTeamDropdown();
+    var h = (window.location.hash || '') + (window.location.pathname || '');
+    if (isAdminUser() || /yonetici|krd-kontrol/i.test(h)) {
+      document.getElementById('krdAccessGateOverlay').classList.remove('open');
+      return;
+    }
+
+    var tok = localStorage.getItem(TOKEN_KEY) || '';
+    fetch('/api/access/status?token=' + encodeURIComponent(tok), {
+      headers: { 'x-access-token': tok }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data || !data.ok) return;
+      if (Array.isArray(data.configuredTeams)) {
+        knownTeamsList = Array.from(new Set(knownTeamsList.concat(data.configuredTeams.map(function(x) { return x.name; }))));
+      }
+      populateTeamDropdown();
+
+      if (!data.gateEnabled) {
+        document.getElementById('krdAccessGateOverlay').classList.remove('open');
+        return;
+      }
+      if (data.authenticated && data.session) {
+        document.getElementById('krdAccessGateOverlay').classList.remove('open');
+        showSessionPill(data.session);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        document.getElementById('krdUserSessionPill').style.display = 'none';
+        document.getElementById('krdAccessGateOverlay').classList.add('open');
+      }
+    })
+    .catch(function() {});
+  }
+
+  // ==========================================================================
+  // SADECE YÖNETİCİYE GÖRÜNEN AYRI MENÜ BUTONU + MODAL KONTROL MERKEZİ
+  // ==========================================================================
+  function adminHeaders() {
+    var h = { 'Content-Type': 'application/json', 'x-krd-admin': '1' };
+    try {
+      var tok = localStorage.getItem('admin_token') || localStorage.getItem('krd_admin_token') || sessionStorage.getItem('admin_token');
+      if (tok) h['x-admin-token'] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  function adminPost(payload) {
+    fetch('/api/admin/access/action', {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify(payload)
+    }).then(function(r) { return r.json(); }).then(function() {
+      renderAdminAccessModalContent();
+    });
+  }
+
+  function ensureAdminOnlyMenuButton() {
+    var btn = document.getElementById('krdAdminOnlyMenuBtn');
+    if (!isAdminUser()) {
+      if (btn) btn.style.display = 'none';
+      var m = document.getElementById('krdAdminAccessModal');
+      if (m) m.classList.remove('open');
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'krdAdminOnlyMenuBtn';
+      btn.type = 'button';
+      btn.innerHTML = '🔐 Şifreler & Girişler';
+      btn.onclick = function() {
+        openAdminAccessModal();
+      };
+      document.body.appendChild(btn);
+    }
+    btn.style.display = 'inline-flex';
+  }
+
+  function openAdminAccessModal() {
+    if (!isAdminUser()) return;
+    var modal = document.getElementById('krdAdminAccessModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'krdAdminAccessModal';
+      modal.innerHTML = '<div class="krd-aam-modal-card" id="krdAdminAccessModalCard"></div>';
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+      document.body.appendChild(modal);
+    }
+    modal.classList.add('open');
+    renderAdminAccessModalContent();
+  }
+
+  function renderAdminAccessModalContent() {
+    var card = document.getElementById('krdAdminAccessModalCard');
+    if (!card || !isAdminUser()) return;
+
+    fetch('/api/admin/access/overview', { headers: adminHeaders() })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data || !data.ok) return;
+        var allTeams = Array.from(new Set(extractLeagueTeams().concat(Object.keys(data.teams || {}))));
+        var gateOn = Boolean(data.gateEnabled);
+
+        var html = [
+          '<div class="krd-aam-head">',
+          '  <div>',
+          '    <div style="font-size:16px;font-weight:800;color:#38bdf8;">🔐 Takım Şifreleri, Ziyaretçi Kodları & Giriş Logları</div>',
+          '    <div style="font-size:11.5px;color:#94a3b8;">Sadece Yöneticiye Özel Kontrol Merkezi</div>',
+          '  </div>',
+          '  <div style="display:flex;gap:8px;align-items:center;">',
+          '    <button type="button" id="krdAamGateToggle" class="krd-aam-btn" style="background:' + (gateOn ? '#059669' : '#dc2626') + ';padding:8px 12px;">',
+          (gateOn ? '🔒 Giriş Kapısı: AKTİF' : '🔓 Giriş Kapısı: KAPALI'),
+          '    </button>',
+          '    <button type="button" id="krdAamCloseModal" class="krd-aam-btn" style="background:#334155;padding:8px 12px;">✕ Kapat</button>',
+          '  </div>',
+          '</div>',
+          '<div class="krd-aam-tabs">',
+          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'teams' ? 'active' : '') + '" data-sub="teams">🛡️ Takım Şifreleri (' + allTeams.length + ')</button>',
+          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'guests' ? 'active' : '') + '" data-sub="guests">🎟️ Tek Girişlik Kodlar (' + (data.guestCodes || []).length + ')</button>',
+          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'sessions' ? 'active' : '') + '" data-sub="sessions">🟢 Aktif Oturumlar (' + (data.activeSessions || []).length + ')</button>',
+          '  <button type="button" class="krd-aam-tab ' + (activeAdminSubTab === 'logs' ? 'active' : '') + '" data-sub="logs">📜 Giriş Logları (' + (data.logs || []).length + ')</button>',
+          '</div>'
+        ];
+
+        if (activeAdminSubTab === 'teams') {
+          html.push('<div style="display:flex;gap:6px;margin-bottom:10px;"><input id="krdNewCustomTeamInp" class="krd-aam-inp" placeholder="Listede olmayan takım adı ekle..." style="flex:1;"><button type="button" id="krdAddCustomTeamBtn" class="krd-aam-btn" style="background:#0284c7;">+ Ekle</button></div>');
+          allTeams.forEach(function(tm) {
+            var info = (data.teams && data.teams[tm]) || {};
+            var isBlocked = Boolean(info.blocked);
+            var curPwd = info.passwordPlain || '';
+            html.push(
+              '<div class="krd-aam-row">' +
+                '<div style="min-width:130px;">' +
+                  '<div style="font-weight:800;font-size:13px;">' + tm + (isBlocked ? ' <span style="color:#f87171;font-size:11px;">(ENGELLİ)</span>' : '') + '</div>' +
+                  '<div style="font-size:11px;color:' + (curPwd ? '#34d399' : '#fbbf24') + ';">' + (curPwd ? 'Şifre: <b>' + curPwd + '</b>' : '⚠️ Şifre atanmamış') + '</div>' +
+                '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
+                  '<input type="text" class="krd-aam-inp krd-tm-pwd-inp" data-team="' + tm + '" value="' + curPwd + '" placeholder="Yeni şifre..." style="width:110px;">' +
+                  '<button type="button" class="krd-aam-btn krd-tm-rand" data-team="' + tm + '" style="background:#475569;">🎲</button>' +
+                  '<button type="button" class="krd-aam-btn krd-tm-save" data-team="' + tm + '" style="background:#0284c7;">Kaydet</button>' +
+                  '<button type="button" class="krd-aam-btn krd-tm-kick" data-team="' + tm + '" style="background:#d97706;">Çıkış Yaptır</button>' +
+                  '<button type="button" class="krd-aam-btn krd-tm-block" data-team="' + tm + '" data-blk="' + (isBlocked ? '0' : '1') + '" style="background:' + (isBlocked ? '#10b981' : '#dc2626') + ';">' + (isBlocked ? 'Engeli Aç' : 'Engelle') + '</button>' +
+                  '<button type="button" class="krd-aam-btn krd-tm-del" data-team="' + tm + '" style="background:#7f1d1d;">Sil</button>' +
+                '</div>' +
+              '</div>'
+            );
+          });
+        }
+        else if (activeAdminSubTab === 'guests') {
+          html.push(
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' +
+              '<input id="krdGuestNoteInp" class="krd-aam-inp" placeholder="Kime verilecek? (Örn: Ahmet misafir)" style="flex:1;min-width:150px;">' +
+              '<button type="button" id="krdCreate1CodeBtn" class="krd-aam-btn" style="background:#10b981;padding:8px 12px;">+ 1 Tek Girişlik Kod</button>' +
+              '<button type="button" id="krdCreate5CodeBtn" class="krd-aam-btn" style="background:#0284c7;padding:8px 12px;">+ 5 Kod</button>' +
+            '</div>'
+          );
+          (data.guestCodes || []).forEach(function(c) {
+            html.push(
+              '<div class="krd-aam-row">' +
+                '<div>' +
+                  '<span style="font-family:monospace;font-size:13.5px;font-weight:800;color:#7dd3fc;">' + c.code + '</span> ' +
+                  (c.note ? '<span style="font-size:11.5px;color:#cbd5e1;">(' + c.note + ')</span> ' : '') +
+                  '<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:' + (c.used ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') + ';color:' + (c.used ? '#fca5a5' : '#6ee7b7') + ';">' + (c.used ? '🔴 Kullanıldı' : '🟢 Hazır') + '</span>' +
+                '</div>' +
+                '<div style="display:flex;gap:5px;">' +
+                  '<button type="button" class="krd-aam-btn krd-copy-code" data-code="' + c.code + '" style="background:#334155;">📋 Kopyala</button>' +
+                  '<button type="button" class="krd-aam-btn krd-del-code" data-code="' + c.code + '" style="background:#991b1b;">Sil</button>' +
+                '</div>' +
+              '</div>'
+            );
+          });
+        }
+        else if (activeAdminSubTab === 'sessions') {
+          if (!(data.activeSessions || []).length) {
+            html.push('<div style="font-size:12px;color:#94a3b8;padding:10px;">Şu anda aktif üye/misafir oturumu yok.</div>');
+          }
+          (data.activeSessions || []).forEach(function(s) {
+            html.push(
+              '<div class="krd-aam-row">' +
+                '<div>' +
+                  '<div style="font-weight:800;font-size:12.5px;">' + (s.type === 'guest' ? '🎟️ ' : '🛡️ ') + s.label + '</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;">IP: ' + s.ip + ' • ' + s.ua + '</div>' +
+                '</div>' +
+                '<button type="button" class="krd-aam-btn krd-kick-tok" data-tok="' + s.token + '" style="background:#dc2626;">Oturumu Kapat</button>' +
+              '</div>'
+            );
+          });
+        }
+        else if (activeAdminSubTab === 'logs') {
+          html.push('<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" id="krdClearLogsBtn" class="krd-aam-btn" style="background:#475569;">🗑️ Logları Temizle</button></div>');
+          (data.logs || []).slice(0, 50).forEach(function(lg) {
+            var isBad = /HATALI|YANLIŞ|ENGELLİ|RED|ŞİFRE TANIMSIZ/i.test(lg.status || '');
+            var dt = lg.time ? new Date(lg.time).toLocaleString('tr-TR') : '';
+            html.push(
+              '<div class="krd-aam-row">' +
+                '<div>' +
+                  '<div style="font-size:12px;font-weight:800;color:' + (isBad ? '#fca5a5' : '#6ee7b7') + ';">[' + lg.status + '] ' + lg.label + '</div>' +
+                  '<div style="font-size:11px;color:#94a3b8;">' + lg.detail + ' • IP: <b>' + lg.ip + '</b> • ' + dt + '</div>' +
+                '</div>' +
+                (lg.ip ? '<button type="button" class="krd-aam-btn krd-blk-ip" data-ip="' + lg.ip + '" style="background:#7f1d1d;">🚫 IP Engelle</button>' : '') +
+              '</div>'
+            );
+          });
+        }
+
+        card.innerHTML = html.join('');
+
+        document.getElementById('krdAamCloseModal').onclick = function() {
+          document.getElementById('krdAdminAccessModal').classList.remove('open');
+        };
+        document.getElementById('krdAamGateToggle').onclick = function() {
+          adminPost({ action: 'toggle_gate', enabled: !gateOn });
+        };
+        card.querySelectorAll('.krd-aam-tab').forEach(function(t) {
+          t.onclick = function() { activeAdminSubTab = t.getAttribute('data-sub'); renderAdminAccessModalContent(); };
+        });
+        var addCustomBtn = document.getElementById('krdAddCustomTeamBtn');
+        if (addCustomBtn) addCustomBtn.onclick = function() {
+          var v = (document.getElementById('krdNewCustomTeamInp').value || '').trim();
+          if (v) adminPost({ action: 'set_team_password', team: v, password: 'KRD' + Math.floor(1000 + Math.random() * 9000) });
+        };
+        card.querySelectorAll('.krd-tm-rand').forEach(function(b) {
+          b.onclick = function() {
+            var tm = b.getAttribute('data-team');
+            var inp = card.querySelector('.krd-tm-pwd-inp[data-team="' + tm + '"]');
+            if (inp) inp.value = 'KRD' + Math.floor(1000 + Math.random() * 9000);
+          };
+        });
+        card.querySelectorAll('.krd-tm-save').forEach(function(b) {
+          b.onclick = function() {
+            var tm = b.getAttribute('data-team');
+            var inp = card.querySelector('.krd-tm-pwd-inp[data-team="' + tm + '"]');
+            if (inp && inp.value.trim()) adminPost({ action: 'set_team_password', team: tm, password: inp.value.trim() });
+          };
+        });
+        card.querySelectorAll('.krd-tm-kick').forEach(function(b) {
+          b.onclick = function() { adminPost({ action: 'kick_team_sessions', team: b.getAttribute('data-team') }); };
+        });
+        card.querySelectorAll('.krd-tm-block').forEach(function(b) {
+          b.onclick = function() { adminPost({ action: 'toggle_team_block', team: b.getAttribute('data-team'), blocked: b.getAttribute('data-blk') === '1' }); };
+        });
+        card.querySelectorAll('.krd-tm-del').forEach(function(b) {
+          b.onclick = function() { if (confirm('Bu takımın şifresini silmek istiyor musunuz?')) adminPost({ action: 'delete_team_password', team: b.getAttribute('data-team') }); };
+        });
+        var c1 = document.getElementById('krdCreate1CodeBtn');
+        if (c1) c1.onclick = function() { adminPost({ action: 'create_guest_codes', count: 1, note: document.getElementById('krdGuestNoteInp').value }); };
+        var c5 = document.getElementById('krdCreate5CodeBtn');
+        if (c5) c5.onclick = function() { adminPost({ action: 'create_guest_codes', count: 5, note: document.getElementById('krdGuestNoteInp').value }); };
+        card.querySelectorAll('.krd-copy-code').forEach(function(b) {
+          b.onclick = function() {
+            var code = b.getAttribute('data-code');
+            if (navigator.clipboard) navigator.clipboard.writeText('🏆 KRD Ligi Tek Girişlik Ziyaretçi Kodun: ' + code + '\n🔗 Giriş: ' + window.location.origin);
+            b.textContent = '✅ Kopyalandı';
+          };
+        });
+        card.querySelectorAll('.krd-del-code').forEach(function(b) {
+          b.onclick = function() { adminPost({ action: 'delete_guest_code', code: b.getAttribute('data-code') }); };
+        });
+        card.querySelectorAll('.krd-kick-tok').forEach(function(b) {
+          b.onclick = function() { adminPost({ action: 'kick_single_session', token: b.getAttribute('data-tok') }); };
+        });
+        card.querySelectorAll('.krd-blk-ip').forEach(function(b) {
+          b.onclick = function() { if (confirm('Bu IP engellensin mi?')) adminPost({ action: 'block_ip', targetIp: b.getAttribute('data-ip') }); };
+        });
+        var clrBtn = document.getElementById('krdClearLogsBtn');
+        if (clrBtn) clrBtn.onclick = function() { adminPost({ action: 'clear_logs' }); };
+      })
+      .catch(function() {});
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    fetchTeamsFromApiState();
+    checkAccessStatus();
+    ensureAdminOnlyMenuButton();
+  });
+  window.addEventListener('hashchange', function() {
+    checkAccessStatus();
+    ensureAdminOnlyMenuButton();
+  });
+  setInterval(function() {
+    if (!knownTeamsList.length) fetchTeamsFromApiState();
+    checkAccessStatus();
+    ensureAdminOnlyMenuButton();
+  }, 5000);
 })();
 </script>
 </body></html>
