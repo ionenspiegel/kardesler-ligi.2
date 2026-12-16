@@ -2329,7 +2329,7 @@ const server = http.createServer(async (req, res) => {
         if (typeof pushAudit === 'function') pushAudit('Sorun Bildirildi', sender + ': ' + msg.slice(0, 60));
         return send(res, 200, { ok: 1 });
       } catch (err) {
-        return send(res, 500, { error: 'Kayıt hatası: ' + (err.message || 'Bilinmiyor') });
+        console.error('Kayit hatasi:', err && err.message ? err.message : err); return send(res, 500, { error: 'Kayıt sırasında bir hata oluştu.' });
       }
     }
     // === KRD_EXTRAS_END ===
@@ -2426,7 +2426,7 @@ const server = http.createServer(async (req, res) => {
         if (typeof notifyClients === 'function') notifyClients();
         return send(res, 200, { ok: 1, predictions });
       } catch (err) {
-        return send(res, 500, { error: 'Tahmin kayıt hatası: ' + (err.message || 'Bilinmiyor') });
+        console.error('Tahmin kayit hatasi:', err && err.message ? err.message : err); return send(res, 500, { error: 'Tahmin kaydedilirken bir hata oluştu.' });
       }
     }
 
