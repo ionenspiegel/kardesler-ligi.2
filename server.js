@@ -1126,12 +1126,12 @@ Kurallar:
     return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken(), 43200) });
   }
 
-    // [KRD_ACCESS_GATE_START]
-  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout' || P.startsWith('/api/admin/access/')) {
+      // [KRD_ACCESS_GATE_START]
+  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout') {
     const KRD_ACCESS_KEY = 'krd_access_gate_v1';
     if (!global.__krdLoginFailMap) global.__krdLoginFailMap = new Map();
 
-    const hashAccessPwd = (pwd) => krdCrypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
+    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
     const parseUaShort = (ua) => {
       const s = String(ua || '');
       if (/iPhone/i.test(s)) return 'iPhone';
@@ -1144,18 +1144,18 @@ Kurallar:
     const loadAccessStore = async () => {
       const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
       try {
-        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, [KRD_ACCESS_KEY]);
-        if (r.rows && r.rows[0] && r.rows[0].v) return Object.assign(def, JSON.parse(r.rows[0].v));
+        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
+        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
       } catch (_) {}
       return def;
     };
     const saveAccessStore = async (st) => {
       if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
-      await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, [KRD_ACCESS_KEY, JSON.stringify(st)]);
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
     };
     const appendAccessLog = (st, entry) => {
       st.logs.unshift({
-        id: krdCrypto.randomBytes(6).toString('hex'),
+        id: crypto.randomBytes(6).toString('hex'),
         type: entry.type || 'Bilgi',
         label: entry.label || '-',
         status: entry.status || 'OK',
@@ -1183,8 +1183,8 @@ Kurallar:
 
       const teamSet = new Set(Object.keys(store.teams || {}));
       try {
-        const tRows = await pool.query(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows.rows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
+        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
+        (tRows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
       } catch (_) {}
 
       const configuredTeams = Array.from(teamSet).filter(Boolean).map(name => ({
@@ -1234,7 +1234,7 @@ Kurallar:
         codeObj.usedIp = ip;
         codeObj.usedUa = parseUaShort(req.headers['user-agent']);
 
-        const token = 'gst_' + krdCrypto.randomBytes(24).toString('hex');
+        const token = 'gst_' + crypto.randomBytes(24).toString('hex');
         const guestLabel = codeObj.note ? `Misafir (${codeObj.note})` : `Misafir [${rawCode}]`;
         store.sessions[token] = {
           type: 'guest',
@@ -1277,7 +1277,7 @@ Kurallar:
         return send(res, 401, { ok: 0, error: 'Hatalı şifre! Lütfen tekrar deneyin.' });
       }
 
-      const token = 'tm_' + krdCrypto.randomBytes(24).toString('hex');
+      const token = 'tm_' + crypto.randomBytes(24).toString('hex');
       store.sessions[token] = {
         type: 'team',
         label: teamName,
@@ -2227,12 +2227,12 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-      // [KRD_ACCESS_GATE_START]
-  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout' || P.startsWith('/api/admin/access/')) {
+        // [KRD_ACCESS_GATE_START]
+  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout') {
     const KRD_ACCESS_KEY = 'krd_access_gate_v1';
     if (!global.__krdLoginFailMap) global.__krdLoginFailMap = new Map();
 
-    const hashAccessPwd = (pwd) => krdCrypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
+    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
     const parseUaShort = (ua) => {
       const s = String(ua || '');
       if (/iPhone/i.test(s)) return 'iPhone';
@@ -2245,18 +2245,18 @@ const server = http.createServer(async (req, res) => {
     const loadAccessStore = async () => {
       const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
       try {
-        const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, [KRD_ACCESS_KEY]);
-        if (r.rows && r.rows[0] && r.rows[0].v) return Object.assign(def, JSON.parse(r.rows[0].v));
+        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
+        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
       } catch (_) {}
       return def;
     };
     const saveAccessStore = async (st) => {
       if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
-      await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, [KRD_ACCESS_KEY, JSON.stringify(st)]);
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
     };
     const appendAccessLog = (st, entry) => {
       st.logs.unshift({
-        id: krdCrypto.randomBytes(6).toString('hex'),
+        id: crypto.randomBytes(6).toString('hex'),
         type: entry.type || 'Bilgi',
         label: entry.label || '-',
         status: entry.status || 'OK',
@@ -2284,8 +2284,8 @@ const server = http.createServer(async (req, res) => {
 
       const teamSet = new Set(Object.keys(store.teams || {}));
       try {
-        const tRows = await pool.query(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows.rows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
+        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
+        (tRows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
       } catch (_) {}
 
       const configuredTeams = Array.from(teamSet).filter(Boolean).map(name => ({
@@ -2335,7 +2335,7 @@ const server = http.createServer(async (req, res) => {
         codeObj.usedIp = ip;
         codeObj.usedUa = parseUaShort(req.headers['user-agent']);
 
-        const token = 'gst_' + krdCrypto.randomBytes(24).toString('hex');
+        const token = 'gst_' + crypto.randomBytes(24).toString('hex');
         const guestLabel = codeObj.note ? `Misafir (${codeObj.note})` : `Misafir [${rawCode}]`;
         store.sessions[token] = {
           type: 'guest',
@@ -2378,7 +2378,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 401, { ok: 0, error: 'Hatalı şifre! Lütfen tekrar deneyin.' });
       }
 
-      const token = 'tm_' + krdCrypto.randomBytes(24).toString('hex');
+      const token = 'tm_' + crypto.randomBytes(24).toString('hex');
       store.sessions[token] = {
         type: 'team',
         label: teamName,
