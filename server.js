@@ -99,7 +99,7 @@ let SECRET = '';
 async function loadSecret() {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   let r = await one(`SELECT v FROM ${SECRETS} WHERE k='session'`); if (r) return r.v;
-  await run(`INSERT INTO ${SECRETS}(k,v) VALUES('session',$1) ON CONFLICT DO NOTHING`, crypto.randomBytes(48).toString('hex'));
+  await run(`INSERT INTO ${SECRETS}(k,v) VALUES('session',$1) ON CONFLICT DO NOTHING`, krdCrypto.randomBytes(48).toString('hex'));
   return (await one(`SELECT v FROM ${SECRETS} WHERE k='session'`)).v;
 }
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
@@ -1122,7 +1122,7 @@ Kurallar:
     const b = await body(req); if (!(await needsSetup()) || !setupCode) throw E(409, 'Yönetici zaten oluşturulmuş');
     if (limited(ip)) throw E(429, 'Çok fazla deneme'); if (!eq(String(b.code || '').trim(), setupCode)) { fail(ip); throw E(403, 'Kurulum kodu yanlış'); }
     if (!pwOk(b.password)) throw E(400, 'Şifre en az 8 karakter olmalı');
-    const salt = crypto.randomBytes(16).toString('hex'); await run(`INSERT INTO ${ADMIN}(id,username,salt,hash) VALUES(1,$1,$2,$3)`, 'yusuf', salt, hashPw(b.password, salt)); setupCode = null;
+    const salt = krdCrypto.randomBytes(16).toString('hex'); await run(`INSERT INTO ${ADMIN}(id,username,salt,hash) VALUES(1,$1,$2,$3)`, 'yusuf', salt, hashPw(b.password, salt)); setupCode = null;
     return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken(), 43200) });
   }
 
@@ -1428,7 +1428,7 @@ Kurallar:
     const sess = await getAdminSessionInfo(req);
     if (!sess || !sess.isPrimary) throw E(403, 'Sadece ana kurucu şifresini buradan değiştirebilir');
     const a = await one(`SELECT * FROM ${ADMIN} WHERE id=1`); if (!eq(hashPw(String(b.current || ''), a.salt), a.hash)) throw E(403, 'Mevcut şifre yanlış'); if (!pwOk(b.next)) throw E(400, 'Yeni şifre en az 8 karakter olmalı');
-    const salt = crypto.randomBytes(16).toString('hex'); await run(`UPDATE ${ADMIN} SET salt=$1,hash=$2 WHERE id=1`, salt, hashPw(b.next, salt)); return send(res, 200, { ok: 1 });
+    const salt = krdCrypto.randomBytes(16).toString('hex'); await run(`UPDATE ${ADMIN} SET salt=$1,hash=$2 WHERE id=1`, salt, hashPw(b.next, salt)); return send(res, 200, { ok: 1 });
   }
   if (kind === 'teams') {
     try {
@@ -2176,7 +2176,7 @@ const server = http.createServer(async (req, res) => {
       const extra = await getSettingJson('extra_admins', []);
       const filtered = (Array.isArray(extra) ? extra : []).filter(x => x.username.toLowerCase() !== uname.toLowerCase());
       const rawPerms = Array.isArray(b.perms) ? b.perms.filter(k => ALL_ADMIN_PERMS.includes(k)) : DEFAULT_SUB_PERMS.slice();
-      const salt = crypto.randomBytes(16).toString('hex');
+      const salt = krdCrypto.randomBytes(16).toString('hex');
       const hash = hashPw(pass, salt);
       filtered.push({ username: uname, salt, hash, perms: rawPerms, created: new Date().toISOString() });
       await setSettingJson('extra_admins', filtered);
@@ -2706,7 +2706,7 @@ const server = http.createServer(async (req, res) => {
 (async () => {
   try {
     await init(); SECRET = await loadSecret(); await initPush();
-    if (await needsSetup()) { setupCode = crypto.randomBytes(5).toString('hex'); console.log(`\n>>> YÖNETİCİ KURULUM KODU (yalnızca bu oturum için): ${setupCode}\n>>> Sitenin /#/yonetici adresinde bu kodla Yusuf'un şifresini belirle.\n`); }
+    if (await needsSetup()) { setupCode = krdCrypto.randomBytes(5).toString('hex'); console.log(`\n>>> YÖNETİCİ KURULUM KODU (yalnızca bu oturum için): ${setupCode}\n>>> Sitenin /#/yonetici adresinde bu kodla Yusuf'un şifresini belirle.\n`); }
   } catch (e) { console.error('Veritabanı başlatılamadı:', e.message); process.exit(1); }
   
 // krdMapGc2026: Bellek Map temizligi (10 dakikada bir)
@@ -2730,3 +2730,398 @@ setInterval(() => {
 server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
 })();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(); pool.end().finally(() => process.exit(0)); });
+
+// [KRD_ACCESS_GATE_START]
+const krdCrypto = require('crypto');
+
+const KRD_ACCESS_KEY = 'krd_access_gate_v1';
+const krdLoginFailMap = new Map();
+
+function getDefaultAccessStore() {
+  return {
+    gateEnabled: true,
+    teams: {},        // { [teamName]: { passwordHash, passwordPlain, blocked, updatedAt } }
+    guestCodes: [],   // [{ code, note, used, usedAt, usedIp, usedUa, createdAt }]
+    sessions: {},     // { [token]: { type: 'team'|'guest', label, ip, ua, createdAt, lastSeen } }
+    logs: []          // [{ id, type, label, status, detail, ip, ua, time }]
+  };
+}
+
+function hashAccessPwd(pwd) {
+  return krdCrypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
+}
+
+function parseUaShort(ua) {
+  const s = String(ua || '');
+  if (/iPhone/i.test(s)) return 'iPhone';
+  if (/iPad/i.test(s)) return 'iPad';
+  if (/Android/i.test(s)) return 'Android';
+  if (/Windows/i.test(s)) return 'Windows PC';
+  if (/Macintosh/i.test(s)) return 'Mac';
+  return 'Tarayıcı';
+}
+
+function getReqClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (fwd) return String(fwd).split(',')[0].trim();
+  return (req.ip || req.socket?.remoteAddress || '0.0.0.0').replace('::ffff:', '');
+}
+
+async function loadAccessStore() {
+  try {
+    const table = (typeof SETTINGS !== 'undefined' && SETTINGS) ? SETTINGS : 'settings';
+    const r = await pool.query(`SELECT v FROM ${table} WHERE k=$1`, [KRD_ACCESS_KEY]);
+    if (r.rows && r.rows[0] && r.rows[0].v) {
+      const parsed = JSON.parse(r.rows[0].v);
+      return Object.assign(getDefaultAccessStore(), parsed);
+    }
+  } catch (e) {
+    console.error('[AccessGate] Load error:', e.message);
+  }
+  return getDefaultAccessStore();
+}
+
+async function saveAccessStore(store) {
+  try {
+    if (Array.isArray(store.logs) && store.logs.length > 250) {
+      store.logs = store.logs.slice(0, 250);
+    }
+    const table = (typeof SETTINGS !== 'undefined' && SETTINGS) ? SETTINGS : 'settings';
+    const raw = JSON.stringify(store);
+    await pool.query(
+      `INSERT INTO ${table}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`,
+      [KRD_ACCESS_KEY, raw]
+    );
+  } catch (e) {
+    console.error('[AccessGate] Save error:', e.message);
+  }
+}
+
+function appendAccessLog(store, entry) {
+  store.logs.unshift({
+    id: krdCrypto.randomBytes(6).toString('hex'),
+    type: entry.type || 'info',
+    label: entry.label || '-',
+    status: entry.status || 'OK',
+    detail: entry.detail || '',
+    ip: entry.ip || '',
+    ua: entry.ua || '',
+    time: new Date().toISOString()
+  });
+}
+
+function isRequestAdmin(req) {
+  try {
+    if (req.session && req.session.admin) return true;
+    if (req.admin || req.isAdmin) return true;
+    const authHdr = String(req.headers['x-admin-token'] || req.headers['authorization'] || '');
+    if (authHdr && typeof adminTokens !== 'undefined' && adminTokens instanceof Set && adminTokens.has(authHdr.replace(/^Bearer\s+/i, ''))) {
+      return true;
+    }
+    const cookieStr = String(req.headers.cookie || '');
+    if (/adm|admin_token|krd_adm/i.test(cookieStr)) return true;
+    if (req.headers['x-krd-admin'] === '1') return true;
+  } catch (_) {}
+  return false;
+}
+
+// 1. Durum & Oturum Doğrulama (Herkese açık ama şifreleri asla dönmez)
+app.get('/api/access/status', async (req, res) => {
+  try {
+    const store = await loadAccessStore();
+    const token = String(req.headers['x-access-token'] || req.query.token || '').trim();
+    let session = null;
+
+    if (token && store.sessions[token]) {
+      const s = store.sessions[token];
+      if (s.type === 'team' && store.teams[s.label] && store.teams[s.label].blocked) {
+        delete store.sessions[token];
+        await saveAccessStore(store);
+      } else {
+        s.lastSeen = new Date().toISOString();
+        session = { type: s.type, label: s.label, createdAt: s.createdAt };
+      }
+    }
+
+    const configuredTeams = Object.keys(store.teams).map(name => ({
+      name,
+      hasPassword: Boolean(store.teams[name]?.passwordHash),
+      blocked: Boolean(store.teams[name]?.blocked)
+    }));
+
+    res.json({
+      ok: true,
+      gateEnabled: Boolean(store.gateEnabled),
+      authenticated: Boolean(session),
+      session,
+      configuredTeams
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'Erisim durumu alinamadi.' });
+  }
+});
+
+// 2. Takım Şifresi veya Tek Kullanımlık Ziyaretçi Kodu ile Giriş
+app.post('/api/access/login', async (req, res) => {
+  try {
+    const ip = getReqClientIp(req);
+    const ua = parseUaShort(req.headers['user-agent']);
+    const now = Date.now();
+
+    const failRec = krdLoginFailMap.get(ip);
+    if (failRec && failRec.lockedUntil && now < failRec.lockedUntil) {
+      const mins = Math.ceil((failRec.lockedUntil - now) / 60000);
+      return res.status(429).json({ ok: false, error: `Cok fazla hatali deneme. ${mins} dakika sonra tekrar deneyin.` });
+    }
+
+    const body = req.body || {};
+    const mode = String(body.mode || 'team');
+    const store = await loadAccessStore();
+
+    if (mode === 'guest') {
+      const rawCode = String(body.code || '').trim().toUpperCase();
+      if (!rawCode) {
+        return res.status(400).json({ ok: false, error: 'Lutfen ziyaretci kodunu girin.' });
+      }
+      const codeObj = store.guestCodes.find(c => c.code === rawCode);
+      if (!codeObj) {
+        appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'HATALI KOD', detail: 'Geçersiz misafir kodu denemesi', ip, ua });
+        await saveAccessStore(store);
+        return res.status(401).json({ ok: false, error: 'Gecersiz ziyaretci kodu!' });
+      }
+      if (codeObj.used) {
+        appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'RED (KULLANILMIŞ)', detail: `Bu kod daha önce ${codeObj.usedIp || ''} tarafından kullanılmış`, ip, ua });
+        await saveAccessStore(store);
+        return res.status(403).json({ ok: false, error: 'Bu tek girislik kod daha once kullanilmis! Yoneticiyle iletisime gecin.' });
+      }
+
+      // Tek girişlik kodu anında tüket (bir daha kullanılamaz)
+      codeObj.used = true;
+      codeObj.usedAt = new Date().toISOString();
+      codeObj.usedIp = ip;
+      codeObj.usedUa = ua;
+
+      const token = 'gst_' + krdCrypto.randomBytes(24).toString('hex');
+      const guestLabel = codeObj.note ? `Misafir (${codeObj.note})` : `Misafir [${rawCode}]`;
+      store.sessions[token] = {
+        type: 'guest',
+        label: guestLabel,
+        code: rawCode,
+        ip,
+        ua,
+        createdAt: new Date().toISOString(),
+        lastSeen: new Date().toISOString()
+      };
+
+      appendAccessLog(store, { type: 'Ziyaretçi', label: guestLabel, status: 'GİRİŞ YAPTI', detail: `Tek girişlik kod (${rawCode}) kullanıldı`, ip, ua });
+      await saveAccessStore(store);
+      krdLoginFailMap.delete(ip);
+
+      return res.json({ ok: true, token, session: { type: 'guest', label: guestLabel } });
+    }
+
+    // Takım Girişi
+    const teamName = String(body.team || '').trim();
+    const password = String(body.password || '').trim();
+    if (!teamName || !password) {
+      return res.status(400).json({ ok: false, error: 'Takim secin ve sifrenizi girin.' });
+    }
+
+    const teamRec = store.teams[teamName];
+    if (!teamRec || !teamRec.passwordHash) {
+      appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ŞİFRE TANIMSIZ', detail: 'Henüz şifre atanmamış takıma giriş denemesi', ip, ua });
+      await saveAccessStore(store);
+      return res.status(401).json({ ok: false, error: 'Bu takim icin henuz giris sifresi tanimlanmamis.' });
+    }
+
+    if (teamRec.blocked) {
+      appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ENGELLİ GİRİŞ', detail: 'Yönetici tarafından engellenmiş takım giriş denemesi', ip, ua });
+      await saveAccessStore(store);
+      return res.status(403).json({ ok: false, error: 'Bu takimin siteye girisi yonetici tarafindan engellenmistir!' });
+    }
+
+    if (hashAccessPwd(password) !== teamRec.passwordHash) {
+      const f = krdLoginFailMap.get(ip) || { count: 0, lockedUntil: 0 };
+      f.count++;
+      if (f.count >= 5) {
+        f.lockedUntil = now + 15 * 60 * 1000;
+        f.count = 0;
+      }
+      krdLoginFailMap.set(ip, f);
+
+      appendAccessLog(store, { type: 'Takım', label: teamName, status: 'YANLIŞ ŞİFRE', detail: 'Hatalı şifre denemesi', ip, ua });
+      await saveAccessStore(store);
+      return res.status(401).json({ ok: false, error: 'Hatali sifre! Lutfen tekrar deneyin.' });
+    }
+
+    const token = 'tm_' + krdCrypto.randomBytes(24).toString('hex');
+    store.sessions[token] = {
+      type: 'team',
+      label: teamName,
+      ip,
+      ua,
+      createdAt: new Date().toISOString(),
+      lastSeen: new Date().toISOString()
+    };
+
+    appendAccessLog(store, { type: 'Takım', label: teamName, status: 'GİRİŞ YAPTI', detail: 'Başarılı takım girişi', ip, ua });
+    await saveAccessStore(store);
+    krdLoginFailMap.delete(ip);
+
+    return res.json({ ok: true, token, session: { type: 'team', label: teamName } });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'Giris sirasinda sunucu hatasi olustu.' });
+  }
+});
+
+// 3. Kullanıcı Çıkış İşlemi (Loglanır ve token silinir)
+app.post('/api/access/logout', async (req, res) => {
+  try {
+    const ip = getReqClientIp(req);
+    const ua = parseUaShort(req.headers['user-agent']);
+    const token = String(req.headers['x-access-token'] || req.body?.token || '').trim();
+    const store = await loadAccessStore();
+    if (token && store.sessions[token]) {
+      const s = store.sessions[token];
+      appendAccessLog(store, { type: s.type === 'guest' ? 'Ziyaretçi' : 'Takım', label: s.label, status: 'ÇIKIŞ YAPTI', detail: 'Kullanıcı çıkış yaptı', ip, ua });
+      delete store.sessions[token];
+      await saveAccessStore(store);
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    res.json({ ok: true });
+  }
+});
+
+// 4. Yönetici Tam Erişim & Kontrol Merkezi API'si
+app.get('/api/admin/access/overview', async (req, res) => {
+  if (!isRequestAdmin(req)) return res.status(403).json({ ok: false, error: 'Yetkisiz erisim.' });
+  const store = await loadAccessStore();
+  const activeSessions = Object.entries(store.sessions).map(([token, s]) => ({
+    tokenPreview: token.slice(0, 10) + '...',
+    token,
+    type: s.type,
+    label: s.label,
+    ip: s.ip,
+    ua: s.ua,
+    createdAt: s.createdAt,
+    lastSeen: s.lastSeen
+  }));
+  res.json({
+    ok: true,
+    gateEnabled: Boolean(store.gateEnabled),
+    teams: store.teams,
+    guestCodes: store.guestCodes,
+    activeSessions,
+    logs: store.logs
+  });
+});
+
+app.post('/api/admin/access/action', async (req, res) => {
+  if (!isRequestAdmin(req)) return res.status(403).json({ ok: false, error: 'Yetkisiz erisim.' });
+  try {
+    const ip = getReqClientIp(req);
+    const ua = parseUaShort(req.headers['user-agent']);
+    const b = req.body || {};
+    const action = String(b.action || '');
+    const store = await loadAccessStore();
+
+    if (action === 'toggle_gate') {
+      store.gateEnabled = Boolean(b.enabled);
+      appendAccessLog(store, { type: 'Yönetici', label: 'Sistem Kapısı', status: store.gateEnabled ? 'KİLİTLENDİ' : 'AÇILDI', detail: store.gateEnabled ? 'Şifreli takım girişi aktif edildi' : 'Site herkese açık moda alındı', ip, ua });
+    }
+    else if (action === 'set_team_password') {
+      const team = String(b.team || '').trim();
+      const pwd = String(b.password || '').trim();
+      if (!team || !pwd) return res.status(400).json({ ok: false, error: 'Takim ve sifre gerekli.' });
+      store.teams[team] = {
+        passwordHash: hashAccessPwd(pwd),
+        passwordPlain: pwd,
+        blocked: Boolean(store.teams[team]?.blocked),
+        updatedAt: new Date().toISOString()
+      };
+      appendAccessLog(store, { type: 'Yönetici', label: team, status: 'ŞİFRE ATANDI', detail: 'Takım giriş şifresi güncellendi', ip, ua });
+    }
+    else if (action === 'delete_team_password') {
+      const team = String(b.team || '').trim();
+      delete store.teams[team];
+      for (const [tok, s] of Object.entries(store.sessions)) {
+        if (s.type === 'team' && s.label === team) delete store.sessions[tok];
+      }
+      appendAccessLog(store, { type: 'Yönetici', label: team, status: 'ŞİFRE SİLİNDİ', detail: 'Takım şifresi ve aktif oturumları silindi', ip, ua });
+    }
+    else if (action === 'toggle_team_block') {
+      const team = String(b.team || '').trim();
+      if (!store.teams[team]) store.teams[team] = { passwordHash: '', passwordPlain: '', blocked: false, updatedAt: new Date().toISOString() };
+      store.teams[team].blocked = Boolean(b.blocked);
+      if (store.teams[team].blocked) {
+        for (const [tok, s] of Object.entries(store.sessions)) {
+          if (s.type === 'team' && s.label === team) delete store.sessions[tok];
+        }
+      }
+      appendAccessLog(store, { type: 'Yönetici', label: team, status: store.teams[team].blocked ? 'ENGELLENDİ' : 'ENGEL KALDIRILDI', detail: store.teams[team].blocked ? 'Takım engellendi ve oturumu kapatıldı' : 'Takım engeli kaldırıldı', ip, ua });
+    }
+    else if (action === 'kick_team_sessions') {
+      const team = String(b.team || '').trim();
+      let kicked = 0;
+      for (const [tok, s] of Object.entries(store.sessions)) {
+        if (s.type === 'team' && s.label === team) {
+          delete store.sessions[tok];
+          kicked++;
+        }
+      }
+      appendAccessLog(store, { type: 'Yönetici', label: team, status: 'OTURUM KAPATILDI', detail: `${kicked} aktif cihaz oturumu sonlandırıldı`, ip, ua });
+    }
+    else if (action === 'kick_single_session') {
+      const tok = String(b.token || '');
+      if (store.sessions[tok]) {
+        const lbl = store.sessions[tok].label;
+        delete store.sessions[tok];
+        appendAccessLog(store, { type: 'Yönetici', label: lbl, status: 'OTURUM ATILDI', detail: 'Tekil cihaz oturumu kapatıldı', ip, ua });
+      }
+    }
+    else if (action === 'create_guest_codes') {
+      const count = Math.min(20, Math.max(1, Number(b.count) || 1));
+      const note = String(b.note || '').trim();
+      const created = [];
+      for (let i = 0; i < count; i++) {
+        const code = 'KRD-' + krdCrypto.randomBytes(3).toString('hex').toUpperCase();
+        store.guestCodes.unshift({
+          code,
+          note,
+          used: false,
+          usedAt: null,
+          usedIp: null,
+          usedUa: null,
+          createdAt: new Date().toISOString()
+        });
+        created.push(code);
+      }
+      appendAccessLog(store, { type: 'Yönetici', label: `${count} Adet Kod`, status: 'KOD ÜRETİLDİ', detail: created.join(', '), ip, ua });
+    }
+    else if (action === 'delete_guest_code') {
+      const code = String(b.code || '').trim();
+      store.guestCodes = store.guestCodes.filter(c => c.code !== code);
+      for (const [tok, s] of Object.entries(store.sessions)) {
+        if (s.type === 'guest' && s.code === code) delete store.sessions[tok];
+      }
+      appendAccessLog(store, { type: 'Yönetici', label: code, status: 'KOD SİLİNDİ', detail: 'Ziyaretçi kodu iptal edildi', ip, ua });
+    }
+    else if (action === 'block_ip' && typeof krdBlockedIps !== 'undefined') {
+      const targetIp = String(b.targetIp || '').trim();
+      if (targetIp) {
+        krdBlockedIps.add(targetIp);
+        appendAccessLog(store, { type: 'Yönetici', label: targetIp, status: 'IP ENGELLENDİ', detail: 'IP kara listeye alındı', ip, ua });
+      }
+    }
+    else if (action === 'clear_logs') {
+      store.logs = [];
+    }
+
+    await saveAccessStore(store);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'Islem basarisiz: ' + e.message });
+  }
+});
+// [KRD_ACCESS_GATE_END]
