@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr"><head>
 <link rel="preconnect" id="krdPerfPreconnect" href="https://fonts.googleapis.com" crossorigin>
 
@@ -13276,6 +13276,90 @@ window.adminClTab = function() {
       }
       return origInsertBefore.call(this, newNode, refNode);
     };
+  } catch (e) {}
+})();
+</script>
+<script id="krdAdminMenuAndInsertFix">
+(function(){
+  try {
+    function getSafeAdminHost(grid) {
+      var liveGrid = (grid && grid.isConnected) ? grid : document.querySelector('#app .adm-tabs-grid');
+      if (liveGrid && liveGrid.parentNode && liveGrid.parentNode.isConnected) {
+        return { grid: liveGrid, parent: liveGrid.parentNode };
+      }
+      var appEl = document.querySelector('#app') || document.body;
+      return { grid: liveGrid || null, parent: appEl };
+    }
+
+    window.krdSafeInsertAfterTabs = function(el, grid) {
+      if (!el) return;
+      var info = getSafeAdminHost(grid);
+      var parent = info.parent || document.body;
+      var ref = (info.grid && info.grid.parentNode === parent) ? info.grid.nextSibling : null;
+      if (ref && ref.parentNode === parent) {
+        parent.insertBefore(el, ref);
+      } else {
+        parent.appendChild(el);
+      }
+    };
+
+    var origRenderBox = window.renderInlineAdminAccessBox;
+    if (typeof renderInlineAdminAccessBox === 'function') {
+      window.renderInlineAdminAccessBox = function(tabsGrid) {
+        var info = getSafeAdminHost(tabsGrid);
+        var box = document.getElementById('krdInlineAdminAccessBox');
+        if (!window.inlineAccessOpen) {
+          if (box) box.remove();
+          return;
+        }
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'krdInlineAdminAccessBox';
+          window.krdSafeInsertAfterTabs(box, info.grid);
+        }
+        return origRenderBox.call(this, info.grid || tabsGrid);
+      };
+    }
+
+    if (typeof injectTabIntoExistingAdminScreen === 'function') {
+      var origInject = injectTabIntoExistingAdminScreen;
+      var scheduled = false;
+      injectTabIntoExistingAdminScreen = function() {
+        var res = origInject.apply(this, arguments);
+        var qBox = document.getElementById('krdQuickMaintBox');
+        var aBox = document.getElementById('krdInlineAdminAccessBox');
+        var grid = document.querySelector('#app .adm-tabs-grid');
+        if (qBox && !qBox.parentNode) window.krdSafeInsertAfterTabs(qBox, grid);
+        if (aBox && !aBox.parentNode) window.krdSafeInsertAfterTabs(aBox, grid);
+        return res;
+      };
+
+      var appRoot = document.querySelector('#app') || document.body;
+      if (appRoot && !window.__krdAdminTabObserver) {
+        window.__krdAdminTabObserver = new MutationObserver(function() {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(function() {
+            scheduled = false;
+            if (document.querySelector('#app .adm-tabs-grid')) {
+              injectTabIntoExistingAdminScreen();
+            }
+          });
+        });
+        window.__krdAdminTabObserver.observe(appRoot, { childList: true, subtree: true });
+      }
+    }
+
+    document.addEventListener('click', function(ev) {
+      var mBtn = ev.target && ev.target.closest ? ev.target.closest('#krdExistingAdmMaintTabBtn') : null;
+      if (!mBtn) return;
+      setTimeout(function() {
+        var qBox = document.getElementById('krdQuickMaintBox');
+        if (qBox && !qBox.parentNode) {
+          window.krdSafeInsertAfterTabs(qBox, document.querySelector('#app .adm-tabs-grid'));
+        }
+      }, 150);
+    }, true);
   } catch (e) {}
 })();
 </script>
