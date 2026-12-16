@@ -13258,6 +13258,27 @@ window.adminClTab = function() {
   } catch (err) {}
 })();
 </script>
+<script id="krdMaintInsertBeforeGuard">
+(function(){
+  try {
+    var origInsertBefore = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function(newNode, refNode) {
+      if (!this || !this.isConnected) {
+        var host = document.querySelector('#app .adm-tabs-grid') && document.querySelector('#app .adm-tabs-grid').parentNode
+          ? document.querySelector('#app .adm-tabs-grid').parentNode
+          : (document.querySelector('#app') || document.body);
+        if (host && host !== this) {
+          return host.appendChild(newNode);
+        }
+      }
+      if (refNode && refNode.parentNode !== this) {
+        return this.appendChild(newNode);
+      }
+      return origInsertBefore.call(this, newNode, refNode);
+    };
+  } catch (e) {}
+})();
+</script>
 </body></html>
 
 
