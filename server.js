@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const __krdZlib = require('zlib');
 const __krdHttp = require('http');
 if (!__krdHttp.ServerResponse.prototype.__krdGzipPatch) {
@@ -71,6 +71,20 @@ const { Pool } = require('pg');
 let webpush = null; try { webpush = require('web-push'); } catch (e) { console.warn('web-push yuklenemedi:', e.message); }
 const { ADMIN, TEAMS, MATCHES, SETTINGS, SECRETS, GOALS, ARCHIVES, DDL } = require('./schema')(process.env.KL_PREFIX || 'kl_');
 const PORT = +process.env.PORT || 3000;
+// === krdServerAutoPushHook ===
+function krdFormatMatchPushPayload(m, teams) {
+  const tMap = {};
+  (Array.isArray(teams) ? teams : []).forEach(t => { if (t && t.id != null) tMap[String(t.id)] = t.name || ('Takım #' + t.id); });
+  const hn = tMap[String(m.home_id)] || ('Takım #' + m.home_id);
+  const an = tMap[String(m.away_id)] || ('Takım #' + m.away_id);
+  const wk = m.week ? `Hafta ${m.week} • ` : '';
+  return {
+    title: `⚽ ${wk}Maç Sonucu Açıklandı!`,
+    body: `${hn} ${Number(m.hs || 0)} - ${Number(m.aws || 0)} ${an}`,
+    url: './'
+  };
+}
+// === /krdServerAutoPushHook ===
 const DB_URL = process.env.DATABASE_URL;
 if (!DB_URL) { console.error('HATA: DATABASE_URL tanımlı değil. Yerelde: node --env-file=.env.local server.js — Render\'da: Environment bölümüne ekleyin.'); process.exit(1); }
 const needSsl = !/sslmode=/.test(DB_URL) && !/@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(DB_URL);
