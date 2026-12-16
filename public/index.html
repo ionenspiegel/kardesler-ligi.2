@@ -14643,58 +14643,6 @@ window.adminClTab = function() {
   }
 })();
 </script>
-<style id="krdOverlapSpacingFixStyle">
-  .krd-champion-card {
-    margin-bottom: 24px !important;
-    clear: both !important;
-    z-index: 2 !important;
-  }
-  .krd-champion-card + div,
-  .krd-champion-card + section,
-  .krd-champions-museum-grid + div,
-  .krd-champions-museum-grid + section {
-    margin-top: 18px !important;
-    position: relative !important;
-    z-index: 1 !important;
-  }
-  .card,
-  section,
-  article {
-    overflow-wrap: break-word !important;
-  }
-  button {
-    max-width: 100% !important;
-    white-space: nowrap !important;
-    text-overflow: ellipsis !important;
-  }
-</style>
-<style id="krdAuditMobileLayoutStyle">
-  html, body {
-    max-width: 100vw !important;
-    overflow-x: hidden !important;
-  }
-  .krd-champion-card {
-    margin-bottom: 24px !important;
-    clear: both !important;
-    z-index: 2 !important;
-  }
-  .krd-champion-card + div,
-  .krd-champion-card + section,
-  .krd-champions-museum-grid + div,
-  .krd-champions-museum-grid + section {
-    margin-top: 18px !important;
-    position: relative !important;
-    z-index: 1 !important;
-  }
-  .card, section, article {
-    overflow-wrap: break-word !important;
-  }
-  button {
-    max-width: 100% !important;
-    white-space: nowrap !important;
-    text-overflow: ellipsis !important;
-  }
-</style>
 <script id="krdAuditErrorGuardScript">
 (function() {
   window.addEventListener('error', function(ev) {
@@ -14704,6 +14652,15 @@ window.adminClTab = function() {
   });
 })();
 </script>
+<style id="krdCleanTableAndCardFix">
+  .krd-champion-card {
+    margin-bottom: 20px !important;
+  }
+  table th,
+  table td {
+    white-space: nowrap !important;
+  }
+</style>
 </body></html>
 
 
