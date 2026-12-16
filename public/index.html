@@ -4346,7 +4346,7 @@ function storyModal(){
  return `<div class="modal" onclick="if(event.target===this)window.krdCloseModals()">
   <div style="display:grid;gap:10px;justify-items:center">
    <div class="story-topbar">
-    <button type="button" class="sm pri" onclick="downloadStoryPng()">📥 PNG İndir</button>
+    <button type="button" class="sm pri" onclick="if(typeof download1080x1920TikTokPng==='function'){download1080x1920TikTokPng(this.closest('.modal,.ov,[id*=story i],[class*=story i]'));}else{downloadStoryPng();}">📱 TikTok HD PNG İndir</button>
     <button type="button" class="sm dng" onclick="window.krdCloseStoryCardModal()">✕ Kapat</button>
    </div>
    <div class="story-tools">
@@ -14350,6 +14350,18 @@ window.adminClTab = function() {
   } catch (e) {}
 })();
 </script>
+<style id="krdChampSpacingAndHdFix">
+  .krd-champions-museum-grid,
+  .krd-champion-card,
+  article.champ {
+    position: relative !important;
+    z-index: 2 !important;
+    margin-bottom: 18px !important;
+  }
+  #krdChampionsMuseumSec {
+    margin-bottom: 14px !important;
+  }
+</style>
 </body></html>
 
 
