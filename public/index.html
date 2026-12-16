@@ -13019,6 +13019,245 @@ window.adminClTab = function() {
   }, 15000);
 })();
 </script>
+<style id="krdThreeBugsFixCss">
+  /* 1. HATA ÇÖZÜMÜ: Müze kartı ile İonelSpiegel YouTube kartının üst üste binmesini kesin engelle */
+  #archives, [id*="archive" i], [id*="museum" i], [id*="muze" i] {
+    display: block !important;
+    position: relative !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-bottom: 20px !important;
+    clear: both !important;
+    z-index: 1 !important;
+  }
+  #archives > div, .archive-card, .museum-card, .krd-archive-card {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    height: auto !important;
+    min-height: 76px !important;
+    max-height: none !important;
+    margin-bottom: 14px !important;
+    overflow: visible !important;
+  }
+
+  /* 2. HATA ÇÖZÜMÜ: Puan Durumu tablosunda takım isimleri ve SON 5 kutuları kesilmesin */
+  #standings table, .standings-table, table {
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+  #standings td, #standings th, .standings-table td, .standings-table th {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+    font-size: 12px !important;
+  }
+  #standings td:nth-child(2), .standings-table td:nth-child(2) {
+    max-width: none !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+  }
+  /* SON 5 form rozetleri taşmasın */
+  #standings td:last-child, .standings-table td:last-child {
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
+  #standings tr[data-team], #standings tbody tr {
+    cursor: pointer !important;
+  }
+
+  /* Garantili Takım Maç & Detay Modalı (Boş açılmayı önler) */
+  #krdSafeTeamDetailModal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147482500;
+    background: rgba(3, 7, 18, 0.86);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #krdSafeTeamDetailModal.open {
+    display: flex;
+  }
+  .krd-std-box {
+    width: 100%;
+    max-width: 440px;
+    max-height: 84vh;
+    overflow-y: auto;
+    background: linear-gradient(165deg, #0f172a, #090d1a);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 22px;
+    padding: 18px;
+    color: #f8fafc;
+    box-shadow: 0 24px 55px rgba(0,0,0,0.8);
+  }
+</style>
+
+<script id="krdThreeBugsFixJs">
+(function() {
+  // --------------------------------------------------------------------------
+  // A) HATA 1 ÇÖZÜMÜ: Üst üste binen Müze ve YouTube kartlarını ayır
+  // --------------------------------------------------------------------------
+  function separateOverlappingCards() {
+    document.querySelectorAll('div, section, article').forEach(function(el) {
+      var txt = el.textContent || '';
+      if (txt.indexOf('YAPIMCI & RESMİ KANAL') !== -1 && txt.indexOf('İonelSpiegel') !== -1 && el.offsetHeight > 120 && el.offsetHeight < 450) {
+        el.style.setProperty('position', 'relative', 'important');
+        el.style.setProperty('margin-top', '18px', 'important');
+        el.style.setProperty('clear', 'both', 'important');
+        el.style.setProperty('transform', 'none', 'important');
+        el.style.setProperty('top', 'auto', 'important');
+      }
+      if (txt.indexOf('Şampiyonlar Müzesi') !== -1 && el.offsetHeight > 80 && el.offsetHeight < 350) {
+        el.style.setProperty('position', 'relative', 'important');
+        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('margin-bottom', '18px', 'important');
+        el.style.setProperty('overflow', 'visible', 'important');
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // B) HATA 2 ÇÖZÜMÜ: Puan tablosunda takıma basınca ASLA boş modal açılmasın
+  // --------------------------------------------------------------------------
+  function normalizeTeamKey(raw) {
+    return String(raw || '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}⭐🏆🛡️⚽🔥👑💎✨]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function openGuaranteedTeamModal(teamRawName) {
+    var cleanKey = normalizeTeamKey(teamRawName);
+    if (!cleanKey) return;
+
+    var modal = document.getElementById('krdSafeTeamDetailModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'krdSafeTeamDetailModal';
+      document.body.appendChild(modal);
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+    }
+
+    var matches = (window.state && Array.isArray(window.state.matches)) ? window.state.matches : [];
+    var teamMatches = matches.filter(function(m) {
+      return normalizeTeamKey(m.home) === cleanKey || normalizeTeamKey(m.away) === cleanKey;
+    });
+
+    var displayTitle = teamRawName.trim();
+    if (teamMatches.length > 0) {
+      displayTitle = normalizeTeamKey(teamMatches[0].home) === cleanKey ? teamMatches[0].home : teamMatches[0].away;
+    }
+
+    var played = 0, w = 0, d = 0, l = 0, gf = 0, ga = 0;
+    var rowsHtml = teamMatches.map(function(m) {
+      var hasScore = m.hs !== null && m.hs !== undefined && m.hs !== '' && m.as !== null && m.as !== undefined && m.as !== '';
+      var isHome = normalizeTeamKey(m.home) === cleanKey;
+      var badge = '<span style="color:#94a3b8;font-size:11px;">Oynanmadı</span>';
+      if (hasScore) {
+        played++;
+        var hs = Number(m.hs), as = Number(m.as);
+        var myG = isHome ? hs : as;
+        var opG = isHome ? as : hs;
+        gf += myG; ga += opG;
+        if (myG > opG) { w++; badge = '<span style="background:rgba(16,185,129,0.2);color:#6ee7b7;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;">' + hs + ' - ' + as + ' (G)</span>'; }
+        else if (myG === opG) { d++; badge = '<span style="background:rgba(245,158,11,0.2);color:#fcd34d;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;">' + hs + ' - ' + as + ' (B)</span>'; }
+        else { l++; badge = '<span style="background:rgba(239,68,68,0.2);color:#fca5a5;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;">' + hs + ' - ' + as + ' (M)</span>'; }
+      }
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:11px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.14);margin-bottom:7px;font-size:12.5px;">' +
+        '<span><b>' + m.home + '</b> vs <b>' + m.away + '</b></span>' +
+        badge +
+      '</div>';
+    }).join('');
+
+    if (!rowsHtml) {
+      rowsHtml = '<div style="padding:14px;text-align:center;color:#94a3b8;font-size:12.5px;">Bu takım için henüz fikstür kaydı bulunmuyor.</div>';
+    }
+
+    modal.innerHTML = [
+      '<div class="krd-std-box">',
+      '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">',
+      '    <div>',
+      '      <div style="font-size:17px;font-weight:800;color:#38bdf8;">🛡️ ' + displayTitle + '</div>',
+      '      <div style="font-size:11.5px;color:#94a3b8;">O: ' + played + ' • G: ' + w + ' • B: ' + d + ' • M: ' + l + ' • AG/YG: ' + gf + '/' + ga + '</div>',
+      '    </div>',
+      '    <button type="button" id="krdCloseSafeTeamModal" style="background:rgba(239,68,68,0.22);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;border-radius:10px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>',
+      '  </div>',
+      '  <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:8px;">📅 Takımın Tüm Maçları (' + teamMatches.length + ')</div>',
+      rowsHtml,
+      '</div>'
+    ].join('');
+
+    modal.classList.add('open');
+    document.getElementById('krdCloseSafeTeamModal').onclick = function() {
+      modal.classList.remove('open');
+    };
+  }
+
+  // Puan tablosu satır tıklamalarında boş modal açılmasını yakalayıp dolu modalı aç
+  document.addEventListener('click', function(e) {
+    var tr = e.target && e.target.closest ? e.target.closest('#standings tbody tr, .standings-table tbody tr') : null;
+    if (!tr) return;
+    var cells = tr.querySelectorAll('td');
+    if (cells.length >= 2) {
+      var rawCellText = (cells[1].textContent || '').trim();
+      // Başındaki 2-3 harfli kısaltmayı (DXR, STT vb.) ayıkla
+      var lines = rawCellText.split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
+      var teamNameGuess = lines.length > 1 ? lines[lines.length - 1] : rawCellText.replace(/^[A-Z0-9]{2,4}\s+/, '');
+      setTimeout(function() {
+        // Eğer eski modal boş açıldıysa gizle ve garantili modalı aç
+        document.querySelectorAll('[id*="modal" i], [class*="modal" i]').forEach(function(m) {
+          if (m.id !== 'krdSafeTeamDetailModal' && m.id !== 'krdAccessGateOverlay') {
+            var st = window.getComputedStyle(m);
+            if (st.position === 'fixed' && st.display !== 'none' && (m.textContent || '').trim().length < 25) {
+              m.style.display = 'none';
+            }
+          }
+        });
+        openGuaranteedTeamModal(teamNameGuess);
+      }, 60);
+    }
+  }, true);
+
+  // --------------------------------------------------------------------------
+  // C) HATA 3 ÇÖZÜMÜ: Site açılır açılmaz (0ms) Giriş Kapısını kesin tetikle
+  // --------------------------------------------------------------------------
+  function forceBootAccessGate() {
+    var ov = document.getElementById('krdAccessGateOverlay');
+    if (!ov) return;
+    var h = (window.location.hash || '') + (window.location.pathname || '');
+    var isAdmNow = (typeof window.isAdm === 'function' && window.isAdm()) || (window.me && window.me.admin) || /yonetici|krd-kontrol/i.test(h);
+    if (!isAdmNow && !localStorage.getItem('krd_member_access_token_v1')) {
+      ov.classList.add('open');
+    }
+  }
+
+  // Service Worker eski önbellekleri varsa temizle ki yeni giriş ekranı anında yüklensin
+  if ('caches' in window) {
+    caches.keys().then(function(keys) {
+      keys.forEach(function(k) {
+        if (k.indexOf('krd-lig-three-bugs-fix') === -1) caches.delete(k);
+      });
+    }).catch(function() {});
+  }
+
+  separateOverlappingCards();
+  forceBootAccessGate();
+  setInterval(separateOverlappingCards, 600);
+  document.addEventListener('DOMContentLoaded', function() {
+    separateOverlappingCards();
+    forceBootAccessGate();
+  });
+})();
+</script>
 </body></html>
 
 
