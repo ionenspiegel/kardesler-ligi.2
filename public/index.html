@@ -12459,11 +12459,13 @@ window.adminClTab = function() {
 })();
 </script>
 <style id="krdAccessGateCss">
-  /* 1. İLK AÇILIŞTA ANINDA (0ms) ÇIKAN TAKIM & ZİYARETÇİ GİRİŞ KAPISI */
+  html.krd-gate-locked body > *:not(#krdAccessGateOverlay) {
+    visibility: hidden !important;
+  }
   #krdAccessGateOverlay {
     position: fixed;
     inset: 0;
-    z-index: 2147483600;
+    z-index: 2147483647;
     background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.22), transparent 45%),
                 radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
                 #040914;
@@ -12472,8 +12474,13 @@ window.adminClTab = function() {
     justify-content: center;
     padding: 18px;
     overflow-y: auto;
+    visibility: visible !important;
   }
-  #krdAccessGateOverlay.open { display: flex !important; }
+  html.krd-gate-locked #krdAccessGateOverlay,
+  #krdAccessGateOverlay.open {
+    display: flex !important;
+    visibility: visible !important;
+  }
   .krd-gate-card {
     width: 100%;
     max-width: 420px;
@@ -12593,8 +12600,6 @@ window.adminClTab = function() {
     font-weight: 700;
     cursor: pointer;
   }
-
-  /* Kullanıcı Aktif Oturum Rozeti */
   #krdUserSessionPill {
     position: fixed;
     top: 8px;
@@ -12621,8 +12626,6 @@ window.adminClTab = function() {
     font-weight: 700;
     cursor: pointer;
   }
-
-  /* 2. YÖNETİCİ EKRANININ İÇİNE ENTEGRE ŞİFRE & GİRİŞ KONTROL BÖLÜMÜ */
   #krdInlineAdminAccessBox {
     margin-top: 14px;
     background: linear-gradient(165deg, #0f172a, #080d1a);
@@ -12641,12 +12644,7 @@ window.adminClTab = function() {
     padding-bottom: 10px;
     border-bottom: 1px solid rgba(148, 163, 184, 0.16);
   }
-  .krd-aam-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-  }
+  .krd-aam-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .krd-aam-tab {
     background: rgba(30, 41, 59, 0.85);
     border: 1px solid rgba(148, 163, 184, 0.22);
@@ -12692,17 +12690,18 @@ window.adminClTab = function() {
     font-size: 12px;
   }
 
-  /* 3. KRD AI ANA EKRANDA KÜÇÜK KALMASIN - GENİŞ VE TAM KONFORLU EKRAN */
-  #krdAiModal, #krdAiDrawer, #krdAiPanel, .krd-ai-modal, .krd-ai-panel, [id*="krdAi" i][class*="modal" i], [id*="krdAi" i][class*="box" i] {
-    width: min(94vw, 680px) !important;
-    max-width: 94vw !important;
-    min-height: 68vh !important;
+  /* KRD AI Ana Ekranda Büyük ve Tam Uyumlu Görünsün */
+  #krdAiDrawer, #krdAiModal, #krdAiPanel, .krd-ai-drawer, .krd-ai-modal {
+    width: min(96vw, 720px) !important;
+    max-width: 96vw !important;
+    height: min(82vh, 720px) !important;
     max-height: 86vh !important;
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
-    bottom: 76px !important;
+    bottom: 78px !important;
     border-radius: 22px !important;
+    z-index: 99998 !important;
   }
 </style>
 
@@ -12715,14 +12714,29 @@ window.adminClTab = function() {
   var inlineAccessOpen = false;
 
   function isOnAdminRoute() {
+    var slug = (window.S && window.S.settings && window.S.settings.admin_slug) ? window.S.settings.admin_slug : 'krd-kontrol';
     var h = (window.location.hash || '') + (window.location.pathname || '');
-    return /yonetici|krd-kontrol/i.test(h) || document.body.classList.contains('krd-admin-page') || document.body.classList.contains('krd-admin-active');
+    return h.indexOf(slug) !== -1 || /yonetici|krd-kontrol/i.test(h) ||
+           document.body.classList.contains('krd-admin-page') ||
+           document.body.classList.contains('krd-admin-active');
   }
 
   function isAdminAuthenticated() {
     if (typeof window.isAdm === 'function' && window.isAdm()) return true;
+    if (window.ME && window.ME.admin) return true;
     if (window.me && window.me.admin) return true;
     return false;
+  }
+
+  function unlockGateDom() {
+    document.documentElement.classList.remove('krd-gate-locked');
+    var ov = document.getElementById('krdAccessGateOverlay');
+    if (ov) ov.classList.remove('open');
+  }
+
+  function lockGateDom() {
+    var ov = document.getElementById('krdAccessGateOverlay');
+    if (ov) ov.classList.add('open');
   }
 
   function extractLeagueTeams() {
@@ -12731,15 +12745,18 @@ window.adminClTab = function() {
       if (window.S && Array.isArray(window.S.teams)) {
         window.S.teams.forEach(function(t) { if (t && t.name) set.add(String(t.name).trim()); });
       }
-      if (window.state && Array.isArray(window.state.teams)) {
-        window.state.teams.forEach(function(t) {
-          var n = typeof t === 'string' ? t : (t && (t.name || t.team));
-          if (n) set.add(String(n).trim());
-        });
-      }
     } catch (_) {}
     knownTeamsList.forEach(function(t) { if (t) set.add(String(t).trim()); });
     return Array.from(set).filter(Boolean);
+  }
+
+  function cleanStrayNotFoundBottom() {
+    // Sayfanın en altındaki başıboş "Bulunamadı" yazısını temizle
+    document.querySelectorAll('body > div, #app > div, footer, p, span').forEach(function(el) {
+      if (el.children.length === 0 && (el.textContent || '').trim() === 'Bulunamadı') {
+        el.style.display = 'none';
+      }
+    });
   }
 
   function buildGateOverlay() {
@@ -12781,9 +12798,10 @@ window.adminClTab = function() {
     ].join('');
     document.body.appendChild(wrap);
 
-    // İlk açılışta oturum token'ı yoksa ve yönetici sayfasında değilse ANINDA (0ms) kilitle!
     if (!isOnAdminRoute() && !isAdminAuthenticated() && !localStorage.getItem(TOKEN_KEY)) {
-      wrap.classList.add('open');
+      lockGateDom();
+    } else {
+      unlockGateDom();
     }
 
     var pill = document.createElement('div');
@@ -12807,8 +12825,9 @@ window.adminClTab = function() {
     document.getElementById('krdGateGuestCode').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
 
     document.getElementById('krdGateAdmJump').addEventListener('click', function() {
-      wrap.classList.remove('open');
-      window.location.hash = '#/krd-kontrol';
+      unlockGateDom();
+      var slug = (window.S && window.S.settings && window.S.settings.admin_slug) ? window.S.settings.admin_slug : 'krd-kontrol';
+      window.location.hash = '#/' + slug;
     });
 
     document.getElementById('krdUserLogoutBtn').addEventListener('click', function() {
@@ -12867,7 +12886,7 @@ window.adminClTab = function() {
         return;
       }
       localStorage.setItem(TOKEN_KEY, data.token);
-      document.getElementById('krdAccessGateOverlay').classList.remove('open');
+      unlockGateDom();
       showSessionPill(data.session);
     })
     .catch(function() {
@@ -12889,8 +12908,10 @@ window.adminClTab = function() {
   function checkAccessStatus() {
     buildGateOverlay();
     populateTeamDropdown();
+    cleanStrayNotFoundBottom();
+
     if (isOnAdminRoute() || isAdminAuthenticated()) {
-      document.getElementById('krdAccessGateOverlay').classList.remove('open');
+      unlockGateDom();
       return;
     }
 
@@ -12907,24 +12928,34 @@ window.adminClTab = function() {
       populateTeamDropdown();
 
       if (!data.gateEnabled) {
-        document.getElementById('krdAccessGateOverlay').classList.remove('open');
+        unlockGateDom();
         return;
       }
       if (data.authenticated && data.session) {
-        document.getElementById('krdAccessGateOverlay').classList.remove('open');
+        unlockGateDom();
         showSessionPill(data.session);
       } else {
         localStorage.removeItem(TOKEN_KEY);
         document.getElementById('krdUserSessionPill').style.display = 'none';
-        document.getElementById('krdAccessGateOverlay').classList.add('open');
+        lockGateDom();
       }
     })
     .catch(function() {});
   }
 
-  // ==========================================================================
-  // MEVCUT YÖNETİCİ EKRANININ KENDİ SEKME BARI (.adm-tabs-grid) İÇİNE ENTEGRE
-  // ==========================================================================
+  // Sitenin kendi window.api() fonksiyonunu ('X-KL': '1' ve credentials: 'same-origin') kullan!
+  function callAdminApi(method, url, bodyObj) {
+    if (typeof window.api === 'function') {
+      return window.api(method, url, bodyObj);
+    }
+    return fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'X-KL': '1' },
+      credentials: 'same-origin',
+      body: bodyObj ? JSON.stringify(bodyObj) : undefined
+    }).then(function(r) { return r.json(); });
+  }
+
   function injectTabIntoExistingAdminScreen() {
     if (!isAdminAuthenticated() || !isOnAdminRoute()) return;
     var tabsGrid = document.querySelector('#app .adm-tabs-grid');
@@ -12942,20 +12973,12 @@ window.adminClTab = function() {
       };
       tabsGrid.appendChild(tabBtn);
     }
-
-    if (inlineAccessOpen && !document.getElementById('krdInlineAdminAccessBox')) {
-      renderInlineAdminAccessBox(tabsGrid);
-    }
   }
 
   function adminPost(payload, tabsGrid) {
-    fetch('/api/admin/access/action', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function(r) { return r.json(); }).then(function() {
-      renderInlineAdminAccessBox(tabsGrid);
-    });
+    callAdminApi('POST', '/api/admin/access/action', payload)
+      .then(function() { renderInlineAdminAccessBox(tabsGrid); })
+      .catch(function(e) { alert('Hata: ' + (e && e.message ? e.message : 'İşlem başarısız')); });
   }
 
   function renderInlineAdminAccessBox(tabsGrid) {
@@ -12969,9 +12992,9 @@ window.adminClTab = function() {
       box.id = 'krdInlineAdminAccessBox';
       tabsGrid.parentNode.insertBefore(box, tabsGrid.nextSibling);
     }
+    box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">⏳ Şifre ve giriş kayıtları yükleniyor...</div>';
 
-    fetch('/api/admin/access/overview')
-      .then(function(r) { return r.json(); })
+    callAdminApi('GET', '/api/admin/access/overview')
       .then(function(data) {
         if (!data || !data.ok) {
           box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Veri yüklenemedi: ' + ((data && data.error) || 'Yetki gerekli') + '</div>';
@@ -13128,25 +13151,28 @@ window.adminClTab = function() {
         var clrBtn = document.getElementById('krdClearLogsBtn');
         if (clrBtn) clrBtn.onclick = function() { adminPost({ action: 'clear_logs' }, tabsGrid); };
       })
-      .catch(function() {});
+      .catch(function(e) {
+        box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Veri yüklenemedi: ' + (e && e.message ? e.message : 'Hata') + '</div>';
+      });
   }
 
-  // Sayfa yüklenmeden ANINDA çalıştır (0ms)
-  if (document.body) {
-    checkAccessStatus();
-  }
+  if (document.body) checkAccessStatus();
   document.addEventListener('DOMContentLoaded', function() {
     checkAccessStatus();
     injectTabIntoExistingAdminScreen();
   });
   window.addEventListener('hashchange', function() {
     checkAccessStatus();
-    setTimeout(injectTabIntoExistingAdminScreen, 150);
+    setTimeout(injectTabIntoExistingAdminScreen, 200);
   });
+  // Yönetici ekranında iken kullanıcı input girerken araya girmemesi için 5 sn aralıkla ve sadece gerektiğinde çalış
   setInterval(function() {
-    checkAccessStatus();
     injectTabIntoExistingAdminScreen();
-  }, 1500);
+    cleanStrayNotFoundBottom();
+    if (!isOnAdminRoute() && !isAdminAuthenticated()) {
+      checkAccessStatus();
+    }
+  }, 5000);
 })();
 </script>
 </body></html>
