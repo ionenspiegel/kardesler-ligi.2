@@ -319,6 +319,303 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
+  // [KRD_ACCESS_GATE_START]
+  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout' || P.startsWith('/api/admin/access/')) {
+    if (P.startsWith('/api/admin/access/') && typeof isAdmin === 'function' && !isAdmin(req)) {
+      throw E(401, 'Yönetici girişi gerekli');
+    }
+
+    const KRD_ACCESS_KEY = 'krd_access_gate_v1';
+    if (!global.__krdLoginFailMap) global.__krdLoginFailMap = new Map();
+
+    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
+    const parseUaShort = (ua) => {
+      const s = String(ua || '');
+      if (/iPhone/i.test(s)) return 'iPhone';
+      if (/iPad/i.test(s)) return 'iPad';
+      if (/Android/i.test(s)) return 'Android';
+      if (/Windows/i.test(s)) return 'Windows PC';
+      if (/Macintosh/i.test(s)) return 'Mac';
+      return 'Tarayıcı';
+    };
+    const loadAccessStore = async () => {
+      const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
+      try {
+        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
+        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
+      } catch (_) {}
+      return def;
+    };
+    const saveAccessStore = async (st) => {
+      if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
+    };
+    const appendAccessLog = (st, entry) => {
+      st.logs.unshift({
+        id: crypto.randomBytes(6).toString('hex'),
+        type: entry.type || 'Bilgi',
+        label: entry.label || '-',
+        status: entry.status || 'OK',
+        detail: entry.detail || '',
+        ip: entry.ip || ip || '',
+        ua: entry.ua || parseUaShort(req.headers['user-agent']),
+        time: new Date().toISOString()
+      });
+    };
+
+    if (M === 'GET' && P === '/api/access/status') {
+      const store = await loadAccessStore();
+      const token = String(req.headers['x-access-token'] || u.searchParams.get('token') || '').trim();
+      let session = null;
+      if (token && store.sessions[token]) {
+        const s = store.sessions[token];
+        if (s.type === 'team' && store.teams[s.label] && store.teams[s.label].blocked) {
+          delete store.sessions[token];
+          await saveAccessStore(store);
+        } else {
+          s.lastSeen = new Date().toISOString();
+          session = { type: s.type, label: s.label, createdAt: s.createdAt };
+        }
+      }
+
+      const teamSet = new Set(Object.keys(store.teams || {}));
+      try {
+        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
+        (tRows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
+      } catch (_) {}
+
+      const configuredTeams = Array.from(teamSet).filter(Boolean).map(name => ({
+        name,
+        hasPassword: Boolean(store.teams[name]?.passwordHash),
+        blocked: Boolean(store.teams[name]?.blocked)
+      }));
+
+      return send(res, 200, {
+        ok: 1,
+        gateEnabled: Boolean(store.gateEnabled),
+        authenticated: Boolean(session),
+        session,
+        configuredTeams
+      });
+    }
+
+    if (M === 'POST' && P === '/api/access/login') {
+      const now = Date.now();
+      const failRec = global.__krdLoginFailMap.get(ip);
+      if (failRec && failRec.lockedUntil && now < failRec.lockedUntil) {
+        const mins = Math.ceil((failRec.lockedUntil - now) / 60000);
+        return send(res, 429, { ok: 0, error: `Çok fazla hatalı deneme. ${mins} dakika sonra tekrar deneyin.` });
+      }
+
+      const b = await body(req);
+      const mode = String(b.mode || 'team');
+      const store = await loadAccessStore();
+
+      if (mode === 'guest') {
+        const rawCode = String(b.code || '').trim().toUpperCase();
+        if (!rawCode) return send(res, 400, { ok: 0, error: 'Lütfen ziyaretçi kodunu girin.' });
+        const codeObj = store.guestCodes.find(c => c.code === rawCode);
+        if (!codeObj) {
+          appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'HATALI KOD', detail: 'Geçersiz ziyaretçi kodu denemesi' });
+          await saveAccessStore(store);
+          return send(res, 401, { ok: 0, error: 'Geçersiz ziyaretçi kodu!' });
+        }
+        if (codeObj.used) {
+          appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'RED (KULLANILMIŞ)', detail: `Daha önce ${codeObj.usedIp || ''} tarafından kullanılmış` });
+          await saveAccessStore(store);
+          return send(res, 403, { ok: 0, error: 'Bu tek girişlik kod daha önce kullanılmış!' });
+        }
+
+        codeObj.used = true;
+        codeObj.usedAt = new Date().toISOString();
+        codeObj.usedIp = ip;
+        codeObj.usedUa = parseUaShort(req.headers['user-agent']);
+
+        const token = 'gst_' + crypto.randomBytes(24).toString('hex');
+        const guestLabel = codeObj.note ? `Misafir (${codeObj.note})` : `Misafir [${rawCode}]`;
+        store.sessions[token] = {
+          type: 'guest',
+          label: guestLabel,
+          code: rawCode,
+          ip,
+          ua: parseUaShort(req.headers['user-agent']),
+          createdAt: new Date().toISOString(),
+          lastSeen: new Date().toISOString()
+        };
+
+        appendAccessLog(store, { type: 'Ziyaretçi', label: guestLabel, status: 'GİRİŞ YAPTI', detail: `Tek girişlik kod (${rawCode}) kullanıldı` });
+        await saveAccessStore(store);
+        global.__krdLoginFailMap.delete(ip);
+        return send(res, 200, { ok: 1, token, session: { type: 'guest', label: guestLabel } });
+      }
+
+      const teamName = String(b.team || '').trim();
+      const password = String(b.password || '').trim();
+      if (!teamName || !password) return send(res, 400, { ok: 0, error: 'Takım seçin ve şifrenizi girin.' });
+
+      const teamRec = store.teams[teamName];
+      if (!teamRec || !teamRec.passwordHash) {
+        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ŞİFRE TANIMSIZ', detail: 'Henüz şifre atanmamış takıma giriş denemesi' });
+        await saveAccessStore(store);
+        return send(res, 401, { ok: 0, error: 'Bu takım için henüz giriş şifresi tanımlanmamış.' });
+      }
+      if (teamRec.blocked) {
+        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ENGELLİ GİRİŞ', detail: 'Engellenmiş takım giriş denemesi' });
+        await saveAccessStore(store);
+        return send(res, 403, { ok: 0, error: 'Bu takımın siteye girişi yönetici tarafından engellenmiştir!' });
+      }
+      if (hashAccessPwd(password) !== teamRec.passwordHash) {
+        const f = global.__krdLoginFailMap.get(ip) || { count: 0, lockedUntil: 0 };
+        f.count++;
+        if (f.count >= 5) { f.lockedUntil = now + 15 * 60 * 1000; f.count = 0; }
+        global.__krdLoginFailMap.set(ip, f);
+        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'YANLIŞ ŞİFRE', detail: 'Hatalı şifre denemesi' });
+        await saveAccessStore(store);
+        return send(res, 401, { ok: 0, error: 'Hatalı şifre! Lütfen tekrar deneyin.' });
+      }
+
+      const token = 'tm_' + crypto.randomBytes(24).toString('hex');
+      store.sessions[token] = {
+        type: 'team',
+        label: teamName,
+        ip,
+        ua: parseUaShort(req.headers['user-agent']),
+        createdAt: new Date().toISOString(),
+        lastSeen: new Date().toISOString()
+      };
+      appendAccessLog(store, { type: 'Takım', label: teamName, status: 'GİRİŞ YAPTI', detail: 'Başarılı takım girişi' });
+      await saveAccessStore(store);
+      global.__krdLoginFailMap.delete(ip);
+      return send(res, 200, { ok: 1, token, session: { type: 'team', label: teamName } });
+    }
+
+    if (M === 'POST' && P === '/api/access/logout') {
+      const b = await body(req).catch(() => ({}));
+      const token = String(req.headers['x-access-token'] || b.token || '').trim();
+      const store = await loadAccessStore();
+      if (token && store.sessions[token]) {
+        const s = store.sessions[token];
+        appendAccessLog(store, { type: s.type === 'guest' ? 'Ziyaretçi' : 'Takım', label: s.label, status: 'ÇIKIŞ YAPTI', detail: 'Kullanıcı çıkış yaptı' });
+        delete store.sessions[token];
+        await saveAccessStore(store);
+      }
+      return send(res, 200, { ok: 1 });
+    }
+
+    if (M === 'GET' && P === '/api/admin/access/overview') {
+      const store = await loadAccessStore();
+      const dbTeams = [];
+      try {
+        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
+        (tRows || []).forEach(r => { if (r.name) dbTeams.push(String(r.name).trim()); });
+      } catch (_) {}
+
+      const activeSessions = Object.entries(store.sessions || {}).map(([token, s]) => ({
+        token,
+        type: s.type,
+        label: s.label,
+        ip: s.ip,
+        ua: s.ua,
+        createdAt: s.createdAt,
+        lastSeen: s.lastSeen
+      }));
+      return send(res, 200, {
+        ok: 1,
+        gateEnabled: Boolean(store.gateEnabled),
+        dbTeams,
+        teams: store.teams || {},
+        guestCodes: store.guestCodes || [],
+        activeSessions,
+        logs: store.logs || []
+      });
+    }
+
+    if (M === 'POST' && P === '/api/admin/access/action') {
+      const b = await body(req);
+      const action = String(b.action || '');
+      const store = await loadAccessStore();
+
+      if (action === 'toggle_gate') {
+        store.gateEnabled = Boolean(b.enabled);
+        appendAccessLog(store, { type: 'Yönetici', label: 'Sistem Kapısı', status: store.gateEnabled ? 'KİLİTLENDİ' : 'AÇILDI', detail: store.gateEnabled ? 'Şifreli takım girişi aktif edildi' : 'Site herkese açık moda alındı' });
+      }
+      else if (action === 'set_team_password') {
+        const team = String(b.team || '').trim();
+        const pwd = String(b.password || '').trim();
+        if (!team || !pwd) return send(res, 400, { ok: 0, error: 'Takım ve şifre gerekli.' });
+        store.teams[team] = { passwordHash: hashAccessPwd(pwd), passwordPlain: pwd, blocked: Boolean(store.teams[team]?.blocked), updatedAt: new Date().toISOString() };
+        appendAccessLog(store, { type: 'Yönetici', label: team, status: 'ŞİFRE ATANDI', detail: 'Takım giriş şifresi güncellendi' });
+      }
+      else if (action === 'delete_team_password') {
+        const team = String(b.team || '').trim();
+        delete store.teams[team];
+        for (const [tok, s] of Object.entries(store.sessions)) {
+          if (s.type === 'team' && s.label === team) delete store.sessions[tok];
+        }
+        appendAccessLog(store, { type: 'Yönetici', label: team, status: 'ŞİFRE SİLİNDİ', detail: 'Takım şifresi ve oturumları silindi' });
+      }
+      else if (action === 'toggle_team_block') {
+        const team = String(b.team || '').trim();
+        if (!store.teams[team]) store.teams[team] = { passwordHash: '', passwordPlain: '', blocked: false, updatedAt: new Date().toISOString() };
+        store.teams[team].blocked = Boolean(b.blocked);
+        if (store.teams[team].blocked) {
+          for (const [tok, s] of Object.entries(store.sessions)) {
+            if (s.type === 'team' && s.label === team) delete store.sessions[tok];
+          }
+        }
+        appendAccessLog(store, { type: 'Yönetici', label: team, status: store.teams[team].blocked ? 'ENGELLENDİ' : 'ENGEL KALDIRILDI', detail: store.teams[team].blocked ? 'Takım engellendi ve oturumu kapatıldı' : 'Takım engeli kaldırıldı' });
+      }
+      else if (action === 'kick_team_sessions') {
+        const team = String(b.team || '').trim();
+        let kicked = 0;
+        for (const [tok, s] of Object.entries(store.sessions)) {
+          if (s.type === 'team' && s.label === team) { delete store.sessions[tok]; kicked++; }
+        }
+        appendAccessLog(store, { type: 'Yönetici', label: team, status: 'OTURUM KAPATILDI', detail: `${kicked} aktif cihaz oturumu sonlandırıldı` });
+      }
+      else if (action === 'kick_single_session') {
+        const tok = String(b.token || '');
+        if (store.sessions[tok]) {
+          const lbl = store.sessions[tok].label;
+          delete store.sessions[tok];
+          appendAccessLog(store, { type: 'Yönetici', label: lbl, status: 'OTURUM ATILDI', detail: 'Tekil cihaz oturumu kapatıldı' });
+        }
+      }
+      else if (action === 'create_guest_codes') {
+        const count = Math.min(20, Math.max(1, Number(b.count) || 1));
+        const note = String(b.note || '').trim();
+        const created = [];
+        for (let i = 0; i < count; i++) {
+          const code = 'KRD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+          store.guestCodes.unshift({ code, note, used: false, usedAt: null, usedIp: null, usedUa: null, createdAt: new Date().toISOString() });
+          created.push(code);
+        }
+        appendAccessLog(store, { type: 'Yönetici', label: `${count} Adet Kod`, status: 'KOD ÜRETİLDİ', detail: created.join(', ') });
+      }
+      else if (action === 'delete_guest_code') {
+        const code = String(b.code || '').trim();
+        store.guestCodes = store.guestCodes.filter(c => c.code !== code);
+        for (const [tok, s] of Object.entries(store.sessions)) {
+          if (s.type === 'guest' && s.code === code) delete store.sessions[tok];
+        }
+        appendAccessLog(store, { type: 'Yönetici', label: code, status: 'KOD SİLİNDİ', detail: 'Ziyaretçi kodu iptal edildi' });
+      }
+      else if (action === 'block_ip' && typeof krdBlockedIps !== 'undefined') {
+        const targetIp = String(b.targetIp || '').trim();
+        if (targetIp) {
+          krdBlockedIps.add(targetIp);
+          appendAccessLog(store, { type: 'Yönetici', label: targetIp, status: 'IP ENGELLENDİ', detail: 'IP kara listeye alındı' });
+        }
+      }
+      else if (action === 'clear_logs') {
+        store.logs = [];
+      }
+
+      await saveAccessStore(store);
+      return send(res, 200, { ok: 1 });
+    }
+  }
+  // [KRD_ACCESS_GATE_END]
   
 
 global.__krdAiConfig = Object.assign({
@@ -1126,187 +1423,7 @@ Kurallar:
     return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken(), 43200) });
   }
 
-      // [KRD_ACCESS_GATE_START]
-  if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout') {
-    const KRD_ACCESS_KEY = 'krd_access_gate_v1';
-    if (!global.__krdLoginFailMap) global.__krdLoginFailMap = new Map();
-
-    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
-    const parseUaShort = (ua) => {
-      const s = String(ua || '');
-      if (/iPhone/i.test(s)) return 'iPhone';
-      if (/iPad/i.test(s)) return 'iPad';
-      if (/Android/i.test(s)) return 'Android';
-      if (/Windows/i.test(s)) return 'Windows PC';
-      if (/Macintosh/i.test(s)) return 'Mac';
-      return 'Tarayıcı';
-    };
-    const loadAccessStore = async () => {
-      const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
-      try {
-        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
-        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
-      } catch (_) {}
-      return def;
-    };
-    const saveAccessStore = async (st) => {
-      if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
-    };
-    const appendAccessLog = (st, entry) => {
-      st.logs.unshift({
-        id: crypto.randomBytes(6).toString('hex'),
-        type: entry.type || 'Bilgi',
-        label: entry.label || '-',
-        status: entry.status || 'OK',
-        detail: entry.detail || '',
-        ip: entry.ip || ip || '',
-        ua: entry.ua || parseUaShort(req.headers['user-agent']),
-        time: new Date().toISOString()
-      });
-    };
-
-    if (M === 'GET' && P === '/api/access/status') {
-      const store = await loadAccessStore();
-      const token = String(req.headers['x-access-token'] || u.searchParams.get('token') || '').trim();
-      let session = null;
-      if (token && store.sessions[token]) {
-        const s = store.sessions[token];
-        if (s.type === 'team' && store.teams[s.label] && store.teams[s.label].blocked) {
-          delete store.sessions[token];
-          await saveAccessStore(store);
-        } else {
-          s.lastSeen = new Date().toISOString();
-          session = { type: s.type, label: s.label, createdAt: s.createdAt };
-        }
-      }
-
-      const teamSet = new Set(Object.keys(store.teams || {}));
-      try {
-        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows || []).forEach(r => { if (r.name) teamSet.add(String(r.name).trim()); });
-      } catch (_) {}
-
-      const configuredTeams = Array.from(teamSet).filter(Boolean).map(name => ({
-        name,
-        hasPassword: Boolean(store.teams[name]?.passwordHash),
-        blocked: Boolean(store.teams[name]?.blocked)
-      }));
-
-      return send(res, 200, {
-        ok: 1,
-        gateEnabled: Boolean(store.gateEnabled),
-        authenticated: Boolean(session),
-        session,
-        configuredTeams
-      });
-    }
-
-    if (M === 'POST' && P === '/api/access/login') {
-      const now = Date.now();
-      const failRec = global.__krdLoginFailMap.get(ip);
-      if (failRec && failRec.lockedUntil && now < failRec.lockedUntil) {
-        const mins = Math.ceil((failRec.lockedUntil - now) / 60000);
-        return send(res, 429, { ok: 0, error: `Çok fazla hatalı deneme. ${mins} dakika sonra tekrar deneyin.` });
-      }
-
-      const b = await body(req);
-      const mode = String(b.mode || 'team');
-      const store = await loadAccessStore();
-
-      if (mode === 'guest') {
-        const rawCode = String(b.code || '').trim().toUpperCase();
-        if (!rawCode) return send(res, 400, { ok: 0, error: 'Lütfen ziyaretçi kodunu girin.' });
-        const codeObj = store.guestCodes.find(c => c.code === rawCode);
-        if (!codeObj) {
-          appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'HATALI KOD', detail: 'Geçersiz ziyaretçi kodu denemesi' });
-          await saveAccessStore(store);
-          return send(res, 401, { ok: 0, error: 'Geçersiz ziyaretçi kodu!' });
-        }
-        if (codeObj.used) {
-          appendAccessLog(store, { type: 'Ziyaretçi', label: rawCode, status: 'RED (KULLANILMIŞ)', detail: `Daha önce ${codeObj.usedIp || ''} tarafından kullanılmış` });
-          await saveAccessStore(store);
-          return send(res, 403, { ok: 0, error: 'Bu tek girişlik kod daha önce kullanılmış!' });
-        }
-
-        codeObj.used = true;
-        codeObj.usedAt = new Date().toISOString();
-        codeObj.usedIp = ip;
-        codeObj.usedUa = parseUaShort(req.headers['user-agent']);
-
-        const token = 'gst_' + crypto.randomBytes(24).toString('hex');
-        const guestLabel = codeObj.note ? `Misafir (${codeObj.note})` : `Misafir [${rawCode}]`;
-        store.sessions[token] = {
-          type: 'guest',
-          label: guestLabel,
-          code: rawCode,
-          ip,
-          ua: parseUaShort(req.headers['user-agent']),
-          createdAt: new Date().toISOString(),
-          lastSeen: new Date().toISOString()
-        };
-
-        appendAccessLog(store, { type: 'Ziyaretçi', label: guestLabel, status: 'GİRİŞ YAPTI', detail: `Tek girişlik kod (${rawCode}) kullanıldı` });
-        await saveAccessStore(store);
-        global.__krdLoginFailMap.delete(ip);
-        return send(res, 200, { ok: 1, token, session: { type: 'guest', label: guestLabel } });
-      }
-
-      const teamName = String(b.team || '').trim();
-      const password = String(b.password || '').trim();
-      if (!teamName || !password) return send(res, 400, { ok: 0, error: 'Takım seçin ve şifrenizi girin.' });
-
-      const teamRec = store.teams[teamName];
-      if (!teamRec || !teamRec.passwordHash) {
-        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ŞİFRE TANIMSIZ', detail: 'Henüz şifre atanmamış takıma giriş denemesi' });
-        await saveAccessStore(store);
-        return send(res, 401, { ok: 0, error: 'Bu takım için henüz giriş şifresi tanımlanmamış.' });
-      }
-      if (teamRec.blocked) {
-        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ENGELLİ GİRİŞ', detail: 'Engellenmiş takım giriş denemesi' });
-        await saveAccessStore(store);
-        return send(res, 403, { ok: 0, error: 'Bu takımın siteye girişi yönetici tarafından engellenmiştir!' });
-      }
-      if (hashAccessPwd(password) !== teamRec.passwordHash) {
-        const f = global.__krdLoginFailMap.get(ip) || { count: 0, lockedUntil: 0 };
-        f.count++;
-        if (f.count >= 5) { f.lockedUntil = now + 15 * 60 * 1000; f.count = 0; }
-        global.__krdLoginFailMap.set(ip, f);
-        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'YANLIŞ ŞİFRE', detail: 'Hatalı şifre denemesi' });
-        await saveAccessStore(store);
-        return send(res, 401, { ok: 0, error: 'Hatalı şifre! Lütfen tekrar deneyin.' });
-      }
-
-      const token = 'tm_' + crypto.randomBytes(24).toString('hex');
-      store.sessions[token] = {
-        type: 'team',
-        label: teamName,
-        ip,
-        ua: parseUaShort(req.headers['user-agent']),
-        createdAt: new Date().toISOString(),
-        lastSeen: new Date().toISOString()
-      };
-      appendAccessLog(store, { type: 'Takım', label: teamName, status: 'GİRİŞ YAPTI', detail: 'Başarılı takım girişi' });
-      await saveAccessStore(store);
-      global.__krdLoginFailMap.delete(ip);
-      return send(res, 200, { ok: 1, token, session: { type: 'team', label: teamName } });
-    }
-
-    if (M === 'POST' && P === '/api/access/logout') {
-      const b = await body(req).catch(() => ({}));
-      const token = String(req.headers['x-access-token'] || b.token || '').trim();
-      const store = await loadAccessStore();
-      if (token && store.sessions[token]) {
-        const s = store.sessions[token];
-        appendAccessLog(store, { type: s.type === 'guest' ? 'Ziyaretçi' : 'Takım', label: s.label, status: 'ÇIKIŞ YAPTI', detail: 'Kullanıcı çıkış yaptı' });
-        delete store.sessions[token];
-        await saveAccessStore(store);
-      }
-      return send(res, 200, { ok: 1 });
-    }
-  }
-  // [KRD_ACCESS_GATE_END]
-  if (req.method === 'POST' && u.pathname === '/api/admin/login') {
+      if (req.method === 'POST' && u.pathname === '/api/admin/login') {
     const b = await body(req); if (limited(ip)) throw E(429, 'Çok fazla deneme; 15 dk sonra tekrar dene');
     const inUser = String(b.username || '').trim().toLowerCase();
     const inPass = String(b.password || '');
@@ -1598,159 +1715,7 @@ Kurallar:
     return send(res, 200, { ok: 1, live: list });
   }
 
-  if (!P.startsWith('/api/admin/'))   // [KRD_ADMIN_ACCESS_START]
-  if (P === '/api/admin/access/overview' || P === '/api/admin/access/action') {
-    const KRD_ACCESS_KEY = 'krd_access_gate_v1';
-    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
-    const parseUaShort = (ua) => {
-      const s = String(ua || '');
-      if (/iPhone/i.test(s)) return 'iPhone';
-      if (/iPad/i.test(s)) return 'iPad';
-      if (/Android/i.test(s)) return 'Android';
-      if (/Windows/i.test(s)) return 'Windows PC';
-      if (/Macintosh/i.test(s)) return 'Mac';
-      return 'Tarayıcı';
-    };
-    const loadAccessStore = async () => {
-      const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
-      try {
-        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
-        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
-      } catch (_) {}
-      return def;
-    };
-    const saveAccessStore = async (st) => {
-      if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
-    };
-    const appendAccessLog = (st, entry) => {
-      st.logs.unshift({
-        id: crypto.randomBytes(6).toString('hex'),
-        type: entry.type || 'Yönetici',
-        label: entry.label || '-',
-        status: entry.status || 'OK',
-        detail: entry.detail || '',
-        ip: entry.ip || ip || '',
-        ua: entry.ua || parseUaShort(req.headers['user-agent']),
-        time: new Date().toISOString()
-      });
-    };
-
-    if (M === 'GET' && P === '/api/admin/access/overview') {
-      const store = await loadAccessStore();
-      const dbTeams = [];
-      try {
-        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows || []).forEach(r => { if (r.name) dbTeams.push(String(r.name).trim()); });
-      } catch (_) {}
-
-      const activeSessions = Object.entries(store.sessions || {}).map(([token, s]) => ({
-        token,
-        type: s.type,
-        label: s.label,
-        ip: s.ip,
-        ua: s.ua,
-        createdAt: s.createdAt,
-        lastSeen: s.lastSeen
-      }));
-      return send(res, 200, {
-        ok: 1,
-        gateEnabled: Boolean(store.gateEnabled),
-        dbTeams,
-        teams: store.teams || {},
-        guestCodes: store.guestCodes || [],
-        activeSessions,
-        logs: store.logs || []
-      });
-    }
-
-    if (M === 'POST' && P === '/api/admin/access/action') {
-      const b = await body(req);
-      const action = String(b.action || '');
-      const store = await loadAccessStore();
-
-      if (action === 'toggle_gate') {
-        store.gateEnabled = Boolean(b.enabled);
-        appendAccessLog(store, { label: 'Sistem Kapısı', status: store.gateEnabled ? 'KİLİTLENDİ' : 'AÇILDI', detail: store.gateEnabled ? 'Şifreli takım girişi aktif edildi' : 'Site herkese açık moda alındı' });
-      }
-      else if (action === 'set_team_password') {
-        const team = String(b.team || '').trim();
-        const pwd = String(b.password || '').trim();
-        if (!team || !pwd) return send(res, 400, { ok: 0, error: 'Takım ve şifre gerekli.' });
-        store.teams[team] = { passwordHash: hashAccessPwd(pwd), passwordPlain: pwd, blocked: Boolean(store.teams[team]?.blocked), updatedAt: new Date().toISOString() };
-        appendAccessLog(store, { label: team, status: 'ŞİFRE ATANDI', detail: 'Takım giriş şifresi güncellendi' });
-      }
-      else if (action === 'delete_team_password') {
-        const team = String(b.team || '').trim();
-        delete store.teams[team];
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'team' && s.label === team) delete store.sessions[tok];
-        }
-        appendAccessLog(store, { label: team, status: 'ŞİFRE SİLİNDİ', detail: 'Takım şifresi ve oturumları silindi' });
-      }
-      else if (action === 'toggle_team_block') {
-        const team = String(b.team || '').trim();
-        if (!store.teams[team]) store.teams[team] = { passwordHash: '', passwordPlain: '', blocked: false, updatedAt: new Date().toISOString() };
-        store.teams[team].blocked = Boolean(b.blocked);
-        if (store.teams[team].blocked) {
-          for (const [tok, s] of Object.entries(store.sessions)) {
-            if (s.type === 'team' && s.label === team) delete store.sessions[tok];
-          }
-        }
-        appendAccessLog(store, { label: team, status: store.teams[team].blocked ? 'ENGELLENDİ' : 'ENGEL KALDIRILDI', detail: store.teams[team].blocked ? 'Takım engellendi ve oturumu kapatıldı' : 'Takım engeli kaldırıldı' });
-      }
-      else if (action === 'kick_team_sessions') {
-        const team = String(b.team || '').trim();
-        let kicked = 0;
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'team' && s.label === team) { delete store.sessions[tok]; kicked++; }
-        }
-        appendAccessLog(store, { label: team, status: 'OTURUM KAPATILDI', detail: `${kicked} aktif cihaz oturumu sonlandırıldı` });
-      }
-      else if (action === 'kick_single_session') {
-        const tok = String(b.token || '');
-        if (store.sessions[tok]) {
-          const lbl = store.sessions[tok].label;
-          delete store.sessions[tok];
-          appendAccessLog(store, { label: lbl, status: 'OTURUM ATILDI', detail: 'Tekil cihaz oturumu kapatıldı' });
-        }
-      }
-      else if (action === 'create_guest_codes') {
-        const count = Math.min(20, Math.max(1, Number(b.count) || 1));
-        const note = String(b.note || '').trim();
-        const created = [];
-        for (let i = 0; i < count; i++) {
-          const code = 'KRD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-          store.guestCodes.unshift({ code, note, used: false, usedAt: null, usedIp: null, usedUa: null, createdAt: new Date().toISOString() });
-          created.push(code);
-        }
-        appendAccessLog(store, { label: `${count} Adet Kod`, status: 'KOD ÜRETİLDİ', detail: created.join(', ') });
-      }
-      else if (action === 'delete_guest_code') {
-        const code = String(b.code || '').trim();
-        store.guestCodes = store.guestCodes.filter(c => c.code !== code);
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'guest' && s.code === code) delete store.sessions[tok];
-        }
-        appendAccessLog(store, { label: code, status: 'KOD SİLİNDİ', detail: 'Ziyaretçi kodu iptal edildi' });
-      }
-      else if (action === 'block_ip' && typeof krdBlockedIps !== 'undefined') {
-        const targetIp = String(b.targetIp || '').trim();
-        if (targetIp) {
-          krdBlockedIps.add(targetIp);
-          appendAccessLog(store, { label: targetIp, status: 'IP ENGELLENDİ', detail: 'IP kara listeye alındı' });
-        }
-      }
-      else if (action === 'clear_logs') {
-        store.logs = [];
-      }
-
-      await saveAccessStore(store);
-      return send(res, 200, { ok: 1 });
-    }
-  }
-  // [KRD_ADMIN_ACCESS_END]
-  throw E(404, 'Bulunamadı');
+  if (!P.startsWith('/api/admin/'))   throw E(404, 'Bulunamadı');
   if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
   const seg = P.split('/'), id = +seg[4], kind = seg[3];
   if (M === 'GET' && kind === 'backup') return send(res, 200, await league(), { 'Content-Disposition': 'attachment; filename="kardesler-ligi-yedek.json"' });
@@ -1910,159 +1875,7 @@ Kurallar:
     const v = { name: clean(b.name).slice(0, 40), season: clean(b.season).slice(0, 20), win: int(b.win, 0, 10, 'Puan'), draw: int(b.draw, 0, 10, 'Puan'), loss: int(b.loss, 0, 10, 'Puan'), week: int(b.week, 1, 200, 'Hafta') };
     if (!v.name || !v.season) throw E(400, 'Lig ve sezon adı gerekli'); await tx(async t => { for (const [k, x] of Object.entries(v)) await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k=$2`, String(x), k); }); if (typeof notifyClients === 'function') notifyClients(); return send(res, 200, { ok: 1 });
   }
-    // [KRD_ADMIN_ACCESS_START]
-  if (P === '/api/admin/access/overview' || P === '/api/admin/access/action') {
-    const KRD_ACCESS_KEY = 'krd_access_gate_v1';
-    const hashAccessPwd = (pwd) => crypto.createHash('sha256').update('KRD_SALT_2026_' + String(pwd || '')).digest('hex');
-    const parseUaShort = (ua) => {
-      const s = String(ua || '');
-      if (/iPhone/i.test(s)) return 'iPhone';
-      if (/iPad/i.test(s)) return 'iPad';
-      if (/Android/i.test(s)) return 'Android';
-      if (/Windows/i.test(s)) return 'Windows PC';
-      if (/Macintosh/i.test(s)) return 'Mac';
-      return 'Tarayıcı';
-    };
-    const loadAccessStore = async () => {
-      const def = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
-      try {
-        const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, KRD_ACCESS_KEY);
-        if (r && r.v) return Object.assign(def, JSON.parse(r.v));
-      } catch (_) {}
-      return def;
-    };
-    const saveAccessStore = async (st) => {
-      if (Array.isArray(st.logs) && st.logs.length > 250) st.logs = st.logs.slice(0, 250);
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, KRD_ACCESS_KEY, JSON.stringify(st));
-    };
-    const appendAccessLog = (st, entry) => {
-      st.logs.unshift({
-        id: crypto.randomBytes(6).toString('hex'),
-        type: entry.type || 'Yönetici',
-        label: entry.label || '-',
-        status: entry.status || 'OK',
-        detail: entry.detail || '',
-        ip: entry.ip || ip || '',
-        ua: entry.ua || parseUaShort(req.headers['user-agent']),
-        time: new Date().toISOString()
-      });
-    };
-
-    if (M === 'GET' && P === '/api/admin/access/overview') {
-      const store = await loadAccessStore();
-      const dbTeams = [];
-      try {
-        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows || []).forEach(r => { if (r.name) dbTeams.push(String(r.name).trim()); });
-      } catch (_) {}
-
-      const activeSessions = Object.entries(store.sessions || {}).map(([token, s]) => ({
-        token,
-        type: s.type,
-        label: s.label,
-        ip: s.ip,
-        ua: s.ua,
-        createdAt: s.createdAt,
-        lastSeen: s.lastSeen
-      }));
-      return send(res, 200, {
-        ok: 1,
-        gateEnabled: Boolean(store.gateEnabled),
-        dbTeams,
-        teams: store.teams || {},
-        guestCodes: store.guestCodes || [],
-        activeSessions,
-        logs: store.logs || []
-      });
-    }
-
-    if (M === 'POST' && P === '/api/admin/access/action') {
-      const b = await body(req);
-      const action = String(b.action || '');
-      const store = await loadAccessStore();
-
-      if (action === 'toggle_gate') {
-        store.gateEnabled = Boolean(b.enabled);
-        appendAccessLog(store, { label: 'Sistem Kapısı', status: store.gateEnabled ? 'KİLİTLENDİ' : 'AÇILDI', detail: store.gateEnabled ? 'Şifreli takım girişi aktif edildi' : 'Site herkese açık moda alındı' });
-      }
-      else if (action === 'set_team_password') {
-        const team = String(b.team || '').trim();
-        const pwd = String(b.password || '').trim();
-        if (!team || !pwd) return send(res, 400, { ok: 0, error: 'Takım ve şifre gerekli.' });
-        store.teams[team] = { passwordHash: hashAccessPwd(pwd), passwordPlain: pwd, blocked: Boolean(store.teams[team]?.blocked), updatedAt: new Date().toISOString() };
-        appendAccessLog(store, { label: team, status: 'ŞİFRE ATANDI', detail: 'Takım giriş şifresi güncellendi' });
-      }
-      else if (action === 'delete_team_password') {
-        const team = String(b.team || '').trim();
-        delete store.teams[team];
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'team' && s.label === team) delete store.sessions[tok];
-        }
-        appendAccessLog(store, { label: team, status: 'ŞİFRE SİLİNDİ', detail: 'Takım şifresi ve oturumları silindi' });
-      }
-      else if (action === 'toggle_team_block') {
-        const team = String(b.team || '').trim();
-        if (!store.teams[team]) store.teams[team] = { passwordHash: '', passwordPlain: '', blocked: false, updatedAt: new Date().toISOString() };
-        store.teams[team].blocked = Boolean(b.blocked);
-        if (store.teams[team].blocked) {
-          for (const [tok, s] of Object.entries(store.sessions)) {
-            if (s.type === 'team' && s.label === team) delete store.sessions[tok];
-          }
-        }
-        appendAccessLog(store, { label: team, status: store.teams[team].blocked ? 'ENGELLENDİ' : 'ENGEL KALDIRILDI', detail: store.teams[team].blocked ? 'Takım engellendi ve oturumu kapatıldı' : 'Takım engeli kaldırıldı' });
-      }
-      else if (action === 'kick_team_sessions') {
-        const team = String(b.team || '').trim();
-        let kicked = 0;
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'team' && s.label === team) { delete store.sessions[tok]; kicked++; }
-        }
-        appendAccessLog(store, { label: team, status: 'OTURUM KAPATILDI', detail: `${kicked} aktif cihaz oturumu sonlandırıldı` });
-      }
-      else if (action === 'kick_single_session') {
-        const tok = String(b.token || '');
-        if (store.sessions[tok]) {
-          const lbl = store.sessions[tok].label;
-          delete store.sessions[tok];
-          appendAccessLog(store, { label: lbl, status: 'OTURUM ATILDI', detail: 'Tekil cihaz oturumu kapatıldı' });
-        }
-      }
-      else if (action === 'create_guest_codes') {
-        const count = Math.min(20, Math.max(1, Number(b.count) || 1));
-        const note = String(b.note || '').trim();
-        const created = [];
-        for (let i = 0; i < count; i++) {
-          const code = 'KRD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-          store.guestCodes.unshift({ code, note, used: false, usedAt: null, usedIp: null, usedUa: null, createdAt: new Date().toISOString() });
-          created.push(code);
-        }
-        appendAccessLog(store, { label: `${count} Adet Kod`, status: 'KOD ÜRETİLDİ', detail: created.join(', ') });
-      }
-      else if (action === 'delete_guest_code') {
-        const code = String(b.code || '').trim();
-        store.guestCodes = store.guestCodes.filter(c => c.code !== code);
-        for (const [tok, s] of Object.entries(store.sessions)) {
-          if (s.type === 'guest' && s.code === code) delete store.sessions[tok];
-        }
-        appendAccessLog(store, { label: code, status: 'KOD SİLİNDİ', detail: 'Ziyaretçi kodu iptal edildi' });
-      }
-      else if (action === 'block_ip' && typeof krdBlockedIps !== 'undefined') {
-        const targetIp = String(b.targetIp || '').trim();
-        if (targetIp) {
-          krdBlockedIps.add(targetIp);
-          appendAccessLog(store, { label: targetIp, status: 'IP ENGELLENDİ', detail: 'IP kara listeye alındı' });
-        }
-      }
-      else if (action === 'clear_logs') {
-        store.logs = [];
-      }
-
-      await saveAccessStore(store);
-      return send(res, 200, { ok: 1 });
-    }
-  }
-  // [KRD_ADMIN_ACCESS_END]
-  throw E(404, 'Bulunamadı');
+    throw E(404, 'Bulunamadı');
 }
 
 const PUB = path.join(__dirname, 'public');
