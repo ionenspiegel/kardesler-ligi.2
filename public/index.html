@@ -13258,27 +13258,6 @@ window.adminClTab = function() {
   } catch (err) {}
 })();
 </script>
-<script id="krdMaintInsertBeforeGuard">
-(function(){
-  try {
-    var origInsertBefore = Node.prototype.insertBefore;
-    Node.prototype.insertBefore = function(newNode, refNode) {
-      if (!this || !this.isConnected) {
-        var host = document.querySelector('#app .adm-tabs-grid') && document.querySelector('#app .adm-tabs-grid').parentNode
-          ? document.querySelector('#app .adm-tabs-grid').parentNode
-          : (document.querySelector('#app') || document.body);
-        if (host && host !== this) {
-          return host.appendChild(newNode);
-        }
-      }
-      if (refNode && refNode.parentNode !== this) {
-        return this.appendChild(newNode);
-      }
-      return origInsertBefore.call(this, newNode, refNode);
-    };
-  } catch (e) {}
-})();
-</script>
 <script id="krdAdminMenuAndInsertFix">
 (function(){
   try {
@@ -13363,24 +13342,6 @@ window.adminClTab = function() {
   } catch (e) {}
 })();
 </script>
-<script id="krdMaintExactInsertGuard">
-(function(){
-  try {
-    window.addEventListener('error', function(ev){
-      var msg = String((ev && ev.message) || '');
-      if (msg.indexOf('insertBefore') !== -1) {
-        var grid = document.querySelector('#app .adm-tabs-grid');
-        var qBox = document.getElementById('krdQuickMaintBox');
-        if (qBox && !qBox.parentNode) {
-          var host = (grid && grid.parentNode) ? grid.parentNode : (document.querySelector('#app') || document.body);
-          if (host) host.appendChild(qBox);
-        }
-        if (typeof ev.preventDefault === 'function') ev.preventDefault();
-      }
-    }, true);
-  } catch (e) {}
-})();
-</script>
 <script id="krdMaintAndStoryCloseFix">
 (function(){
   try {
@@ -13420,6 +13381,146 @@ window.adminClTab = function() {
           if (host) host.appendChild(qBox);
         }
         if (typeof ev.preventDefault === 'function') ev.preventDefault();
+      }
+    }, true);
+  } catch (e) {}
+})();
+</script>
+<script id="krdStoryOverlayCleanupFix">
+(function(){
+  try {
+    function clearDarkOverlays() {
+      try {
+        document.querySelectorAll('.ov, .modal, .modal-backdrop, [class*="backdrop" i], [id*="backdrop" i], [id*="story" i], [class*="story" i]').forEach(function(el) {
+          if (!el || el.id === 'app' || el.id === 'toast') return;
+          var txt = (el.textContent || '');
+          var idOrCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+          if (txt.indexOf('PNG İndir') !== -1 || txt.indexOf('KRD PES LİGİ') !== -1 || idOrCls.indexOf('story') !== -1 || idOrCls.indexOf('backdrop') !== -1 || el.classList.contains('ov')) {
+            el.style.setProperty('display', 'none', 'important');
+            el.style.setProperty('opacity', '0', 'important');
+            el.style.setProperty('pointer-events', 'none', 'important');
+            el.classList.remove('open', 'show', 'active');
+          }
+        });
+      } catch (e) {}
+      try {
+        document.body.style.overflow = '';
+        document.body.style.pointerEvents = 'auto';
+        document.documentElement.style.overflow = '';
+      } catch (e) {}
+    }
+
+    var prevClose = window.krdCloseStoryCardModal;
+    window.krdCloseStoryCardModal = function() {
+      if (typeof prevClose === 'function') {
+        try { prevClose(); } catch (e) {}
+      }
+      clearDarkOverlays();
+      setTimeout(clearDarkOverlays, 60);
+    };
+
+    document.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
+      if (!btn) return;
+      var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt === '✕ Kapat' || txt === 'Kapat' || /^✕$|^×$|^X$/i.test(txt)) {
+        setTimeout(clearDarkOverlays, 20);
+      }
+    }, true);
+  } catch (e) {}
+})();
+</script>
+<script id="krdCleanMaintWorkingFix">
+(function(){
+  try {
+    function openCleanMaintPanel() {
+      var tabsGrid = document.querySelector('#app .adm-tabs-grid');
+      var host = (tabsGrid && tabsGrid.parentNode && tabsGrid.parentNode.isConnected)
+        ? tabsGrid.parentNode
+        : (document.querySelector('#app') || document.body);
+      var box = document.getElementById('krdQuickMaintBox');
+      if (box) {
+        box.remove();
+        return;
+      }
+      box = document.createElement('div');
+      box.id = 'krdQuickMaintBox';
+      box.style.cssText = 'margin:12px 0;background:linear-gradient(165deg,#0f172a,#080d1a);border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:16px;color:#f8fafc;position:relative;z-index:20;';
+      box.innerHTML = '<div style="font-weight:800;font-size:15px;color:#fbbf24;margin-bottom:8px;">🛠️ Bakım Modu & Hızlı Site Ayarları</div><div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div>';
+      if (tabsGrid && tabsGrid.parentNode === host && tabsGrid.nextSibling && tabsGrid.nextSibling.parentNode === host) {
+        host.insertBefore(box, tabsGrid.nextSibling);
+      } else {
+        host.appendChild(box);
+      }
+
+      fetch('/api/krd-extras', { credentials: 'same-origin' })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var ex = (d && d.extras) ? Object.assign({}, d.extras) : {};
+          var mOn = Boolean(ex.maintenance);
+          var curMsg = String(ex.maintenanceMsg || 'Sistem bakımda, kısa süre içinde tekrar yayındayız!');
+          box.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+              '<div><div style="font-weight:800;font-size:15px;color:#fbbf24;">🛠️ Bakım Modu & Duyuru Ayarları</div><div style="font-size:11.5px;color:#94a3b8;">Bakım modu açıldığında ziyaretçiler bakım ekranını görür, yöneticiler erişmeye devam eder.</div></div>' +
+              '<button type="button" id="krdCleanMaintToggleBtn" style="border:none;border-radius:10px;padding:9px 14px;font-weight:800;font-size:12.5px;cursor:pointer;color:#fff;background:' + (mOn ? '#dc2626' : '#059669') + ';">' + (mOn ? '🔴 Bakım Modu: AÇIK (Kapat)' : '🟢 Bakım Modu: KAPALI (Aç)') + '</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<input id="krdCleanMaintMsgInp" value="' + curMsg.replace(/"/g, '&quot;') + '" placeholder="Bakım ekranı mesajı..." style="flex:1;min-width:200px;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
+              '<button type="button" id="krdCleanMaintSaveBtn" style="border:none;border-radius:10px;padding:8px 14px;background:#0284c7;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Mesajı Kaydet</button>' +
+            '</div>' +
+            '<div id="krdCleanMaintStatus" style="margin-top:8px;font-size:12px;color:' + (mOn ? '#fca5a5' : '#86efac') + ';">Durum: ' + (mOn ? 'Bakım Modu AKTİF' : 'Site Yayında (Kapalı)') + '</div>';
+
+          function saveMaint(nextState) {
+            ex.maintenance = nextState;
+            ex.maintenanceMsg = (document.getElementById('krdCleanMaintMsgInp') || {}).value || curMsg;
+            var postFn = (typeof window.api === 'function')
+              ? window.api('POST', '/api/krd-extras', ex)
+              : fetch('/api/krd-extras', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'X-KL': '1' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify(ex)
+                }).then(function(r){ return r.json(); });
+            postFn.then(function(){
+              mOn = Boolean(ex.maintenance);
+              var tBtn = document.getElementById('krdCleanMaintToggleBtn');
+              var stEl = document.getElementById('krdCleanMaintStatus');
+              if (tBtn) {
+                tBtn.style.background = mOn ? '#dc2626' : '#059669';
+                tBtn.textContent = mOn ? '🔴 Bakım Modu: AÇIK (Kapat)' : '🟢 Bakım Modu: KAPALI (Aç)';
+              }
+              if (stEl) {
+                stEl.style.color = mOn ? '#fca5a5' : '#86efac';
+                stEl.textContent = 'Durum: ' + (mOn ? 'Bakım Modu AKTİF — Kaydedildi!' : 'Site Yayında (Kapalı) — Kaydedildi!');
+              }
+              if (typeof window.toast === 'function') window.toast('Bakım ayarı kaydedildi');
+            }).catch(function(err){
+              var stEl = document.getElementById('krdCleanMaintStatus');
+              if (stEl) {
+                stEl.style.color = '#fca5a5';
+                stEl.textContent = 'Hata: ' + ((err && err.message) || 'Kaydedilemedi');
+              }
+            });
+          }
+
+          var tBtn = document.getElementById('krdCleanMaintToggleBtn');
+          var sBtn = document.getElementById('krdCleanMaintSaveBtn');
+          if (tBtn) tBtn.onclick = function(){ saveMaint(!mOn); };
+          if (sBtn) sBtn.onclick = function(){ saveMaint(mOn); };
+        })
+        .catch(function(err){
+          box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Bakım ayarı yüklenemedi: ' + ((err && err.message) || 'Bağlantı hatası') + '</div>';
+        });
+    }
+
+    document.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
+      if (!btn) return;
+      var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (btn.id === 'krdExistingAdmMaintTabBtn' || /Bakım Modu/i.test(txt)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openCleanMaintPanel();
       }
     }, true);
   } catch (e) {}
