@@ -1,5 +1,7 @@
 ﻿<!doctype html>
 <html lang="tr"><head>
+<link rel="preconnect" id="krdPerfPreconnect" href="https://fonts.googleapis.com" crossorigin>
+
 <script id="krdBodyClassLockJs">
 (function() {
   function isRealAdminRoute() {
@@ -12290,6 +12292,36 @@ window.adminClTab = function() {
 
   setInterval(fixMuseumCardsAndNav, 350);
   document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
+})();
+</script>
+<script id="krdClientSecPerfJs">
+(function() {
+  // Tekrarlayan aynı API GET isteklerini kısa süreli bellek önbelleğinden hızlandır
+  var getCache = new Map();
+  var origFetch = window.fetch;
+  if (typeof origFetch === 'function') {
+    window.fetch = function(input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var method = ((init && init.method) || 'GET').toUpperCase();
+      if (method === 'GET' && url.indexOf('/api/state') !== -1) {
+        var now = Date.now();
+        var cached = getCache.get(url);
+        if (cached && (now - cached.ts) < 1500) {
+          return Promise.resolve(cached.res.clone());
+        }
+        return origFetch.apply(this, arguments).then(function(res) {
+          if (res && res.ok) {
+            getCache.set(url, { ts: Date.now(), res: res.clone() });
+          }
+          return res;
+        });
+      }
+      if (method !== 'GET') {
+        getCache.clear();
+      }
+      return origFetch.apply(this, arguments);
+    };
+  }
 })();
 </script>
 </body></html>
