@@ -13232,6 +13232,32 @@ window.adminClTab = function() {
   }, 5000);
 })();
 </script>
+<script id="krdAdminFixPatch">
+(function(){
+  try {
+    document.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('#app button, #app [role="button"], .adm-tabs-grid button') : null;
+      if (!btn) return;
+      if (btn.disabled) btn.disabled = false;
+      btn.style.pointerEvents = 'auto';
+    }, true);
+
+    var origRenderBox = window.renderInlineAdminAccessBox;
+    if (typeof renderInlineAdminAccessBox === 'function') {
+      var _orig = renderInlineAdminAccessBox;
+      renderInlineAdminAccessBox = function(tabsGrid) {
+        var box = document.getElementById('krdInlineAdminAccessBox');
+        if (window.inlineAccessOpen && tabsGrid && !box) {
+          box = document.createElement('div');
+          box.id = 'krdInlineAdminAccessBox';
+          tabsGrid.parentNode.insertBefore(box, tabsGrid.nextSibling);
+        }
+        return _orig.apply(this, arguments);
+      };
+    }
+  } catch (err) {}
+})();
+</script>
 </body></html>
 
 

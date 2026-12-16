@@ -321,8 +321,9 @@ async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
   // [KRD_ACCESS_GATE_START]
   if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout' || P.startsWith('/api/admin/access/')) {
-    if (P.startsWith('/api/admin/access/') && typeof isAdmin === 'function' && !isAdmin(req)) {
+    if (P.startsWith('/api/admin/access/')) { const _admSess = typeof getAdminSessionInfo === 'function' ? await getAdminSessionInfo(req) : null; if (!_admSess) {
       throw E(401, 'Yönetici girişi gerekli');
+      }
     }
 
     const KRD_ACCESS_KEY = 'krd_access_gate_v1';
