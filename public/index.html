@@ -4224,7 +4224,7 @@ function archiveModal(){
  const ar=(S.archives||[]).find(x=>x.id===archView);if(!ar){archView=null;return ''}
  let rows=[];try{const archived=JSON.parse(ar.data)||[];rows=Array.isArray(archived)?archived:(Array.isArray(archived.standings)?archived.standings:[])}catch{}
  return `<div class="modal" onclick="if(event.target===this)window.krdCloseModals()"><div class="mbox">
-  <div class="top"><b>🏆 Sezon ${esc(ar.season)} — Final Puan Durumu</b><button class="sm" onclick="window.krdCloseModals()">✕</button></div>
+  <div class="top"><b>🏆 Sezon ${esc(ar.season)} — Final Puan Durumu</b><button class="sm" onclick="window.krdCloseStoryCardModal()">✕</button></div>
   <div class="tw"><table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P</tr></thead><tbody>
   ${rows.map((t,i)=>`<tr><td><span class="pos">${i+1}</span><td class="n">${badge(t)}${esc(t.name)}<td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}</tr>`).join('')}
   </tbody></table></div>
@@ -4347,7 +4347,7 @@ function storyModal(){
   <div style="display:grid;gap:10px;justify-items:center">
    <div class="story-topbar">
     <button type="button" class="sm pri" onclick="downloadStoryPng()">📥 PNG İndir</button>
-    <button type="button" class="sm dng" onclick="window.krdCloseModals()">✕ Kapat</button>
+    <button type="button" class="sm dng" onclick="window.krdCloseStoryCardModal()">✕ Kapat</button>
    </div>
    <div class="story-tools">
     <button class="xs ${story.type==='table'?'pri':''}" onclick="story={type:'table'};render()">Puan Durumu</button>
@@ -12990,7 +12990,7 @@ window.adminClTab = function() {
             quickBox.id = 'krdQuickMaintBox';
             quickBox.style.cssText = 'margin-top:12px;background:linear-gradient(165deg,#0f172a,#080d1a);border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:16px;color:#f8fafc;';
             quickBox.innerHTML = '<div style="font-weight:800;font-size:15px;color:#fbbf24;margin-bottom:8px;">🛠️ Bakım Modu & Hızlı Site Ayarları</div><div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Yükleniyor...</div>';
-            tabsGrid.parentNode.insertBefore(quickBox, tabsGrid.nextSibling);
+            (window.krdSafeInsertAfterTabs ? window.krdSafeInsertAfterTabs(quickBox, tabsGrid) : ((tabsGrid && tabsGrid.parentNode) ? tabsGrid.parentNode.insertBefore(quickBox, tabsGrid.nextSibling) : (document.querySelector('#app') || document.body).appendChild(quickBox)));
             fetch('/api/krd-extras').then(function(r){ return r.json(); }).then(function(d){
               var ex = (d && d.extras) || {};
               var mOn = Boolean(ex.maintenance);
@@ -13359,6 +13359,68 @@ window.adminClTab = function() {
           window.krdSafeInsertAfterTabs(qBox, document.querySelector('#app .adm-tabs-grid'));
         }
       }, 150);
+    }, true);
+  } catch (e) {}
+})();
+</script>
+<script id="krdMaintExactInsertGuard">
+(function(){
+  try {
+    window.addEventListener('error', function(ev){
+      var msg = String((ev && ev.message) || '');
+      if (msg.indexOf('insertBefore') !== -1) {
+        var grid = document.querySelector('#app .adm-tabs-grid');
+        var qBox = document.getElementById('krdQuickMaintBox');
+        if (qBox && !qBox.parentNode) {
+          var host = (grid && grid.parentNode) ? grid.parentNode : (document.querySelector('#app') || document.body);
+          if (host) host.appendChild(qBox);
+        }
+        if (typeof ev.preventDefault === 'function') ev.preventDefault();
+      }
+    }, true);
+  } catch (e) {}
+})();
+</script>
+<script id="krdMaintAndStoryCloseFix">
+(function(){
+  try {
+    window.krdCloseStoryCardModal = function() {
+      try { if (typeof story !== 'undefined') { story = null; } } catch (e) {}
+      try { if (typeof window.krdCloseModals === 'function') { window.krdCloseModals(); } } catch (e) {}
+      try {
+        document.querySelectorAll('.modal, .ov, [id*="story" i], [class*="story" i]').forEach(function(el) {
+          if (el && el.id !== 'app' && ((el.textContent || '').indexOf('PNG İndir') !== -1 || /story/i.test(el.id || '') || /story/i.test(el.className || ''))) {
+            el.style.setProperty('display', 'none', 'important');
+            el.classList.remove('open', 'show', 'active');
+          }
+        });
+      } catch (e) {}
+      try { if (typeof render === 'function') render(); } catch (e) {}
+    };
+
+    document.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
+      if (!btn) return;
+      var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      var inStory = btn.closest('[id*="story" i], [class*="story" i], .modal, .ov');
+      if ((txt === '✕ Kapat' || txt === 'Kapat' || /^✕$|^×$|^X$/i.test(txt)) && (inStory || document.body.textContent.indexOf('PNG İndir') !== -1)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.krdCloseStoryCardModal();
+      }
+    }, true);
+
+    window.addEventListener('error', function(ev){
+      var msg = String((ev && ev.message) || '');
+      if (msg.indexOf('insertBefore') !== -1) {
+        var grid = document.querySelector('#app .adm-tabs-grid');
+        var qBox = document.getElementById('krdQuickMaintBox');
+        if (qBox && !qBox.parentNode) {
+          var host = (grid && grid.parentNode) ? grid.parentNode : (document.querySelector('#app') || document.body);
+          if (host) host.appendChild(qBox);
+        }
+        if (typeof ev.preventDefault === 'function') ev.preventDefault();
+      }
     }, true);
   } catch (e) {}
 })();
