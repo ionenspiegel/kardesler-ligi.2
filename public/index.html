@@ -7329,7 +7329,7 @@ events.onmessage = async () => {
     try {
       const q = `?cid=${encodeURIComponent(cid)}&name=${encodeURIComponent(myName || 'Ziyaretçi')}`;
       const r = await fetch('/api/chat' + q);
-      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları şu an yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
+      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
       const d = await r.json();
       const pinEl = document.getElementById('krdPinnedBar');
       if (pinEl) {
@@ -8550,7 +8550,7 @@ var isAdm = window.isAdm;
     if (!box) return;
     try {
       const r = await fetch('/api/chat?cid=admin_panel&name=Yonetici');
-      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları şu an yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
+      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
       const d = await r.json();
       const pinInp = document.getElementById('admChatPinInput');
       if (pinInp && document.activeElement !== pinInp) pinInp.value = d.pinned || '';
@@ -13883,7 +13883,7 @@ window.adminClTab = function() {
     }
 
     // Yönetici panelinde Disiplin (Sarı Kart, ⛔ ÇEKİLDİ & 3-0 Hükmen, Menajer Devretme) ve Şampiyonluk Seremonisi kartı
-    function injectAdminDisciplineAndCeremonyControls() {
+    function injectAdminDisciplineAndCeremonyControls() { return;
       try {
         if (!isAdminActive()) return;
         var host = document.querySelector('#app');
@@ -14621,25 +14621,6 @@ window.adminClTab = function() {
   setInterval(injectTopPushCard, 1200);
 })();
 </script>
-<style id="krdAdminPenaltyAndChatFix">
-  #admChatPinInput,
-  #admChatPinSave,
-  #admChatPinClear {
-    display: inline-block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
-</style>
-<style id="krdRemoveDisiplinCardCss">
-  #krdDiscTeamSel,
-  #krdGiveYellowBtn,
-  #krdWithdraw30Btn,
-  #krdNewManagerInp,
-  #krdTransferMgrBtn,
-  #krdStartCeremonyBtn {
-    display: none !important;
-  }
-</style>
 </body></html>
 
 
