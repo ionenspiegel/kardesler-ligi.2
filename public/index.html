@@ -13608,7 +13608,7 @@ window.adminClTab = function() {
       var btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
       if (!btn) return;
       var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
-      if (btn.id === 'krdExistingAdmMaintTabBtn' || /Bakım Modu/i.test(txt)) {
+      if (btn.id === 'krdExistingAdmMaintTabBtn' || (btn.id !== 'krdCleanMaintToggleBtn' && btn.id !== 'krdCleanMaintSaveBtn' && btn.id !== 'krdQuickMaintToggle' && btn.id !== 'krdQuickMaintSaveMsg' && !btn.closest('#krdQuickMaintBox') && /Bakım Modu/i.test(txt))) {
         ev.preventDefault();
         ev.stopPropagation();
         openCleanMaintPanel();
@@ -14506,6 +14506,19 @@ window.adminClTab = function() {
   setTimeout(hideExtraDisciplineCards, 1200);
 })();
 </script>
+<style id="krdTopToastFixStyle">
+  .toast,
+  #toast,
+  [id*="toast" i],
+  [class*="toast" i] {
+    top: 76px !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    z-index: 999999 !important;
+  }
+</style>
 </body></html>
 
 
