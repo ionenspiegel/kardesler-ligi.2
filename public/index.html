@@ -4183,9 +4183,7 @@ function adminExtrasTab(){
     +'</div>'
     +(news.length?news.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><span><b style="color:#fbbf24">['+esc(n.kicker)+']</b> '+esc(n.title)+'</span><button type="button" class="xs bad" onclick="delCustomHeadline('+i+')">Sil</button></div>').join(''):'<div class="mut" style="font-size:12px">Henüz özel manşet eklenmedi (otomatik manşetler aktif).</div>')
     +'</div>'
-    +'<div class="card" style="display:none"><h3>🎯 Tahmin Kralı & Oy Yönetimi</h3>'
-    +(users.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+users.map(u=>'<span class="tag" style="display:inline-flex;align-items:center;gap:6px">👤 '+esc(u)+' <button type="button" class="xs bad" data-user="'+esc(u)+'" onclick="delPredictorUser(this.dataset.user)">×</button></span>').join('')+'</div>':'<div class="mut" style="font-size:12px;margin-bottom:10px">Henüz kayıtlı tahminci yok.</div>')
-    +'<button type="button" class="sm bad" onclick="resetAllPredictions()">🗑 Tüm Tahminleri Sıfırla</button></div>';
+    +'';
 }
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
@@ -8604,7 +8602,7 @@ var isAdm = window.isAdm;
     if (typeof ME === 'undefined' || !ME.admin) return;
     const slug = (typeof S !== 'undefined' && S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
     if (!location.hash.startsWith('#/yonetici') && !location.hash.startsWith('#/' + slug)) return;
-    var _exChatMgr = document.getElementById('krdAdminChatMgr'); if (_exChatMgr) return;
+    var _exChatMgr = document.getElementById('krdAdminChatMgr'); var _inBildirimTab = !!document.querySelector('#app form[onsubmit*="sendAnnounce"]') || (document.body.innerText.indexOf('Tüm Telefonlara Anlık Bildirim Gönder') !== -1); if (!_inBildirimTab) { if (_exChatMgr) _exChatMgr.remove(); return; } if (_exChatMgr) return;
 
     const app = document.getElementById('app');
     if (!app) return;
@@ -8698,7 +8696,7 @@ var isAdm = window.isAdm;
     });
   }
 
-  setInterval(mountAdminChatPanel, 3500);
+  // setInterval(mountAdminChatPanel, 3500);
 })();
 </script>
 <script id="krd-test-notify-js">
