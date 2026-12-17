@@ -14571,6 +14571,56 @@ window.adminClTab = function() {
   }, true);
 })();
 </script>
+<script id="krdTopAdminPushCardScript">
+(function() {
+  async function refreshTopPushCard() {
+    var valEl = document.getElementById('krdTopPushCount');
+    var stEl = document.getElementById('krdTopPushStatus');
+    if (!valEl) return;
+    try {
+      var r = await fetch('/api/admin/stats', { credentials: 'same-origin' });
+      if (!r.ok) { valEl.textContent = '—'; return; }
+      var d = await r.json();
+      valEl.textContent = (d && d.subscribers != null) ? String(d.subscribers) : '0';
+      if (stEl) stEl.textContent = 'Aktif cihaz sayısı güncel • Gizli veri paylaşılmaz';
+    } catch (_) {
+      valEl.textContent = '—';
+    }
+  }
+
+  function injectTopPushCard() {
+    if (document.getElementById('krdTopPushCard')) return;
+    var admRoot = document.querySelector('#admPanel') ||
+                  Array.from(document.querySelectorAll('#app h2, #app .card')).find(function(el) {
+                    return /Yönetici Paneli/i.test(el.textContent || '');
+                  });
+    if (!admRoot) return;
+    if (/Kontrol Merkezine Giriş Yap/i.test(document.body ? document.body.innerText : '')) return;
+
+    var card = document.createElement('div');
+    card.id = 'krdTopPushCard';
+    card.style.cssText = 'margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(15,23,42,0.92));border:1px solid rgba(16,185,129,0.4);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
+    card.innerHTML =
+      '<div>' +
+        '<div style="font-weight:900;font-size:13.5px;color:#34d399;">🔔 Bildirim Abone Merkezi</div>' +
+        '<div id="krdTopPushStatus" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Aktif cihaz sayısı yükleniyor...</div>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<span style="font-size:12px;color:#94a3b8;">Abone: <b id="krdTopPushCount" style="font-size:16px;color:#4ade80;">...</b></span>' +
+        '<button type="button" id="krdTopPushRefresh" style="padding:6px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#0f172a;color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Yenile</button>' +
+      '</div>';
+
+    if (admRoot.parentNode) {
+      admRoot.parentNode.insertBefore(card, admRoot);
+    }
+    var rBtn = document.getElementById('krdTopPushRefresh');
+    if (rBtn) rBtn.onclick = refreshTopPushCard;
+    refreshTopPushCard();
+  }
+
+  setInterval(injectTopPushCard, 1200);
+})();
+</script>
 </body></html>
 
 
