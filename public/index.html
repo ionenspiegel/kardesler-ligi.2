@@ -7329,7 +7329,7 @@ events.onmessage = async () => {
     try {
       const q = `?cid=${encodeURIComponent(cid)}&name=${encodeURIComponent(myName || 'Ziyaretçi')}`;
       const r = await fetch('/api/chat' + q);
-      if (!r.ok) return;
+      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları şu an yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
       const d = await r.json();
       const pinEl = document.getElementById('krdPinnedBar');
       if (pinEl) {
@@ -8550,7 +8550,7 @@ var isAdm = window.isAdm;
     if (!box) return;
     try {
       const r = await fetch('/api/chat?cid=admin_panel&name=Yonetici');
-      if (!r.ok) return;
+      if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları şu an yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
       const d = await r.json();
       const pinInp = document.getElementById('admChatPinInput');
       if (pinInp && document.activeElement !== pinInp) pinInp.value = d.pinned || '';
@@ -8604,7 +8604,7 @@ var isAdm = window.isAdm;
     if (typeof ME === 'undefined' || !ME.admin) return;
     const slug = (typeof S !== 'undefined' && S.settings && S.settings.admin_slug) ? S.settings.admin_slug : 'krd-kontrol';
     if (!location.hash.startsWith('#/yonetici') && !location.hash.startsWith('#/' + slug)) return;
-    var _exChatMgr = document.getElementById('krdAdminChatMgr'); if (typeof tab === 'undefined' || tab !== 'bildirim') { if (_exChatMgr) _exChatMgr.remove(); return; } if (_exChatMgr) return;
+    var _exChatMgr = document.getElementById('krdAdminChatMgr'); if (_exChatMgr) return;
 
     const app = document.getElementById('app');
     if (!app) return;
@@ -14640,20 +14640,6 @@ window.adminClTab = function() {
     display: none !important;
   }
 </style>
-<script id="krdRemoveDisiplinCardScript">
-(function() {
-  function removeLegacyDisiplin() {
-    document.querySelectorAll('div, section, form').forEach(function(el) {
-      if (el.querySelector && el.querySelector('#krdDiscTeamSel')) {
-        if (!el.querySelector('h2') && (el.textContent || '').indexOf('Lig Disiplin, 3-0 Hükmen') !== -1) {
-          el.remove();
-        }
-      }
-    });
-  }
-  setInterval(removeLegacyDisiplin, 400);
-})();
-</script>
 </body></html>
 
 
