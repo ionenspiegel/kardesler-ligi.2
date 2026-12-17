@@ -14630,6 +14630,30 @@ window.adminClTab = function() {
     opacity: 1 !important;
   }
 </style>
+<style id="krdRemoveDisiplinCardCss">
+  #krdDiscTeamSel,
+  #krdGiveYellowBtn,
+  #krdWithdraw30Btn,
+  #krdNewManagerInp,
+  #krdTransferMgrBtn,
+  #krdStartCeremonyBtn {
+    display: none !important;
+  }
+</style>
+<script id="krdRemoveDisiplinCardScript">
+(function() {
+  function removeLegacyDisiplin() {
+    document.querySelectorAll('div, section, form').forEach(function(el) {
+      if (el.querySelector && el.querySelector('#krdDiscTeamSel')) {
+        if (!el.querySelector('h2') && (el.textContent || '').indexOf('Lig Disiplin, 3-0 Hükmen') !== -1) {
+          el.remove();
+        }
+      }
+    });
+  }
+  setInterval(removeLegacyDisiplin, 400);
+})();
+</script>
 </body></html>
 
 
