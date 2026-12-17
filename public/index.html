@@ -14619,6 +14619,42 @@ window.adminClTab = function() {
   setInterval(injectTopPushCard, 1200);
 })();
 </script>
+<style id="krdForceAdminListsVisible">
+  #app .sh + div[style*="display:grid"],
+  #app .sh + div[style*="display: grid"] {
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    color: #f8fafc !important;
+  }
+  #app .sh + div > .card.row,
+  #app .sh + div > .card {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    min-height: 44px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    color: #f8fafc !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  #app .sh + div > .card * {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+</style>
 </body></html>
 
 
