@@ -2441,7 +2441,7 @@ const server = http.createServer(async (req, res) => {
       const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
       let subs = [];
       try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-      return send(res, 200, { subscribers: Array.isArray(subs) ? subs.length : 0, pushReady: !!webpush && !!VAPID_PUBLIC });
+      const uniq = []; const seenEp = new Set(); if (Array.isArray(subs)) { for (const x of subs) { if (x && x.endpoint && !seenEp.has(x.endpoint)) { seenEp.add(x.endpoint); uniq.push(x); } } } if (Array.isArray(subs) && uniq.length !== subs.length) { await tx(async t => { await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`); await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(uniq)); }); } return send(res, 200, { subscribers: uniq.length, pushReady: !!webpush && !!VAPID_PUBLIC });
     }
 
     // SADECE ANA KURUCUYA OZEL YETKI & LOG ROTALARI
