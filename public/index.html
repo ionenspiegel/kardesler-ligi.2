@@ -13897,7 +13897,7 @@ window.adminClTab = function() {
         var card = document.createElement('div');
         card.id = 'krdLeagueDisciplineCeremonyCard';
         card.className = 'card';
-        card.style.cssText = 'margin-top:14px;display:grid;gap:10px;border:1px solid rgba(250,204,21,0.35);background:rgba(15,23,42,0.95);padding:14px;border-radius:14px;';
+        card.style.cssText = 'margin-top:18px;display:grid;gap:10px;border:1px solid rgba(250,204,21,0.35);background:rgba(15,23,42,0.95);padding:14px;border-radius:14px;position:relative;z-index:2;clear:both;';
         card.innerHTML =
           '<div style="font-weight:900;font-size:14.5px;color:#fde047;">⚖️ Lig Disiplin, 3-0 Hükmen, Menajer Devri & Şampiyonluk Töreni</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
@@ -13925,7 +13925,7 @@ window.adminClTab = function() {
           var d = loadDisc();
           d.yellowCards[tid] = Number(d.yellowCards[tid] || 0) + 1;
           saveDisc(d);
-          setFb('🟨 Sarı kart kaydedildi (Toplam: ' + d.yellowCards[tid] + ').', true);
+          setFb('🟨 Sarı kart kaydedildi (Toplam: ' + d.yellowCards[tid] + '). Bildirim için KRD AI veya Duyuru kullanabilirsin.', true);
           if (typeof window.render === 'function') window.render();
         };
 
@@ -14621,6 +14621,15 @@ window.adminClTab = function() {
   setInterval(injectTopPushCard, 1200);
 })();
 </script>
+<style id="krdAdminPenaltyAndChatFix">
+  #admChatPinInput,
+  #admChatPinSave,
+  #admChatPinClear {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+</style>
 </body></html>
 
 
