@@ -1883,7 +1883,7 @@ Kurallar:
       if (typeof notifyClients === 'function') notifyClients();
       if (arr.length) {
         const lastP = arr[arr.length - 1];
-        if (lastP && lastP.team) sendPushAll({ title: '⚖️ Disiplin Kurulu Kararı — KRD Ligi', body: String(lastP.team) + ': ' + (Number(lastP.pts) > 0 ? '+' : '') + lastP.pts + ' Puan (' + (lastP.reason || 'Kural İhlali') + ')' });
+        let pTeamName = lastP && lastP.team ? String(lastP.team) : ''; if (!pTeamName && lastP && lastP.team_id != null) { const tmRow = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, Number(lastP.team_id)); if (tmRow && tmRow.name) pTeamName = String(tmRow.name); } if (lastP) sendPushAll({ title: '⚖️ Disiplin Kurulu Kararı — KRD Ligi', body: (pTeamName || 'Takım') + ': ' + (Number(lastP.pts) > 0 ? '+' : '') + (lastP.pts || 0) + ' Puan (' + (lastP.reason || 'Kural İhlali') + ')' });
       }
       return send(res, 200, { ok: 1 });
     }

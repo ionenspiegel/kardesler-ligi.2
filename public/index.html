@@ -4819,7 +4819,7 @@ let c='';
   </form>
   <div class="sh"><h2>📋 Uygulanan Ceza & Ödül Geçmişi (${list.length})</h2></div>
   <div style="display:grid;gap:8px">${list.length?list.map(x=>{
-   const tm=T(x.team_id),pts=Number(x.pts)||0;
+   const tm=T(x.team_id)||{name:x.team||('Takım #'+(x.team_id||'?')),short:'?',color:'#64748b'},pts=Number(x.pts)||0;
    const col=pts<0?'#f87171':pts>0?'#4ade80':'#fbbf24';
    return `<div class="card row" style="justify-content:space-between">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
