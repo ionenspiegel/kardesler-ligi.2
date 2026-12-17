@@ -14507,16 +14507,20 @@ window.adminClTab = function() {
 })();
 </script>
 <style id="krdTopToastFixStyle">
-  .toast,
-  #toast,
-  [id*="toast" i],
-  [class*="toast" i] {
+  #toast {
     top: 76px !important;
     bottom: auto !important;
     left: 50% !important;
     right: auto !important;
-    transform: translateX(-50%) !important;
+    transform: translateX(-50%) translateY(-20px) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
     z-index: 999999 !important;
+  }
+  #toast.show {
+    transform: translateX(-50%) translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
 </style>
 </body></html>
