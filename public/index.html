@@ -4969,8 +4969,8 @@ function render(options){
 const out=()=>act(()=>api('POST','/api/admin/logout'),'Çıkış yapıldı');
 const f=e=>(e.preventDefault(),e.target);
 function krdScoreOpts(cur){let o='';for(let i=0;i<=20;i++)o+='<option value="'+i+'"'+(Number(cur)===i?' selected':'')+'>'+i+'</option>';return o;}
-async function g(id,k,d){const m=S.matches.find(x=>x.id===id),v=Math.max(0,m[k]+d);if(v===m[k])return;bump=id;try{const keepY=window.scrollY;await api('PUT','/api/admin/matches/'+id,{[k]:v});await load();render();requestAnimationFrame(()=>window.scrollTo(0,keepY))}catch(e){toast(e.message,1)}}
-async function setDirectScore(id){const m=S.matches.find(x=>x.id===id);if(!m)return;const hEl=document.getElementById('krd_hs_'+id),aEl=document.getElementById('krd_aws_'+id);const hs=Math.max(0,Math.min(99,parseInt(hEl&&hEl.value,10)||0));const aws=Math.max(0,Math.min(99,parseInt(aEl&&aEl.value,10)||0));const keepY=window.scrollY;bump=id;try{await api('PUT','/api/admin/matches/'+id,{hs,aws,played:1});await load();render();requestAnimationFrame(()=>window.scrollTo(0,keepY));toast('✅ Skor tabloya işlendi ve bildirim gönderildi ('+hs+'-'+aws+')');}catch(e){toast(e.message,1)}}
+async function g(id,k,d){const m=S.matches.find(x=>x.id===id);if(!m)return;const prev=m[k],v=Math.max(0,prev+d);if(v===prev)return;const keepY=window.scrollY;m[k]=v;bump=id;render();requestAnimationFrame(()=>window.scrollTo(0,keepY));try{await api('PUT','/api/admin/matches/'+id,{[k]:v});}catch(e){m[k]=prev;render();requestAnimationFrame(()=>window.scrollTo(0,keepY));toast(e.message,1)}}
+async function setDirectScore(id){const m=S.matches.find(x=>x.id===id);if(!m)return;const hEl=document.getElementById('krd_hs_'+id),aEl=document.getElementById('krd_aws_'+id);const hs=Math.max(0,Math.min(99,parseInt(hEl&&hEl.value,10)||0));const aws=Math.max(0,Math.min(99,parseInt(aEl&&aEl.value,10)||0));const prevHs=m.hs,prevAws=m.aws,prevPlayed=m.played;const keepY=window.scrollY;m.hs=hs;m.aws=aws;m.played=1;bump=id;render();requestAnimationFrame(()=>window.scrollTo(0,keepY));toast('✅ Skor anında işlendi ('+hs+'-'+aws+')');try{await api('PUT','/api/admin/matches/'+id,{hs,aws,played:1});}catch(e){m.hs=prevHs;m.aws=prevAws;m.played=prevPlayed;render();requestAnimationFrame(()=>window.scrollTo(0,keepY));toast(e.message,1)}}
 const fin=(id,p)=>act(async()=>{if(p){playSfx('whistle');launchConfetti();}await api('PUT','/api/admin/matches/'+id,{played:p})},p?'Maç bitti, tablo güncellendi':'Maç yeniden açıldı');
 const saveNote=(e,id)=>{const x=f(e);act(()=>api('PUT','/api/admin/matches/'+id,{note:x.note.value}),'Maç notu kaydedildi');return false};
 const addGoal=(e,mid)=>{const x=f(e);act(()=>api('POST','/api/admin/goals',{match_id:mid,team_id:+x.tid.value,player:x.player.value,goals:+x.goals.value,assists:+x.assists.value}),'Oyuncu istatistiği eklendi');return false};
@@ -14523,6 +14523,54 @@ window.adminClTab = function() {
     pointer-events: auto !important;
   }
 </style>
+<script id="krdUniversalModalCloseFix">
+(function() {
+  function closeAllKnownModals(targetBtn) {
+    try { if (typeof archView !== 'undefined') archView = null; } catch (_) {}
+    try { if (typeof story !== 'undefined') story = null; } catch (_) {}
+    try { if (typeof goalMatch !== 'undefined') goalMatch = null; } catch (_) {}
+    try {
+      if (typeof window.krdCloseModals === 'function') window.krdCloseModals();
+    } catch (_) {}
+    try {
+      document.querySelectorAll('#krdNotifOverlay, [id*="NotifOverlay" i], .krd-notif-overlay, .modal.open, .ov.open').forEach(function(el) {
+        el.classList.remove('open');
+        if (el.id === 'krdNotifOverlay' || /notif/i.test(el.className || '')) {
+          el.style.display = 'none';
+          el.remove();
+        }
+      });
+    } catch (_) {}
+    if (targetBtn) {
+      var m = targetBtn.closest('.modal, .ov, [id*="Overlay" i], [id*="Modal" i], [class*="notif-overlay" i]');
+      if (m && m.id !== 'app') {
+        m.classList.remove('open');
+        if (/notif/i.test(m.id || '') || /notif/i.test(m.className || '')) {
+          m.remove();
+        } else {
+          m.style.display = 'none';
+        }
+      }
+    }
+    try { if (typeof render === 'function') render(); } catch (_) {}
+  }
+
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button, a, [role="button"]') : null;
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim();
+    var isCloseBtn = txt === '✕' || txt === '×' || /^✕\s*Kapat$/i.test(txt) || btn.id === 'krdCloseStatBtn' || btn.id === 'krdCloseSafeTeamModal' || btn.id === 'krdCloseCeremonyBtn';
+    if (!isCloseBtn) return;
+
+    var inModal = btn.closest('.modal, .ov, .mbox, [id*="Notif" i], [class*="notif" i], [id*="Modal" i]');
+    if (!inModal) return;
+
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeAllKnownModals(btn);
+  }, true);
+})();
+</script>
 </body></html>
 
 
