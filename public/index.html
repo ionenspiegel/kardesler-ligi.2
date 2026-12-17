@@ -14655,6 +14655,92 @@ window.adminClTab = function() {
     opacity: 1 !important;
   }
 </style>
+<style id="krdMasterBoxFixCss">
+  #krdAdminMasterBox,
+  #krdAdminMasterBox > div {
+    display: flex !important;
+    flex-direction: column !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #krdAdminMasterBox > div[style*="display:flex"] {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  #krdWithdrawTeamSel {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-width: 190px !important;
+    min-height: 40px !important;
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(244, 63, 94, 0.55) !important;
+    border-radius: 10px !important;
+    padding: 8px 10px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+  }
+  #krdWithdrawBtn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+  }
+</style>
+<script id="krdMasterBoxFixJs">
+  window.krdDownloadBackupJson = function() {
+    window.location.href = '/api/admin/backup';
+  };
+
+  window.krdWithdrawTeamForfeit = async function() {
+    var sel = document.getElementById('krdWithdrawTeamSel');
+    if (!sel || !sel.value) { alert('Lütfen ligden çekilecek takımı seçin.'); return; }
+    var tid = Number(sel.value);
+    var team = (typeof S !== 'undefined' && Array.isArray(S.teams)) ? S.teams.find(function(t){ return Number(t.id) === tid; }) : null;
+    if (!team) { alert('Takım bulunamadı.'); return; }
+
+    var rem = (S.matches || []).filter(function(m){
+      return !m.played && (Number(m.home_id) === tid || Number(m.away_id) === tid);
+    });
+    if (!rem.length) {
+      alert(team.name + ' takımının oynanmamış maçı yok.');
+      return;
+    }
+    if (!confirm(team.name + ' takımının kalan ' + rem.length + ' maçı rakiplerine 3-0 HÜKMEN yazılsın mı?')) return;
+
+    var btn = document.getElementById('krdWithdrawBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'İşleniyor...'; }
+
+    try {
+      var okCount = 0;
+      for (var i = 0; i < rem.length; i++) {
+        var m = rem[i];
+        var isHome = Number(m.home_id) === tid;
+        var body = { hs: isHome ? 0 : 3, aws: isHome ? 3 : 0, played: 1, forfeit: 1 };
+        var r = await fetch('/api/admin/matches/' + m.id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (r.ok) okCount++;
+      }
+      if (typeof load === 'function') await load();
+      else if (typeof render === 'function') render();
+      alert(team.name + ': ' + okCount + ' maç 3-0 hükmen işlendi.');
+    } catch (e) {
+      alert('İşlem sırasında hata: ' + (e && e.message ? e.message : e));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🚫 Kalan Maçları 3-0 Hükmen Yap'; }
+    }
+  };
+</script>
 </body></html>
 
 
