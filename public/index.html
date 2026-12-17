@@ -14484,18 +14484,16 @@ window.adminClTab = function() {
 <script id="krdFixFakeXAndDisciplineScript">
 (function() {
   function hideExtraDisciplineCards() {
-    var hasLoginForm = /Yönetici Girişi/i.test(document.body ? document.body.innerText : '') &&
-                       /Kontrol Merkezine Giriş Yap/i.test(document.body ? document.body.innerText : '');
-    var cards = document.querySelectorAll('.card, section, div');
-    for (var i = 0; i < cards.length; i++) {
-      var el = cards[i];
-      if (!el || el.children.length > 20) continue;
-      var txt = (el.textContent || '');
-      if (/Lig Disiplin,\s*3-0\s*Hükmen,\s*Menajer/i.test(txt) && /Töreni Başlat/i.test(txt)) {
-        // Yonetici giris ekraninda hic gorunmesin; giris icindeyken de sadece en altta kalan kopyayi gizle
-        if (hasLoginForm) {
-          el.style.setProperty('display', 'none', 'important');
-        }
+    var hasLoginForm = /Kontrol Merkezine Giriş Yap/i.test(document.body ? document.body.innerText : '');
+    if (!hasLoginForm) return;
+    var els = document.querySelectorAll('.card, section, div');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el || el.id === 'app') continue;
+      var txt = el.textContent || '';
+      if (/Kontrol Merkezine Giriş Yap/i.test(txt)) continue;
+      if (/Lig Disiplin,\s*3-0\s*Hükmen,\s*Menajer/i.test(txt) && /Töreni Başlat/i.test(txt) && txt.length < 1500) {
+        el.style.setProperty('display', 'none', 'important');
       }
     }
   }
