@@ -14445,204 +14445,6 @@ window.adminClTab = function() {
     white-space: nowrap !important;
   }
 </style>
-<script id="krdAnimatedCloseButtonsScript">
-(function() {
-  var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
-  window.__krdForceArchClosed = false;
-  var applyingUi = false;
-
-  function clearArchState() {
-    try { archView = null; } catch (_) {}
-    try { window.archView = null; } catch (_) {}
-    try { sessionStorage.removeItem('krd_arch_view'); } catch (_) {}
-  }
-
-  var origOpenNotif = window.openNotificationPreferences;
-  if (typeof origOpenNotif === 'function' && !origOpenNotif.__krdWrapped) {
-    var wrappedOpenNotif = function() {
-      var res = origOpenNotif.apply(this, arguments);
-      var ov = document.getElementById('krdNotificationPreferences');
-      if (ov) {
-        ov.style.removeProperty('display');
-        ov.style.removeProperty('opacity');
-        ov.style.removeProperty('pointer-events');
-        ov.classList.add('open');
-      }
-      setTimeout(applyAnimatedCloseUi, 20);
-      return res;
-    };
-    wrappedOpenNotif.__krdWrapped = true;
-    window.openNotificationPreferences = wrappedOpenNotif;
-  }
-
-  function hideStrayStandingsXButtons() {
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      var b = btns[i];
-      if (!b || b.closest('#admPanel, .modal, .mbox, #krdNotificationPreferences, #krdAiDrawer')) continue;
-      var txt = (b.textContent || '').trim();
-      var hasSvg = !!b.querySelector('svg');
-      if (txt !== '✕' && txt !== '×' && !(hasSvg && txt === '')) continue;
-
-      var prev = b.previousElementSibling;
-      var next = b.nextElementSibling;
-      var sh = b.closest('.sh');
-      var nearStandings = !!(
-        (prev && /Puan Durumu/i.test(prev.textContent || '')) ||
-        (next && /Puan Durumu/i.test(next.textContent || '')) ||
-        (sh && /Puan Durumu/i.test(sh.textContent || ''))
-      );
-
-      if (nearStandings) {
-        b.classList.remove('krd-anim-close-btn');
-        b.removeAttribute('data-krd-anim-close');
-        b.classList.add('krd-orphan-x-hidden');
-        b.style.setProperty('display', 'none', 'important');
-      }
-    }
-  }
-
-  function applyAnimatedCloseUi() {
-    if (document.hidden || applyingUi) return;
-    applyingUi = true;
-    try {
-      hideStrayStandingsXButtons();
-
-      var candidates = document.querySelectorAll('button, [role="button"]');
-      for (var i = 0; i < candidates.length; i++) {
-        var btn = candidates[i];
-        if (!btn || btn.closest('#admPanel') || btn.classList.contains('krd-orphan-x-hidden')) continue;
-
-        var notifBox = btn.closest('#krdNotificationPreferences, .krd-notif-overlay, .krd-notif-dialog');
-        var modalBox = btn.closest('.mbox, .modal, [class*="modal" i], [class*="drawer" i], [id*="Ai" i]');
-        var inArch = !!(modalBox && /Final Puan Durumu/i.test(modalBox.textContent || ''));
-        var inAi = !!btn.closest('#krdAiDrawer, #krdAiModal, #krdAiPanel, .krd-ai-drawer, .krd-ai-modal');
-        if (!inAi && modalBox && /\bKRD AI\b/i.test((modalBox.querySelector('.top, header, .krd-ai-title') || {}).textContent || '')) {
-          inAi = true;
-        }
-
-        var rawText = (btn.textContent || '').trim();
-        var isNotifTopClose = !!(notifBox && (btn.classList.contains('krd-notif-close') || /^(✕|×|x)$/i.test(rawText)));
-        var isArchClose = !!(inArch && (/^✕$/i.test(rawText) || btn.classList.contains('sm') || btn.getAttribute('data-krd-close-kind') === 'arch'));
-        var isAiClose = !!(inAi && (/^✕$/i.test(rawText) || btn.getAttribute('data-krd-close-kind') === 'ai'));
-
-        if (isNotifTopClose || isArchClose || isAiClose) {
-          btn.setAttribute('type', 'button');
-          btn.setAttribute('data-krd-anim-close', '1');
-          if (isNotifTopClose) btn.setAttribute('data-krd-close-kind', 'notif');
-          else if (isArchClose) btn.setAttribute('data-krd-close-kind', 'arch');
-          else if (isAiClose) btn.setAttribute('data-krd-close-kind', 'ai');
-
-          btn.setAttribute('aria-label', 'Kapat');
-          if (!btn.classList.contains('krd-anim-close-btn')) {
-            btn.classList.add('krd-anim-close-btn');
-          }
-          if (!btn.querySelector('svg')) {
-            btn.innerHTML = X_SVG;
-          }
-        }
-      }
-    } finally {
-      applyingUi = false;
-    }
-  }
-
-  function closeNotifCleanly() {
-    if (typeof window.closeNotificationPreferences === 'function') {
-      try { window.closeNotificationPreferences(); } catch (_) {}
-    }
-    var notifEls = document.querySelectorAll('#krdNotificationPreferences, .krd-notif-overlay');
-    for (var i = 0; i < notifEls.length; i++) {
-      notifEls[i].classList.remove('open', 'show', 'active');
-      notifEls[i].style.setProperty('display', 'none', 'important');
-      notifEls[i].style.setProperty('opacity', '0', 'important');
-      notifEls[i].style.setProperty('pointer-events', 'none', 'important');
-    }
-    try { document.body.classList.remove('krd-modal-open'); } catch (_) {}
-  }
-
-  function forceCloseTarget(btn) {
-    var kind = btn.getAttribute('data-krd-close-kind') || '';
-
-    if (kind === 'notif' || btn.closest('#krdNotificationPreferences, .krd-notif-overlay, .krd-notif-dialog')) {
-      closeNotifCleanly();
-      setTimeout(closeNotifCleanly, 40);
-      return;
-    }
-
-    if (kind === 'arch' || /Final Puan Durumu/i.test((btn.closest('.mbox, .modal, [class*="modal" i]') || {}).textContent || '')) {
-      window.__krdForceArchClosed = true;
-      clearArchState();
-      if (typeof window.krdCloseStoryCardModal === 'function') {
-        try { window.krdCloseStoryCardModal(); } catch (_) {}
-      }
-      var parentModal = btn.closest('.modal');
-      if (parentModal && parentModal.parentNode) {
-        parentModal.parentNode.removeChild(parentModal);
-      }
-      if (typeof render === 'function') {
-        try { render(); } catch (_) {}
-      }
-      return;
-    }
-
-    if (kind === 'ai' || /\bKRD AI\b/i.test((btn.closest('#krdAiDrawer, #krdAiModal, #krdAiPanel, .krd-ai-drawer, .krd-ai-modal, .modal, [class*="modal" i], [class*="drawer" i]') || {}).textContent || '')) {
-      try { chatOpen = false; } catch (_) {}
-      try { window.chatOpen = false; } catch (_) {}
-      var dr = document.getElementById('krdAiDrawer');
-      if (dr) {
-        dr.classList.remove('open', 'show', 'active');
-        dr.style.setProperty('display', 'none', 'important');
-      }
-      var aiWrap = btn.closest('#krdAiDrawer, #krdAiModal, #krdAiPanel, .krd-ai-drawer, .krd-ai-modal, .modal, [class*="modal" i], [class*="drawer" i]');
-      if (aiWrap) {
-        aiWrap.classList.remove('open', 'show', 'active');
-        aiWrap.style.setProperty('display', 'none', 'important');
-      }
-    }
-  }
-
-  document.addEventListener('click', function(e) {
-    var archCard = e.target && e.target.closest ? e.target.closest('.krd-champion-card') : null;
-    if (archCard) {
-      window.__krdForceArchClosed = false;
-    }
-
-    if (e.target && e.target.closest && e.target.closest('.krd-notif-cancel')) {
-      setTimeout(closeNotifCleanly, 20);
-    }
-
-    var btn = e.target && e.target.closest ? e.target.closest('[data-krd-anim-close="1"], .krd-anim-close-btn') : null;
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-    forceCloseTarget(btn);
-  }, true);
-
-  document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) {
-      setTimeout(applyAnimatedCloseUi, 120);
-    }
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyAnimatedCloseUi);
-  } else {
-    applyAnimatedCloseUi();
-  }
-
-  var obsTimer = null;
-  var observer = new MutationObserver(function() {
-    if (document.hidden || applyingUi) return;
-    if (obsTimer) clearTimeout(obsTimer);
-    obsTimer = setTimeout(applyAnimatedCloseUi, 120);
-  });
-  if (document.body || document.documentElement) {
-    observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-})();
-</script>
 <script id="krdAuditErrorGuardScript">
 (function() {
   window.addEventListener('error', function(ev) {
@@ -14679,6 +14481,33 @@ window.adminClTab = function() {
     }
   }
 </style>
+<script id="krdFixFakeXAndDisciplineScript">
+(function() {
+  function hideExtraDisciplineCards() {
+    var hasLoginForm = /Yönetici Girişi/i.test(document.body ? document.body.innerText : '') &&
+                       /Kontrol Merkezine Giriş Yap/i.test(document.body ? document.body.innerText : '');
+    var cards = document.querySelectorAll('.card, section, div');
+    for (var i = 0; i < cards.length; i++) {
+      var el = cards[i];
+      if (!el || el.children.length > 20) continue;
+      var txt = (el.textContent || '');
+      if (/Lig Disiplin,\s*3-0\s*Hükmen,\s*Menajer/i.test(txt) && /Töreni Başlat/i.test(txt)) {
+        // Yonetici giris ekraninda hic gorunmesin; giris icindeyken de sadece en altta kalan kopyayi gizle
+        if (hasLoginForm) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideExtraDisciplineCards);
+  } else {
+    hideExtraDisciplineCards();
+  }
+  setTimeout(hideExtraDisciplineCards, 300);
+  setTimeout(hideExtraDisciplineCards, 1200);
+})();
+</script>
 </body></html>
 
 
