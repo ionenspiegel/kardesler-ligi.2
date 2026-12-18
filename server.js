@@ -2202,8 +2202,9 @@ const server = http.createServer(async (req, res) => {
     try { subs = JSON.parse((row && row.v) || '[]'); } catch {}
     const uniqueMap = new Map();
     for (const s of subs) {
-      if (s && s.endpoint && s.keys && s.keys.p256dh && s.keys.auth) {
-        uniqueMap.set(s.endpoint, s);
+      const sub = pushSubscriptionOf(s);
+      if (sub && sub.endpoint && sub.keys && sub.keys.p256dh && sub.keys.auth) {
+        uniqueMap.set(sub.endpoint, s);
       }
     }
     const cleanSubs = Array.from(uniqueMap.values());
@@ -2213,8 +2214,8 @@ const server = http.createServer(async (req, res) => {
         await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(cleanSubs));
       });
     }
-    const androidCount = cleanSubs.filter(s => /fcm\.googleapis\.com/i.test(s.endpoint)).length;
-    const appleCount = cleanSubs.filter(s => /push\.apple\.com/i.test(s.endpoint)).length;
+    const androidCount = cleanSubs.filter(s => { const sub = pushSubscriptionOf(s); return sub && /fcm\.googleapis\.com/i.test(sub.endpoint); }).length;
+    const appleCount = cleanSubs.filter(s => { const sub = pushSubscriptionOf(s); return sub && /push\.apple\.com/i.test(sub.endpoint); }).length;
     const otherCount = cleanSubs.length - androidCount - appleCount;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, total: cleanSubs.length, android: androidCount, apple: appleCount, other: otherCount }));
@@ -2441,7 +2442,7 @@ const server = http.createServer(async (req, res) => {
       const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
       let subs = [];
       try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-      const uniq = []; const seenEp = new Set(); if (Array.isArray(subs)) { for (const x of subs) { if (x && x.endpoint && !seenEp.has(x.endpoint)) { seenEp.add(x.endpoint); uniq.push(x); } } } if (Array.isArray(subs) && uniq.length !== subs.length) { await tx(async t => { await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`); await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(uniq)); }); } return send(res, 200, { subscribers: uniq.length, pushReady: !!webpush && !!VAPID_PUBLIC });
+      const uniq = []; const seenEp = new Set(); if (Array.isArray(subs)) { for (const x of subs) { const sub = pushSubscriptionOf(x); if (sub && sub.endpoint && !seenEp.has(sub.endpoint)) { seenEp.add(sub.endpoint); uniq.push(x); } } } if (Array.isArray(subs) && uniq.length !== subs.length) { await tx(async t => { await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`); await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(uniq)); }); } return send(res, 200, { subscribers: uniq.length, pushReady: !!webpush && !!VAPID_PUBLIC });
     }
 
     // SADECE ANA KURUCUYA OZEL YETKI & LOG ROTALARI
