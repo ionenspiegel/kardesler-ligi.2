@@ -1,4 +1,5 @@
 'use strict';
+const krdCrypto = require('crypto');
 const __krdZlib = require('zlib');
 const __krdHttp = require('http');
 if (!__krdHttp.ServerResponse.prototype.__krdGzipPatch) {
