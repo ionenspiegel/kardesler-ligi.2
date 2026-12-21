@@ -283,15 +283,16 @@
     '  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;',
     '}',
 
-    /* 1. #krdLiveTickerBar (CANLI AKIŞ) çakışması kesin çözüm */
+    /* 1. #krdLiveTickerBar (CANLI AKIŞ) çakışması kesin çözüm: 2 tamamen ayrı flex kutusu */
     '#krdLiveTickerBar {',
     '  position: relative !important;',
     '  display: flex !important;',
     '  flex-wrap: nowrap !important;',
-    '  align-items: stretch !important;',
+    '  align-items: center !important;',
     '  gap: 0 !important;',
     '  overflow: hidden !important;',
     '  contain: layout style !important;',
+    '  animation: none !important;',
     '  background: rgba(9, 18, 34, 0.68) !important;',
     '  border: 1px solid rgba(255, 255, 255, 0.16) !important;',
     '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 32px rgba(0, 0, 0, 0.35) !important;',
@@ -306,9 +307,8 @@
     '  justify-content: center !important;',
     '  flex: 0 0 auto !important;',
     '  flex-shrink: 0 !important;',
+    '  align-self: stretch !important;',
     '  gap: 8px !important;',
-    '  height: auto !important;',
-    '  min-height: 100% !important;',
     '  padding: 0 14px !important;',
     '  margin: 0 !important;',
     '  white-space: nowrap !important;',
@@ -316,26 +316,27 @@
     '  opacity: 1 !important;',
     '  color: #061423 !important;',
     '  background: linear-gradient(105deg, #EDF7FF 0%, #8CE2FF 62%, #F6DE9B 100%) !important;',
-    '  box-shadow: 6px 0 16px rgba(5, 11, 24, 0.85) !important;',
-    '  transform: translateZ(0) !important;',
+    '  box-shadow: 4px 0 12px rgba(5, 11, 24, 0.85) !important;',
+    '  transform: none !important;',
     '}',
     '#krdLiveTickerBar .krd-ticker-viewport {',
     '  position: relative !important;',
     '  z-index: 1 !important;',
     '  flex: 1 1 0% !important;',
     '  min-width: 0 !important;',
+    '  width: 0 !important;',
+    '  height: 100% !important;',
     '  overflow: hidden !important;',
-    '  isolation: isolate !important;',
+    '  contain: paint layout style !important;',
     '  clip-path: inset(0) !important;',
     '  -webkit-clip-path: inset(0) !important;',
     '  display: flex !important;',
     '  align-items: center !important;',
     '  margin: 0 !important;',
-    '  margin-left: 0 !important;',
     '  padding: 0 12px 0 10px !important;',
-    '  background: rgba(6, 13, 27, 0.72) !important;',
-    '  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;',
-    '  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;',
+    '  background: rgba(6, 13, 27, 0.82) !important;',
+    '  -webkit-mask-image: none !important;',
+    '  mask-image: none !important;',
     '}',
     '#krdLiveTickerBar .krd-ticker-track {',
     '  position: relative !important;',
@@ -343,6 +344,7 @@
     '  display: inline-flex !important;',
     '  align-items: center !important;',
     '  padding-left: 8px !important;',
+    '  margin-left: 0 !important;',
     '  will-change: transform;',
     '}',
     '#krdLiveTickerBar:hover .krd-ticker-track, #krdLiveTickerBar:active .krd-ticker-track {',
@@ -547,6 +549,19 @@
     '  z-index: 99925 !important;',
     '}',
 
+    /* 3. Sohbet (Chat) özelliğini temiz şekilde devre dışı bırak / gizle (ileride kolayca geri açılabilir) */
+    '#krdStudioChatBtn, #krdChatBox, #krdChatPanel, #krdChatWidget, #krdChatFab, #krdTopQuickBar,',
+    '.krd-chat-panel, .krd-chat-box, [id*="chatBox" i], [id*="chatPanel" i], [data-krd-chat-hidden="1"] {',
+    '  display: none !important;',
+    '  visibility: hidden !important;',
+    '  pointer-events: none !important;',
+    '  height: 0 !important;',
+    '  min-height: 0 !important;',
+    '  margin: 0 !important;',
+    '  padding: 0 !important;',
+    '  overflow: hidden !important;',
+    '}',
+
     /* Hover etkileşimleri */
     '@media (hover: hover) and (pointer: fine) {',
     '  #app .card:not(.tw):hover, #app .st:hover, #app .m:hover, #app .rem-card:hover, #app .disc-card:hover {',
@@ -678,9 +693,28 @@
     anchor.parentNode.insertBefore(bar, anchor.nextSibling);
   }
 
+  /* Sohbet buton/sekmelerini (header, alt bar, hızlı geçiş) güvenli şekilde gizler */
+  function hideChatControls() {
+    var ids = ['krdStudioChatBtn', 'krdChatBox', 'krdChatPanel', 'krdChatWidget', 'krdChatFab', 'krdTopQuickBar'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) el.setAttribute('data-krd-chat-hidden', '1');
+    }
+    var navBtns = document.querySelectorAll('#krdBottomNavBar button, #krdBottomNavBar a, #krdQuickJumpBar button, #krdStudioHeader button');
+    for (var j = 0; j < navBtns.length; j++) {
+      var btn = navBtns[j];
+      var txt = (btn.textContent || '').trim().toLowerCase();
+      var aria = (btn.getAttribute('aria-label') || btn.getAttribute('title') || '').toLowerCase();
+      if (txt === 'sohbet' || txt.indexOf('sohbet') !== -1 || aria.indexOf('sohbet') !== -1 || btn.id === 'krdStudioChatBtn') {
+        btn.setAttribute('data-krd-chat-hidden', '1');
+      }
+    }
+  }
+
   function syncLayoutEnhancements() {
     placeSessionPillInFlow();
     ensureLightsBar();
+    hideChatControls();
   }
 
   function startSnow() {
