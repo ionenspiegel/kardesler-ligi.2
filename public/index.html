@@ -2,6 +2,59 @@
 <html lang="tr"><head>
 <link rel="preconnect" id="krdPerfPreconnect" href="https://fonts.googleapis.com" crossorigin>
 
+<script id="krdAppMutationScheduler">
+(function() {
+  var handlers = new Set();
+  var observer = null;
+  var scheduled = false;
+  var waitingForApp = false;
+
+  function runHandlers() {
+    scheduled = false;
+    handlers.forEach(function(handler) { handler(); });
+  }
+
+  function scheduleHandlers() {
+    if (document.hidden) {
+      waitingForApp = true;
+      return;
+    }
+    if (scheduled) return;
+    scheduled = true;
+    window.requestAnimationFrame(runHandlers);
+  }
+
+  function attach() {
+    var app = document.getElementById('app');
+    if (!app || observer) return;
+    observer = new MutationObserver(scheduleHandlers);
+    observer.observe(app, { childList: true, subtree: true });
+    if (waitingForApp) {
+      waitingForApp = false;
+      runHandlers();
+    }
+  }
+
+  window.krdOnAppMutation = function(handler) {
+    if (typeof handler !== 'function') return;
+    handlers.add(handler);
+    if (document.getElementById('app')) {
+      attach();
+      handler();
+    } else {
+      waitingForApp = true;
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', attach, { once: true });
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && waitingForApp && observer) {
+      waitingForApp = false;
+      runHandlers();
+    }
+  });
+})();
+</script>
 <script id="krdBodyClassLockJs">
 (function() {
   function isRealAdminRoute() {
@@ -39,7 +92,6 @@
 
   window.addEventListener('hashchange', enforceBodyClass);
   document.addEventListener('DOMContentLoaded', enforceBodyClass);
-  setInterval(function() { if (!document.hidden) enforceBodyClass(); }, 5000);
 })();
 </script>
 <script>
@@ -107,16 +159,19 @@
 })();
 </script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__OG_TITLE__</title>
-<meta name="description" content="__OG_DESC__">
-<meta name="theme-color" content="#0f7a4f">
+<title>KRD Ligi — Canlı Skor, Puan Durumu &amp; Fikstür</title>
+<meta name="description" content="KRD Ligi resmi portalı: canlı maç sonuçları, güncel puan durumu, fikstür ve istatistikler.">
+<meta name="theme-color" content="#070b19">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KRD Ligi">
-<meta property="og:title" content="__OG_TITLE__">
-<meta property="og:description" content="__OG_DESC__">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="__OG_TITLE__">
-<meta name="twitter:description" content="__OG_DESC__">
+<meta property="og:title" content="KRD Ligi — Canlı Skor, Puan Durumu &amp; Fikstür">
+<meta property="og:description" content="KRD Ligi resmi portalı: canlı maç sonuçları, güncel puan durumu, fikstür ve istatistikler.">
+<meta property="og:url" content="https://krd-ligi.vercel.app/">
+<meta property="og:image" content="https://krd-ligi.vercel.app/icons/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KRD Ligi — Canlı Skor, Puan Durumu &amp; Fikstür">
+<meta name="twitter:description" content="KRD Ligi resmi portalı: canlı maç sonuçları, güncel puan durumu, fikstür ve istatistikler.">
+<meta name="twitter:image" content="https://krd-ligi.vercel.app/icons/icon-512.png">
 <style>
 :root{--bg:#050811;--card:#0c1324;--card2:#131d36;--line:#1e2d52;--tx:#f8fafc;--mut:#cbd5e1;--g:#22e08a;--y:#ffd23f;--r:#ff4d6d;--b:#4da3ff}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,Segoe UI,Roboto,sans-serif;color:var(--tx);background:radial-gradient(1200px 600px at 80% -10%,#1b3a8a55,transparent),radial-gradient(900px 500px at -10% 10%,#0e8f5a44,transparent),var(--bg);min-height:100vh}
@@ -229,7 +284,7 @@ input,select{background:#0b1226;border:1px solid var(--line);border-radius:10px;
 .po-final{border:1px solid rgba(250,204,21,.45);background:linear-gradient(145deg,rgba(250,204,21,.1),rgba(15,23,42,.85))}
 .confetti-p{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:9999;animation:cfall 2.6s linear forwards}
 @keyframes cfall{to{transform:translateY(105vh) rotate(720deg);opacity:0}}
-</style><meta name="theme-color" content="#0b1220">  
+</style><meta name="theme-color" content="#070b19">
   <style id="krdUxPolishCss">
   :root {
     --krd-bg: #0b1120;
@@ -626,7 +681,7 @@ input,select{background:#0b1226;border:1px solid var(--line);border-radius:10px;
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#0b1120">
+  <meta name="theme-color" content="#070b19">
 
 <style id="krdCreatorYoutubeCss">
   /* 1. En Ustte "IonelSpiegel Sunar" Yapimci Seridi */
@@ -1056,7 +1111,6 @@ header, .topbar, .nav, [class*="header"], [class*="topbar"] {
     gap: 14px;
     padding-left: 16px;
     animation: krdMarquee 28s linear infinite;
-    will-change: transform;
   }
   #krdLiveTickerBar:hover .krd-ticker-track {
     animation-play-state: paused;
@@ -3013,7 +3067,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#07101f">
+  <meta name="theme-color" content="#070b19">
 <script id="krdAdminManifestSwitcher">
 (function(){
   if ((window.location.hash || '').indexOf('krd-kontrol') !== -1) {
@@ -3683,7 +3737,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     } finally { pushStatsInFlight = false; }
   }
 
-  setInterval(function() { if (!document.hidden) refreshPushStatsCard(); }, 30000);
+  window.krdOnAppMutation(refreshPushStatsCard);
 })();
 </script>
 <style id="krdFinalVisualPolishCss">
@@ -5877,7 +5931,7 @@ if(!events)startPolling();
     if (typeof window.krdRefreshInfraCard === 'function') window.krdRefreshInfraCard();
   }
 
-  setInterval(mountFounderInfraCard, 3500);
+  window.krdOnAppMutation(mountFounderInfraCard);
 
   window.krdRefreshInfraCard = async function () {
     const box = document.getElementById('krdInfraMonitorBody');
@@ -5981,8 +6035,7 @@ if(!events)startPolling();
       });
     }
 
-    setInterval(removeDuplicateInlineFormBadges, 3500);
-    document.addEventListener('DOMContentLoaded', removeDuplicateInlineFormBadges);
+    window.krdOnAppMutation(removeDuplicateInlineFormBadges);
   })();
   
   
@@ -7185,7 +7238,7 @@ if(!events)startPolling();
   });
 
   // Tablo satirlarina tiklanabilir imlec ekle
-  setInterval(() => {
+  window.krdOnAppMutation(() => {
     document.querySelectorAll('table tbody tr').forEach(tr => {
       if (tr.children[1] && !tr.children[1].dataset.krdBound) {
         tr.children[1].dataset.krdBound = '1';
@@ -7193,7 +7246,7 @@ if(!events)startPolling();
         tr.children[1].title = 'Kişisel istatistik kartını görmek için tıkla';
       }
     });
-  }, 1200);
+  });
 })();
 </script>
 
@@ -7925,10 +7978,7 @@ if(!events)startPolling();
   ensureScrollTopBtn();
   updateBackButtonState();
   window.addEventListener('hashchange', updateBackButtonState);
-  setInterval(() => {
-    updateBackButtonState();
-    injectTeamFilter();
-  }, 5000);
+  window.krdOnAppMutation(injectTeamFilter);
 })();
 </script>
 
@@ -7947,7 +7997,7 @@ if(!events)startPolling();
     if (hasOpen) document.body.classList.add('krd-modal-open');
     else document.body.classList.remove('krd-modal-open');
   }
-  setInterval(() => { if (!document.hidden) syncModalState(); }, 3000);
+  window.krdOnAppMutation(syncModalState);
   document.addEventListener('click', () => setTimeout(syncModalState, 50));
 })();
 </script>
@@ -8319,12 +8369,14 @@ if(!events)startPolling();
       nav.appendChild(btn);
     }
   }
-  setInterval(() => {
-    if (document.hidden) return;
+  function syncRefreshBtn() {
     injectRefreshBtn();
     const dot = document.getElementById('krdConnDot');
     if (dot) dot.style.background = navigator.onLine ? '#22c55e' : '#ef4444';
-  }, 5000);
+  }
+  window.krdOnAppMutation(syncRefreshBtn);
+  window.addEventListener('online', syncRefreshBtn);
+  window.addEventListener('offline', syncRefreshBtn);
 })();
 </script>
 
@@ -8399,11 +8451,10 @@ if(!events)startPolling();
   }
 
   injectPresenterRibbon();
-  setInterval(() => {
-    if (document.hidden) return;
+  window.krdOnAppMutation(function() {
     injectPresenterRibbon();
     injectYoutubeSection();
-  }, 5000);
+  });
 })();
 </script>
 
@@ -8474,7 +8525,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=20261207-ui-stability-04"></script>
+<script defer src="/krd-master.js?v=20261221-perf-v1"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -9452,9 +9503,7 @@ window.adminClTab = function() {
     bar.insertBefore(dock, bar.firstChild);
   }
 
-  setInterval(mountTopLeftBar, 3500);
-  if (document.readyState !== 'loading') mountTopLeftBar();
-  else document.addEventListener('DOMContentLoaded', mountTopLeftBar);
+  window.krdOnAppMutation(mountTopLeftBar);
 })();
 </script>
 <script id="krd-top-studio-redesign-js">
@@ -9553,9 +9602,7 @@ window.adminClTab = function() {
     }
   }
 
-  setInterval(upgradeStudioTopBar, 3500);
-  if (document.readyState !== 'loading') upgradeStudioTopBar();
-  else document.addEventListener('DOMContentLoaded', upgradeStudioTopBar);
+  window.krdOnAppMutation(upgradeStudioTopBar);
 })();
 </script>
 <script id="krd-chat-clean-fix-js">
@@ -9583,7 +9630,7 @@ window.adminClTab = function() {
     }, 320);
   };
 
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     const btn = document.getElementById('krdStudioChatBtn');
     if (btn && !btn.dataset.krdSmoothBound) {
       btn.dataset.krdSmoothBound = '1';
@@ -9600,7 +9647,7 @@ window.adminClTab = function() {
         window.krdGoToBottomChat();
       };
     }
-  }, 3500);
+  });
 })();
 </script>
 <script id="krd-bell-studio-js">
@@ -9679,9 +9726,12 @@ window.adminClTab = function() {
 
     const granted = ('Notification' in window) && Notification.permission === 'granted';
     const prefs = getPreferences();
-    bell.className = 'krd-studio-pill ' + (granted ? 'is-on' : 'is-off');
-    bell.innerHTML = (granted ? '🔔' : '🔕') + ' <span>Bildirim Tercihleri</span>';
-    bell.title = 'Canlı maç, gol ve fikstür bildirimlerini yönet';
+    const nextClass = 'krd-studio-pill ' + (granted ? 'is-on' : 'is-off');
+    const nextMarkup = (granted ? '🔔' : '🔕') + ' <span>Bildirim Tercihleri</span>';
+    const nextTitle = 'Canlı maç, gol ve fikstür bildirimlerini yönet';
+    if (bell.className !== nextClass) bell.className = nextClass;
+    if (bell.innerHTML !== nextMarkup) bell.innerHTML = nextMarkup;
+    if (bell.title !== nextTitle) bell.title = nextTitle;
 
     if (!bell.dataset.krdBellBound) {
       bell.dataset.krdBellBound = '1';
@@ -9752,7 +9802,7 @@ window.adminClTab = function() {
 
   // Sayfa acildiginda izin zaten verilmişse aboneligi arka planda tazele
   setTimeout(function() { syncPushSubscription(true).then(refreshStudioBell); }, 1200);
-  setInterval(refreshStudioBell, 3500);
+  window.krdOnAppMutation(refreshStudioBell);
 })();
 </script>
 <script id="krd-admin-pro-overhaul-js">
@@ -9833,10 +9883,8 @@ window.adminClTab = function() {
     }
   }
 
-  setInterval(syncAdminLayout, 3500);
+  window.krdOnAppMutation(syncAdminLayout);
   window.addEventListener('hashchange', syncAdminLayout);
-  if (document.readyState !== 'loading') syncAdminLayout();
-  else document.addEventListener('DOMContentLoaded', syncAdminLayout);
 })();
 </script>
 <script src="/js/admin-login.js?v=20261207m1" defer></script>
@@ -9886,7 +9934,7 @@ window.adminClTab = function() {
     box-shadow: 0 16px 40px rgba(0,0,0,.55);
   }
 </style>
-<script src="/js/krd-ai-studio.js?v=20261207m1"></script>
+<script src="/js/krd-ai-studio.js?v=20261221-perf-v1" defer></script>
 <style id="krdMasterArena2026">
   /* === KRD CHAMPIONS ARENA 2026 — TEK PARCA MODERN ARAYUZ === */
   :root {
@@ -10221,7 +10269,7 @@ window.adminClTab = function() {
       render();
     }
   }
-  setInterval(cleanAdminView, 3500);
+  window.krdOnAppMutation(cleanAdminView);
   window.addEventListener('hashchange', cleanAdminView);
   document.addEventListener('DOMContentLoaded', cleanAdminView);
 })();
@@ -10987,7 +11035,7 @@ window.adminClTab = function() {
 <script id="krdNativeStoryEnhanceJs">
 (function() {
   // Mevcut orijinal Hikâye Kartı modalı açıldığında içine TikTok etiketi, gerçek son 3 maç skoru ve HD İndir ekle
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     var modal = document.querySelector('.modal .mbox');
     if (!modal || modal.dataset.krdTikTokEnhanced === '1') return;
     var canvas = modal.querySelector('canvas');
@@ -11259,7 +11307,7 @@ window.adminClTab = function() {
   } else {
     cleanDomGlitches();
   }
-  setInterval(function() { if (!document.hidden) cleanDomGlitches(); }, 5000);
+  window.krdOnAppMutation(cleanDomGlitches);
 })();
 </script>
 <style id="krdTikTokStoryProCss">
@@ -12181,10 +12229,10 @@ window.adminClTab = function() {
     }
   }
 
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     injectTeamsNavItem();
     if (isTeamsTabOpen) { var v = document.getElementById("krdTeamsProView"); if (v && !v.dataset.rendered) { renderTeamsProView(); v.dataset.rendered = "1"; } }
-  }, 1000);
+  });
 })();
 </script>
 <style id="krd6NavExactFixCss">
@@ -12311,7 +12359,7 @@ window.adminClTab = function() {
     }
   }, true);
 
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     forceSingleRow6Cols();
     if (document.body.classList.contains('krd-teams-open')) {
       var view = document.getElementById('krdTeamsProView');
@@ -12350,7 +12398,7 @@ window.adminClTab = function() {
     if (e.target && e.target.classList && e.target.classList.contains('krd-tp-selector')) {
       savedChipScrollLeft = e.target.scrollLeft;
     }
-  }, true);
+  }, { capture: true, passive: true });
 
   // Bir takıma tıklandığında yeniden çizim sonrası kaydırma pozisyonunu (scrollLeft) anında geri yükle
   document.addEventListener('click', function(e) {
@@ -12479,8 +12527,7 @@ window.adminClTab = function() {
     });
   }
 
-  setInterval(function() { if (!document.hidden) fixMuseumCardsAndNav(); }, 5000);
-  document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
+  window.krdOnAppMutation(fixMuseumCardsAndNav);
 })();
 </script>
 <script id="krdClientSecPerfJs">
@@ -12743,13 +12790,9 @@ window.adminClTab = function() {
     }).catch(function() {});
   }
 
-  separateOverlappingCards();
   forceBootAccessGate();
-  setInterval(function() { if (!document.hidden) separateOverlappingCards(); }, 5000);
-  document.addEventListener('DOMContentLoaded', function() {
-    separateOverlappingCards();
-    forceBootAccessGate();
-  });
+  window.krdOnAppMutation(separateOverlappingCards);
+  document.addEventListener('DOMContentLoaded', forceBootAccessGate, { once: true });
 })();
 </script>
 <style id="krdAccessGateCss">
@@ -14333,12 +14376,12 @@ window.adminClTab = function() {
       }
     }, true);
 
-    setInterval(function(){
+    window.krdOnAppMutation(function(){
       syncAdminModeClass();
       normalizeStoryLabels();
       enhanceStandingsBadgesAndLegend();
       injectAdminDisciplineAndCeremonyControls();
-    }, 900);
+    });
   } catch (e) {}
 })();
 </script>
@@ -14633,7 +14676,7 @@ window.adminClTab = function() {
     }, true);
 
     // Buton etiketini daha açıklayıcı ve gerçekçi hale getir
-    setInterval(function(){
+    window.krdOnAppMutation(function(){
       document.querySelectorAll('button, a, [role="button"]').forEach(function(el) {
         if (el.children && el.children.length > 0) return;
         var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -14641,7 +14684,7 @@ window.adminClTab = function() {
           el.textContent = '📱 TikTok HD Puan Tablosu İndir (1080×1920)';
         }
       });
-    }, 1200);
+    });
   } catch (e) {}
 })();
 </script>
@@ -14912,7 +14955,7 @@ window.adminClTab = function() {
     refreshTopPushCard();
   }
 
-  setInterval(function() { if (!document.hidden) injectTopPushCard(); }, 5000);
+  window.krdOnAppMutation(injectTopPushCard);
 })();
 </script>
 <style id="krdForceAdminListsVisible">
@@ -15037,7 +15080,28 @@ window.adminClTab = function() {
     }
   };
 </script>
-<script src="/js/krd-winter-2027.js?v=20261221-winter-2027-v6" defer></script>
+<style id="krdScrollPerformanceCss">
+  html body *, html body *::before, html body *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  @media (max-width: 768px) {
+    html body *, html body *::before, html body *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html body *, html body *::before, html body *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+<script src="/js/krd-winter-2027.js?v=20261221-winter-2027-v7" defer></script>
 </body></html>
 
 

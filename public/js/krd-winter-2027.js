@@ -345,7 +345,6 @@
     '  align-items: center !important;',
     '  padding-left: 8px !important;',
     '  margin-left: 0 !important;',
-    '  will-change: transform;',
     '}',
     '#krdLiveTickerBar:hover .krd-ticker-track, #krdLiveTickerBar:active .krd-ticker-track {',
     '  animation-play-state: paused !important;',
@@ -768,7 +767,7 @@
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var targetCount = width <= 720 ? 24 : (width <= 1280 ? 38 : 48);
+      var targetCount = width <= 720 ? 8 : (width <= 1280 ? 20 : 28);
       if (flakes.length === 0) {
         for (var i = 0; i < targetCount; i++) flakes.push(createFlake(true));
       } else if (flakes.length > targetCount) {
@@ -781,6 +780,10 @@
     function tick(now) {
       if (!running) {
         rafId = null;
+        return;
+      }
+      if (lastTime && now - lastTime < 1000 / 30) {
+        rafId = window.requestAnimationFrame(tick);
         return;
       }
       if (!lastTime) lastTime = now;

@@ -1339,10 +1339,7 @@
 
   fetchTicker();
   setInterval(fetchTicker, 20000);
-  var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
-  var isAdminRoute = (location.hash || '').startsWith('#/yonetici') ||
-    (location.hash || '').startsWith('#/' + adminSlug);
-  setInterval(function(){ if (!document.hidden) checkAdminUI(); }, isAdminRoute ? 3500 : 5000);
+  window.krdOnAppMutation(checkAdminUI);
   window.addEventListener('hashchange', checkAdminUI);
 })();
 
@@ -1828,12 +1825,12 @@
     targetBtn.parentElement.appendChild(btn);
   }
 
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     /* mergePredictionRows disabled */
     highlightMatchOfTheWeek();
     bindStandingsClick();
     injectBulletinButton();
-  }, 900);
+  });
 })();
 
 
@@ -1968,10 +1965,10 @@
     });
   }
 
-  setInterval(function() {
+  window.krdOnAppMutation(function() {
     bindMatchPosterButtons();
     hookAdminFinishTicker();
-  }, 900);
+  });
 })();
 
 

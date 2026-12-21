@@ -910,9 +910,9 @@ ${upcomingLines || 'Oynanmamış maç yok'}
 [TAKIM BAZLI KALAN MAÇ ÖZETİ]
 ${allUpcomingByTeam}`;
 
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
       let finalReply = '';
-      let lastErr = '';
+      let highDemand = false;
       for (const mdl of models) {
         try {
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -930,15 +930,40 @@ ${allUpcomingByTeam}`;
             finalReply = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
             if (finalReply) break;
           } else {
-            lastErr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+            if (resp.status === 429 || resp.status === 503) highDemand = true;
+            console.warn(`KRD AI model ${mdl} yanıt vermedi (HTTP ${resp.status}).`);
           }
         } catch (e) {
-          lastErr = e.message || 'Bağlantı hatası';
+          console.warn(`KRD AI model ${mdl} isteği başarısız:`, e.message);
         }
       }
 
       if (!finalReply) {
-        return send(res, 502, { error: 'AI şu an yanıt üretemedi (' + (lastErr || 'Yoğunluk') + '). Lütfen biraz sonra tekrar deneyin.' });
+        const reportLines = [
+          highDemand
+            ? 'ℹ️ Yapay zeka servisi şu an yoğun olduğu için anlık veritabanı raporu sunuldu.'
+            : 'ℹ️ Yapay zeka yanıtı alınamadığı için anlık veritabanı raporu sunuldu.',
+          '📊 Güncel puan durumu:',
+          ...(table.length
+            ? table.slice(0, 5).map((row, i) => `${i + 1}. ${row.name} — ${row.pts} puan, averaj ${row.gd}`)
+            : ['Henüz puan tablosu oluşturulmadı.']),
+          '',
+          '⚽ Son oynanan maçlar:',
+          ...(playedMatches.length
+            ? playedMatches.slice(-3).reverse().map(m =>
+                `${teamMap.get(Number(m.home_id)) || m.home_id} ${m.hs}-${m.aws} ${teamMap.get(Number(m.away_id)) || m.away_id}`)
+            : ['Henüz oynanmış maç yok.'])
+        ];
+        finalReply = reportLines.join('\n');
+        await logKrdAiInteraction({
+          team: myTeam || 'Genel',
+          mode,
+          question: mode === 'match' ? ('Maç #' + matchId + ' Önü AI Analiz') : question,
+          reply: finalReply,
+          cached: false,
+          ip
+        });
+        return send(res, 200, { ok: 1, reply: finalReply, fallback: true });
       }
       aiCfg.stats.apiCalls++;
       if (cacheKey) {
@@ -1214,7 +1239,7 @@ ${allUpcomingByTeam}`;
 
         const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
         if (!apiKey) {
-          return send(res, 200, { ok: 1, reply: buildLocalReport('GEMINI_API_KEY tanımlı değil, doğrudan veritabanı analizi gösteriliyor.') });
+          return send(res, 200, { ok: 1, reply: buildLocalReport('Yapay zeka servisi yapılandırılamadığı için anlık veritabanı raporu sunuldu.') });
         }
 
         const techContext = [
@@ -1233,9 +1258,9 @@ ${allUpcomingByTeam}`;
           'SİTE TEKNİK DURUMU:\n' + techContext + '\n' +
           'GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:\n' + (teamSummaryLines || 'Takım verisi bulunamadı.');
 
-        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
         let finalReply = '';
-        let lastErr = '';
+        let highDemand = false;
         for (const mdl of models) {
           try {
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -1253,20 +1278,26 @@ ${allUpcomingByTeam}`;
               finalReply = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
               if (finalReply) break;
             } else {
-              lastErr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+              if (resp.status === 429 || resp.status === 503) highDemand = true;
+              console.warn(`KRD AI danışman modeli ${mdl} yanıt vermedi (HTTP ${resp.status}).`);
             }
           } catch (e) {
-            lastErr = e.message || 'Bağlantı hatası';
+            console.warn(`KRD AI danışman modeli ${mdl} isteği başarısız:`, e.message);
           }
         }
 
         if (!finalReply) {
-          return send(res, 200, { ok: 1, reply: buildLocalReport((lastErr || 'Gemini yanıt vermedi') + ' — veritabanı raporu sunuldu.') });
+          return send(res, 200, {
+            ok: 1,
+            reply: buildLocalReport(highDemand
+              ? 'Yapay zeka servisi şu an yoğun olduğu için anlık veritabanı raporu sunuldu.'
+              : 'Yapay zeka yanıtı alınamadığı için anlık veritabanı raporu sunuldu.')
+          });
         }
 
         return send(res, 200, { ok: 1, reply: finalReply });
       } catch (e) {
-        return send(res, 200, { ok: 1, reply: '⚠️ Analiz sırasında hata: ' + (e && e.message ? e.message : 'Bilinmeyen hata') });
+        return send(res, 200, { ok: 1, reply: '⚠️ Analiz şu an tamamlanamadı. Lütfen daha sonra tekrar deneyin.' });
       }
     }
 
@@ -1385,8 +1416,8 @@ Kurallar:
 - Haftanın öne çıkan galibiyetini, gol düellosunu ve liderlik yarışını 3 kısa paragrafta özetle.
 - Sadece verilen gerçek skorları kullan, asla skor uydurma.`;
 
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-      let bulletin = '', errStr = '';
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+      let bulletin = '';
       for (const mdl of models) {
         try {
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -1403,11 +1434,22 @@ Kurallar:
             bulletin = (data.candidates[0].content.parts || []).map(p => p.text || '').join('').trim();
             if (bulletin) break;
           } else {
-            errStr = (data && data.error && data.error.message) || ('HTTP ' + resp.status);
+            console.warn(`KRD AI bülten modeli ${mdl} yanıt vermedi (HTTP ${resp.status}).`);
           }
-        } catch (e) { errStr = e.message; }
+        } catch (e) {
+          console.warn(`KRD AI bülten modeli ${mdl} isteği başarısız:`, e.message);
+        }
       }
-      if (!bulletin) return send(res, 502, { error: 'Bülten üretilemedi: ' + errStr });
+      if (!bulletin) {
+        bulletin = [
+          'ℹ️ Yapay zeka servisi şu an yoğun olduğu için anlık veritabanı raporu sunuldu.',
+          `📅 ${targetWeek}. Hafta Maçları`,
+          wLines || 'Bu hafta maç kaydı yok.',
+          '',
+          '🏆 Güncel Puan Durumu',
+          top5 || 'Puan tablosu henüz oluşturulmadı.'
+        ].join('\n');
+      }
       return send(res, 200, { ok: 1, week: targetWeek, bulletin });
     }
 
@@ -3011,15 +3053,7 @@ const server = http.createServer(async (req, res) => {
       f = path.join(PUB, 'index.html');
     }
     if (path.basename(f) === 'index.html') {
-      let html = fs.readFileSync(f, 'utf8');
-      try {
-        const s = await settings();
-        const ogTitle = escHtml(`${s.name || DEF.name} — ${s.season || DEF.season}`);
-        const ogDesc = escHtml(`${s.name || DEF.name} canlı puan durumu, fikstür, kafa kafaya rekabet ve gol krallığı istatistikleri.`);
-        html = html.replace(/__OG_TITLE__/g, ogTitle).replace(/__OG_DESC__/g, ogDesc);
-      } catch {
-        html = html.replace(/__OG_TITLE__/g, 'KRD Ligi').replace(/__OG_DESC__/g, 'Canlı puan durumu, fikstür ve istatistikler.');
-      }
+      const html = fs.readFileSync(f, 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end(html);
       return;
