@@ -145,7 +145,7 @@ async function api(req, res, u) {
 }
 
 const PUB = path.join(__dirname, 'public');
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Referrer-Policy', 'same-origin');
   try {
     const u = new URL(req.url, 'http://x');
@@ -154,4 +154,11 @@ http.createServer(async (req, res) => {
     if (!f.startsWith(PUB) || !fs.existsSync(f) || !fs.statSync(f).isFile()) f = path.join(PUB, 'index.html');
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
   } catch (e) { if (!e.code) console.error(e); if (!res.headersSent) send(res, e.code || 500, { error: e.code ? e.message : 'Sunucu hatası' }); }
-}).listen(PORT, () => console.log(`Kardeşler Ligi: http://localhost:${PORT}`));
+});
+if (process.env.VERCEL) {
+  module.exports = server;
+} else {
+  server.listen(PORT, () => {
+    console.log(`KRD Ligi çalışıyor: http://localhost:${PORT}`);
+  });
+}
