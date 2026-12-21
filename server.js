@@ -2165,6 +2165,14 @@ function normNickTr(s) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const incomingUrl = new URL(req.url || '/', 'http://localhost');
+  const vercelOriginalPath = incomingUrl.searchParams.get('__vercelOriginalPath');
+  if (vercelOriginalPath && (vercelOriginalPath === '/api' || vercelOriginalPath.startsWith('/api/'))) {
+    incomingUrl.searchParams.delete('__vercelOriginalPath');
+    req.url = vercelOriginalPath + (incomingUrl.search ? incomingUrl.search : '');
+  }
+
+  try {
   // DÜZELTİLEN /api/settings BLOKU (SQL Syntax Hatası Temizlendi)
   if (req.url && req.url.split('?')[0] === '/api/settings') {
     if (req.method === 'GET') {
@@ -3028,6 +3036,14 @@ const server = http.createServer(async (req, res) => {
     const mine = Number.isInteger(e.code);
     if (!mine) console.error(e);
     if (!res.headersSent) send(res, mine ? e.code : 500, { error: mine ? e.message : 'Sunucu hatası' });
+  }
+  } catch (e) {
+    console.error('İstek işleme hatası:', e);
+    if (!res.headersSent && !res.writableEnded) {
+      const requestPath = String(req.url || '').split('?')[0];
+      const status = Number.isInteger(e.statusCode) ? e.statusCode : Number.isInteger(e.code) ? e.code : 500;
+      send(res, status, { error: e.message || (requestPath.startsWith('/api/') ? 'API isteği başarısız' : 'Sunucu hatası') });
+    }
   }
 });
 

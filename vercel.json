@@ -2,6 +2,14 @@
 "version": 2,
 "rewrites": [
 {
+"source": "/api/:path*",
+"destination": "/server.js?__vercelOriginalPath=/api/:path*"
+},
+{
+"source": "/api",
+"destination": "/server.js?__vercelOriginalPath=/api"
+},
+{
 "source": "/(.*)",
 "destination": "/server.js"
 }

@@ -101,6 +101,10 @@ assert.ok(swCode.includes("url.pathname === '/admin-manifest.json'") && swCode.i
 assert.ok(swCode.includes("return new Response('Offline'") && swCode.includes("status: 503"), 'Service worker ag ve onbellek hatasinda gecerli Response donmeli');
 assert.ok(html.includes('setTimeout(()=>controller.abort(),10000)') && html.includes('Array.isArray(league.teams)') && html.includes('Array.isArray(league.matches)'), 'Ana veri yukleme zaman asimina ve gecersiz API verisine karsi korunmali');
 assert.ok(html.includes('ME={...(ME||{}),admin:true') && html.includes('events.onerror=()=>{events.close();events=null;startPolling()}'), 'Giris sonrasi panel acilmali ve SSE hatasinda polling baslamali');
+const vercelConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8'));
+assert.ok(vercelConfig.rewrites[0].source === '/api/:path*' && vercelConfig.rewrites[0].destination.includes('__vercelOriginalPath=/api/:path*'), 'Vercel API istekleri ozgun yollarini server.js handlerina tasimali');
+assert.ok(srvCode.includes("incomingUrl.searchParams.get('__vercelOriginalPath')") && srvCode.includes('vercelOriginalPath.startsWith(\'/api/\')'), 'Server Vercel rewrite sonrasi API yolunu geri yuklemeli');
+assert.ok(srvCode.includes("if (u.pathname.startsWith('/api/'))") && srvCode.includes('send(res, status, { error:'), 'Eslesen API rotalari JSON donmeli; API hatalari JSON olarak yanitlanmali');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
