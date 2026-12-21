@@ -27,7 +27,14 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/music/') || url.pathname.startsWith('/ost/')) return;
+  const acceptsEventStream = (req.headers.get('accept') || '').includes('text/event-stream');
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/admin-manifest.json' ||
+    acceptsEventStream ||
+    url.pathname.startsWith('/music/') ||
+    url.pathname.startsWith('/ost/')
+  ) return;
 
   const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
   const isStaticAsset = !isHtml && url.pathname !== '/sw.js' && STATIC_EXT.test(url.pathname);
@@ -42,7 +49,11 @@ self.addEventListener('fetch', event => {
             caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
           }
           return res;
-        });
+        }).catch(async () => (await caches.match(req)) || new Response('Offline', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        }));
       })
     );
     return;
@@ -57,7 +68,14 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then(cached => cached || caches.match('/')))
+      .catch(async () => {
+        const cached = await caches.match(req) || await caches.match('/');
+        return cached || new Response('Offline', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      })
   );
 });
 

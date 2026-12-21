@@ -97,6 +97,10 @@ assert.ok(srvCode.includes('ok: true, archived });'), 'Sezon bitirme arşiv kayd
 assert.ok(!/\bt\.get\s*\(/.test(srvCode), 'server.js icinde hatali t.get(...) kalmamali');
 assert.ok(srvCode.includes('global.__pgPool') && srvCode.includes('max: 1') && srvCode.includes('idleTimeoutMillis: 10000') && srvCode.includes('connectionTimeoutMillis: 10000') && srvCode.includes('ssl: { rejectUnauthorized: false }'), 'PostgreSQL havuzu Vercel/Neon icin global onbellek ve sinirlarla kurulmalı');
 assert.ok(srvCode.includes('let dbInitialized = false;') && srvCode.includes("console.error('Veritabanı başlatılamadı:', e.message); }"), 'Veritabani baslatma ayni instance icinde korunmali ve hata uygulamayi sonlandirmamali');
+assert.ok(swCode.includes("url.pathname === '/admin-manifest.json'") && swCode.includes("req.headers.get('accept')") && swCode.includes("url.pathname.startsWith('/api/')"), 'Service worker manifest, API ve EventSource isteklerini onbellege almamali');
+assert.ok(swCode.includes("return new Response('Offline'") && swCode.includes("status: 503"), 'Service worker ag ve onbellek hatasinda gecerli Response donmeli');
+assert.ok(html.includes('setTimeout(()=>controller.abort(),10000)') && html.includes('Array.isArray(league.teams)') && html.includes('Array.isArray(league.matches)'), 'Ana veri yukleme zaman asimina ve gecersiz API verisine karsi korunmali');
+assert.ok(html.includes('ME={...(ME||{}),admin:true') && html.includes('events.onerror=()=>{events.close();events=null;startPolling()}'), 'Giris sonrasi panel acilmali ve SSE hatasinda polling baslamali');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
