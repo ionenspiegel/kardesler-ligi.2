@@ -152,7 +152,7 @@ const getAdminUser = req => {
 };
 const isAdmin = req => !!getAdminUser(req);
 const DEFAULT_SUB_PERMS = ['m', 't', 'c', 'f', 'canli'];
-const ALL_ADMIN_PERMS = ['m', 't', 'c', 'f', 's', 'kupa', 'canli', 'bildirim', 'yetki'];
+const ALL_ADMIN_PERMS = ['m', 'cl', 't', 'c', 'f', 'sampiyon', 's', 'kupa', 'canli', 'bildirim', 'yetki', 'maintenance', 'access', 'ai'];
 
 async function getAdminSessionInfo(req) {
   const uname = getAdminUser(req);
@@ -168,6 +168,15 @@ async function getAdminSessionInfo(req) {
   if (!found) return null;
   const perms = Array.isArray(found.perms) ? found.perms : DEFAULT_SUB_PERMS.slice();
   return { admin: true, username: found.username, isPrimary: false, perms };
+}
+
+async function requireAdminPermission(req, permission) {
+  const session = await getAdminSessionInfo(req);
+  if (!session) throw E(401, 'Yönetici girişi gerekli');
+  if (!session.isPrimary && !session.perms.includes(permission)) {
+    throw E(403, 'Bu işlem için ana yönetici tarafından verilmiş yetkiniz yok.');
+  }
+  return session;
 }
 
 const needsSetup = async () => !(await one(`SELECT 1 x FROM ${ADMIN}`));
@@ -342,13 +351,10 @@ const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Ag
 
 async function api(req, res, u) {
   const M = req.method, P = u.pathname, ip = (typeof krdGetIp === 'function' ? krdGetIp(req) : req.socket.remoteAddress);
+  if (P.startsWith('/api/admin/access/')) await requireAdminPermission(req, 'access');
+  if (P.startsWith('/api/admin/krd-ai-')) await requireAdminPermission(req, 'ai');
   // [KRD_ACCESS_GATE_START]
   if (P === '/api/access/status' || P === '/api/access/login' || P === '/api/access/logout' || P.startsWith('/api/admin/access/')) {
-    if (P.startsWith('/api/admin/access/')) { const _admSess = typeof getAdminSessionInfo === 'function' ? await getAdminSessionInfo(req) : null; if (!_admSess) {
-      throw E(401, 'Yönetici girişi gerekli');
-      }
-    }
-
     const KRD_ACCESS_KEY = 'krd_access_gate_v1';
     if (!global.__krdLoginFailMap) global.__krdLoginFailMap = new Map();
 
@@ -1572,10 +1578,14 @@ Kurallar:
     if (!sess.isPrimary) {
       const pSet = new Set(sess.perms || []);
       const needPerm = (
+        P.startsWith('/api/admin/krd-ai-') ? 'ai' :
+        P.startsWith('/api/admin/krd-cl') ? 'cl' :
+        P === '/api/admin/krd-archive-season' || P === '/api/admin/archive-champion' || P === '/api/admin/krd-clear-predictions' || P === '/api/admin/season' ? 'sampiyon' :
         P.startsWith('/api/admin/users') || P === '/api/admin/slug' || P === '/api/admin/email-notify' || P === '/api/admin/push-notify' || P === '/api/admin/test-notify' || P === '/api/admin/krd-infra-health' || P === '/api/admin/krd-audit' ? 'yetki' :
         P === '/api/admin/announce' ? 'bildirim' :
         P === '/api/admin/settings' ? 's' :
-        P === '/api/krd-extras' || P === '/api/admin/krd-pro5-save' || P === '/api/admin/extras' ? 'kupa' :
+        P === '/api/krd-extras' ? 'maintenance' :
+        P === '/api/admin/krd-pro5-save' || P === '/api/admin/extras' ? 'kupa' :
         P.startsWith('/api/admin/penalties') ? 'c' :
         P.startsWith('/api/admin/teams') ? 't' :
         P.startsWith('/api/admin/matches') ? 'm' : null
@@ -2474,18 +2484,28 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/admin/users' && req.method === 'GET') {
       const sess = await getAdminSessionInfo(req);
       if (!sess || !sess.isPrimary) throw E(403, 'Bu alan yalnızca ana kurucu yöneticiye özeldir');
-      const aRow = await one(`SELECT username FROM ${ADMIN} WHERE id=1`);
-      const mainAdm = { username: (aRow && aRow.username) || 'Yusuf' };
-      const extra = await getSettingJson('extra_admins', []);
-      const logs = await getSettingJson('admin_logs', []);
-      const slugRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='admin_slug'`);
-      const emailNotify = await getSettingJson('admin_email_notify', { enabled: false, email: '' });
-      const pushNotify = await getSettingJson('admin_push_notify', { enabled: false, subs: [] });
+      const { rows } = await pool.query(
+        `SELECT (SELECT username FROM ${ADMIN} WHERE id=1) AS primary_username,
+                (SELECT v FROM ${SETTINGS} WHERE k='admin_slug') AS admin_slug,
+                COALESCE((SELECT json_object_agg(k,v) FROM ${SETTINGS}
+                          WHERE k=ANY($1::text[])), '{}'::json) AS settings`,
+        [['extra_admins', 'admin_logs', 'admin_email_notify', 'admin_push_notify']]
+      );
+      const row = rows[0] || {};
+      const settings = row.settings || {};
+      const parseSetting = (key, fallback) => {
+        try { return settings[key] ? JSON.parse(settings[key]) : fallback; } catch { return fallback; }
+      };
+      const primary = row.primary_username || 'Yusuf';
+      const extra = parseSetting('extra_admins', []);
+      const logs = parseSetting('admin_logs', []);
+      const emailNotify = parseSetting('admin_email_notify', { enabled: false, email: '' });
+      const pushNotify = parseSetting('admin_push_notify', { enabled: false, subs: [] });
       return send(res, 200, {
-        primary: mainAdm.username || 'Yusuf',
+        primary,
         admins: (Array.isArray(extra) ? extra : []).map(x => ({ username: x.username, created: x.created || '', perms: Array.isArray(x.perms) ? x.perms : DEFAULT_SUB_PERMS.slice() })),
         logs: Array.isArray(logs) ? logs : [],
-        adminSlug: (slugRow && slugRow.v) || 'krd-kontrol',
+        adminSlug: row.admin_slug || 'krd-kontrol',
         emailNotify,
         pushNotify: { enabled: !!(pushNotify && pushNotify.enabled), deviceCount: Array.isArray(pushNotify && pushNotify.subs) ? pushNotify.subs.length : 0 }
       });
