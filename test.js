@@ -116,6 +116,7 @@ assert.ok(html.includes('var adminAccessOverviewCache = null;') && html.includes
 assert.ok(html.includes('accessStatusInFlight = false') && html.includes('}, 30000);'), 'Yavas panel polling donguleri seyreltilmeli ve cakismalar engellenmeli');
 assert.ok(html.includes('e.stopImmediatePropagation();') && html.includes('box.dataset.krdNoSubmit'), 'Hafta tiklamasi tek render yapmali ve yonetici islemleri form submit etmemeli');
 assert.ok(html.includes('var runAllTimer = null;') && html.includes('new MutationObserver(scheduleRunAll)'), 'DOM yeniden cizimleri debounce edilmeli');
+assert.ok(html.includes("document.querySelector('#app .adm-tabs-grid, #app .tabs')") && html.includes('appRoot.__krdAccessTabObserver') && html.includes('scheduleAdminTabInjection'), 'Sifreler ve Girisler sekmesi admin DOM yeniden cizildiginde tekrar eklenmeli');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 assert.ok(srvCode.includes('ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v'), 'Ticker guncellemesi mevcut metni atomik olarak degistirmeli');
 const masterCode = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');

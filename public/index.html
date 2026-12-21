@@ -13169,8 +13169,9 @@ window.adminClTab = function() {
 
   function injectTabIntoExistingAdminScreen() {
     if (!isAdminAuthenticated() || !isOnAdminRoute()) return;
-    var tabsGrid = document.querySelector('#app .adm-tabs-grid');
+    var tabsGrid = document.querySelector('#app .adm-tabs-grid, #app .tabs');
     if (!tabsGrid) return;
+    tabsGrid.classList.add('adm-tabs-grid');
 
         if (!document.getElementById('krdExistingAdmMaintTabBtn')) {
       var mBtn = document.createElement('button');
@@ -13246,6 +13247,25 @@ window.adminClTab = function() {
     if (inlineAccessOpen && !document.getElementById('krdInlineAdminAccessBox')) {
       renderInlineAdminAccessBox(tabsGrid);
     }
+  }
+
+  var adminTabInjectionScheduled = false;
+  function scheduleAdminTabInjection() {
+    if (adminTabInjectionScheduled || document.hidden) return;
+    adminTabInjectionScheduled = true;
+    setTimeout(function() {
+      adminTabInjectionScheduled = false;
+      if (isOnAdminRoute()) injectTabIntoExistingAdminScreen();
+    }, 80);
+  }
+
+  function observeAdminTabHost() {
+    var appRoot = document.getElementById('app');
+    if (!appRoot || appRoot.__krdAccessTabObserver) return;
+    var observer = new MutationObserver(scheduleAdminTabInjection);
+    observer.observe(appRoot, { childList: true, subtree: true });
+    appRoot.__krdAccessTabObserver = observer;
+    scheduleAdminTabInjection();
   }
 
   var adminAccessOverviewCache = null;
@@ -13482,12 +13502,16 @@ window.adminClTab = function() {
   if (document.body) checkAccessStatus();
   document.addEventListener('DOMContentLoaded', function() {
     checkAccessStatus();
-    injectTabIntoExistingAdminScreen();
+    observeAdminTabHost();
+    scheduleAdminTabInjection();
   });
   window.addEventListener('hashchange', function() {
     checkAccessStatus();
-    setTimeout(injectTabIntoExistingAdminScreen, 200);
+    scheduleAdminTabInjection();
   });
+  document.addEventListener('visibilitychange', scheduleAdminTabInjection);
+  observeAdminTabHost();
+  scheduleAdminTabInjection();
   // Yönetici ekranı kontrollerini arka planda ve makul aralıklarla eşitle.
   setInterval(function() {
     if (document.hidden) return;
