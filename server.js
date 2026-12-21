@@ -2261,8 +2261,10 @@ const server = http.createServer(async (req, res) => {
         try {
           const parsed = JSON.parse(raw || '{}');
           text = String(parsed.text || '').trim().slice(0, 240);
-          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['live_ticker']);
-          await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['live_ticker', text]);
+          await pool.query(
+            `INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`,
+            ['live_ticker', text]
+          );
         } catch (e) { console.error('Ticker POST hata:', e.message); }
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ ok: true, text }));

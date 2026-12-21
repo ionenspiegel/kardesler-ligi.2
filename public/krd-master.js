@@ -2184,9 +2184,11 @@
     if (!el) return;
 
     var current = (el.textContent || '').trim();
-    if (!baseAdminText) {
-      baseAdminText = current.split(' • ⚽ SON MAÇLAR:')[0].trim();
-    } else if (current.indexOf(' • ⚽ SON MAÇLAR:') === -1 && current !== baseAdminText) {
+    var recentMarker = /\s*•\s*⚽\s*SON MAÇLAR:\s*/i;
+    var recentMarkerIndex = current.search(recentMarker);
+    if (recentMarkerIndex !== -1) {
+      baseAdminText = current.slice(0, recentMarkerIndex).trim();
+    } else if (current && current !== baseAdminText) {
       baseAdminText = current;
     }
 
@@ -2223,13 +2225,13 @@
         })
         .slice(0, 6);
 
-      if (played.length > 0) {
-        recentMatchesText = played.map(function(m) {
-          var h = teamMap[String(m.home_id)] || m.home_id;
-          var a = teamMap[String(m.away_id)] || m.away_id;
-          return '[H' + m.week + '] ' + h + ' ' + m.hs + ' - ' + m.aws + ' ' + a;
-        }).join('  |  ');
-      }
+      recentMatchesText = played.map(function(m) {
+        var h = teamMap[String(m.home_id)] || m.home_id;
+        var a = teamMap[String(m.away_id)] || m.away_id;
+        return '[H' + m.week + '] ' + h + ' ' + m.hs + ' - ' + m.aws + ' ' + a;
+      }).filter(function(text, index, matches) {
+        return matches.indexOf(text) === index;
+      }).join('  |  ');
       applyCombinedTicker();
     } catch (e) {}
   }

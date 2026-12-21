@@ -106,6 +106,9 @@ assert.ok(vercelConfig.rewrites[0].source === '/api/:path*' && vercelConfig.rewr
 assert.ok(srvCode.includes("incomingUrl.searchParams.get('__vercelOriginalPath')") && srvCode.includes('vercelOriginalPath.startsWith(\'/api/\')'), 'Server Vercel rewrite sonrasi API yolunu geri yuklemeli');
 assert.ok(srvCode.includes("if (u.pathname.startsWith('/api/'))") && srvCode.includes('send(res, status, { error:'), 'Eslesen API rotalari JSON donmeli; API hatalari JSON olarak yanitlanmali');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
+assert.ok(srvCode.includes('ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v'), 'Ticker guncellemesi mevcut metni atomik olarak degistirmeli');
+const masterCode = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');
+assert.ok(masterCode.includes('var recentMarker = /') && masterCode.includes('recentMatchesText = played.map'), 'Son maclar bolumu her guncellemede ayiklanip yeniden uretilmeli');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
 
