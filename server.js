@@ -328,7 +328,7 @@ async function restoreBackup(b) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
-const send = (res, code, obj, h = {}) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h }); res.end(JSON.stringify(obj)); };
+const send = (res, code, obj, h = {}) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ...h }); res.end(JSON.stringify(obj)); };
 const body = req => new Promise((ok, no) => { let d = ''; req.on('data', c => { d += c; if (d.length > 2e6) { no(E(413, 'Çok büyük')); req.destroy(); } }); req.on('end', () => { try { ok(d ? JSON.parse(d) : {}); } catch { no(E(400, 'Geçersiz JSON')); } }); });
 const cookie = (v, age) => `kl_s=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 
@@ -3011,12 +3011,8 @@ const server = http.createServer(async (req, res) => {
     let cacheControl = 'public, max-age=86400';
     if (base === 'sw.js') {
       cacheControl = 'no-cache, must-revalidate';
-    } else if (ext === '.css' || ext === '.js') {
-      cacheControl = u.searchParams.has('v')
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=604800, stale-while-revalidate=86400';
-    } else if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff', '.woff2'].includes(ext)) {
-      cacheControl = 'public, max-age=2592000, stale-while-revalidate=86400';
+    } else if (['.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff', '.woff2'].includes(ext)) {
+      cacheControl = 'public, max-age=604800, immutable';
     }
     res.writeHead(200, { 'Content-Type': mimeType, 'Cache-Control': cacheControl });
     fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);

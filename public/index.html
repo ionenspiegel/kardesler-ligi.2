@@ -3368,6 +3368,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     });
   }
   function toggleTrack(idx) {
+    if (!OST_TRACKS || !OST_TRACKS[idx]) return;
     if (currentIndex === idx) {
       if (ostAudio.paused) {
         document.querySelectorAll('audio, video').forEach(function(a) { if (a !== ostAudio && !a.paused) try { a.pause(); } catch (e) {} });
