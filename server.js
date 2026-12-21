@@ -527,12 +527,20 @@ async function api(req, res, u) {
     }
 
     if (M === 'GET' && P === '/api/admin/access/overview') {
-      const store = await loadAccessStore();
-      const dbTeams = [];
+      const { rows } = await pool.query(
+        `SELECT (SELECT v FROM ${SETTINGS} WHERE k=$1) AS access_store,
+                COALESCE((SELECT json_agg(name ORDER BY id ASC) FROM ${TEAMS}), '[]'::json) AS db_teams`,
+        [KRD_ACCESS_KEY]
+      );
+      const defaults = { gateEnabled: true, teams: {}, guestCodes: [], sessions: {}, logs: [] };
+      let store = defaults;
       try {
-        const tRows = await q(`SELECT name FROM ${TEAMS} ORDER BY id ASC`);
-        (tRows || []).forEach(r => { if (r.name) dbTeams.push(String(r.name).trim()); });
+        const stored = rows[0] && rows[0].access_store;
+        if (stored) store = Object.assign(defaults, JSON.parse(stored));
       } catch (_) {}
+      const dbTeams = Array.isArray(rows[0] && rows[0].db_teams)
+        ? rows[0].db_teams.map(name => String(name || '').trim()).filter(Boolean)
+        : [];
 
       const activeSessions = Object.entries(store.sessions || {}).map(([token, s]) => ({
         token,

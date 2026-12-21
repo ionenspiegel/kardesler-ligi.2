@@ -105,10 +105,22 @@ const vercelConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.jso
 assert.ok(vercelConfig.rewrites[0].source === '/api/:path*' && vercelConfig.rewrites[0].destination.includes('__vercelOriginalPath=/api/:path*'), 'Vercel API istekleri ozgun yollarini server.js handlerina tasimali');
 assert.ok(srvCode.includes("incomingUrl.searchParams.get('__vercelOriginalPath')") && srvCode.includes('vercelOriginalPath.startsWith(\'/api/\')'), 'Server Vercel rewrite sonrasi API yolunu geri yuklemeli');
 assert.ok(srvCode.includes("if (u.pathname.startsWith('/api/'))") && srvCode.includes('send(res, status, { error:'), 'Eslesen API rotalari JSON donmeli; API hatalari JSON olarak yanitlanmali');
+assert.ok(srvCode.includes('json_agg(name ORDER BY id ASC)') && srvCode.includes('access_store'), 'Sifre/giris paneli overview verisini tek SQL sorgusuyla almali');
+const weeksCssStart = html.indexOf('<style id=\"krdWeeksFixFinalCss\">');
+const weeksCssEnd = html.indexOf('</style>', weeksCssStart);
+const weeksCss = html.slice(weeksCssStart, weeksCssEnd);
+assert.ok(weeksCss.includes('display: grid !important') && weeksCss.includes('grid-template-columns: repeat(auto-fill, minmax(44px, 1fr))'), 'Hafta dugmeleri tum ekran genisliklerinde grid ile gorunur olmali');
+assert.ok(weeksCss.includes('transform: none !important') && weeksCss.includes('margin: 0 !important') && weeksCss.includes('animation: none !important'), 'Hafta dugmelerinin secim durumlari konum kaydirmamali');
+assert.ok(html.includes('let loadInFlight=null;') && html.includes('if(loadInFlight)return loadInFlight;') && html.includes('document.hidden||polling'), 'Ana veri yenilemesi ust uste binmemeli ve arka planda durmali');
+assert.ok(html.includes('var adminAccessOverviewCache = null;') && html.includes('if (adminAccessOverviewCache && !refreshData)'), 'Sifre/giris alt sekmeleri ayni overview istegini tekrar kullanmali');
+assert.ok(html.includes('accessStatusInFlight = false') && html.includes('}, 30000);'), 'Yavas panel polling donguleri seyreltilmeli ve cakismalar engellenmeli');
+assert.ok(html.includes('e.stopImmediatePropagation();') && html.includes('box.dataset.krdNoSubmit'), 'Hafta tiklamasi tek render yapmali ve yonetici islemleri form submit etmemeli');
+assert.ok(html.includes('var runAllTimer = null;') && html.includes('new MutationObserver(scheduleRunAll)'), 'DOM yeniden cizimleri debounce edilmeli');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 assert.ok(srvCode.includes('ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v'), 'Ticker guncellemesi mevcut metni atomik olarak degistirmeli');
 const masterCode = fs.readFileSync(path.join(__dirname, 'public', 'krd-master.js'), 'utf8');
 assert.ok(masterCode.includes('var recentMarker = /') && masterCode.includes('recentMatchesText = played.map'), 'Son maclar bolumu her guncellemede ayiklanip yeniden uretilmeli');
+assert.ok(masterCode.includes('let maintenancePollInFlight = false;') && masterCode.includes('let pollInFlight = false;') && masterCode.includes('setInterval(pollOnce, 20000)'), 'Canli veri polling donguleri cakismamali ve gizli sekmede durmali');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
 

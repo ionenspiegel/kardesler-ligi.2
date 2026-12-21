@@ -39,7 +39,7 @@
 
   window.addEventListener('hashchange', enforceBodyClass);
   document.addEventListener('DOMContentLoaded', enforceBodyClass);
-  setInterval(enforceBodyClass, 150);
+  setInterval(function() { if (!document.hidden) enforceBodyClass(); }, 5000);
 })();
 </script>
 <script>
@@ -3584,10 +3584,18 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     renderProAdminAiOnlyWhenLoggedIn();
   }
 
-  var obs = new MutationObserver(runAll);
+  var runAllTimer = null;
+  function scheduleRunAll() {
+    if (document.hidden || runAllTimer) return;
+    runAllTimer = setTimeout(function() {
+      runAllTimer = null;
+      if (!document.hidden) runAll();
+    }, 120);
+  }
+  var obs = new MutationObserver(scheduleRunAll);
   if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', runAll);
-  setInterval(runAll, 600);
+  document.addEventListener('DOMContentLoaded', scheduleRunAll);
+  setInterval(function() { if (!document.hidden) runAll(); }, 5000);
 })();
 </script>
 <script id="krdPushAuditScript">
@@ -3645,9 +3653,12 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     }
   }
 
+  var pushStatsInFlight = false;
   async function loadPushStats() {
+    if (document.hidden || pushStatsInFlight) return;
     var txt = document.getElementById('krdPushAuditText');
     if (!txt) return;
+    pushStatsInFlight = true;
     try {
       var res = await fetch('/api/admin/push-stats', { cache: 'no-store' });
       var d = await res.json();
@@ -3657,10 +3668,10 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
       }
     } catch (e) {
       txt.textContent = 'Abone bilgisi alınamadı.';
-    }
+    } finally { pushStatsInFlight = false; }
   }
 
-  setInterval(refreshPushStatsCard, 1200);
+  setInterval(function() { if (!document.hidden) refreshPushStatsCard(); }, 30000);
 })();
 </script>
 <style id="krdFinalVisualPolishCss">
@@ -3813,7 +3824,10 @@ window.api = async function api(m,u,b,options){const init={method:m,headers:{'Co
 function toast(t,err){const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function act(f,ok){try{await f();if(ok)toast(ok);await load();render()}catch(e){toast(e.message,1)}}
 function clearWakeBanner(){document.getElementById('krdWakeBanner')?.remove()}
-async function load(options){
+let loadInFlight=null;
+function load(options){
+ if(loadInFlight)return loadInFlight;
+ const request=(async()=>{
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),10000);
  const externalSignal=options&&options.signal;
@@ -3828,6 +3842,9 @@ async function load(options){
   if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`;
  }catch(error){clearWakeBanner();throw error}
  finally{clearTimeout(timeout);if(externalSignal)externalSignal.removeEventListener('abort',abort)}
+ })();
+ loadInFlight=request;
+ return request.finally(()=>{if(loadInFlight===request)loadInFlight=null});
 }
 function liveRenderSignature(){return JSON.stringify([S,ME])}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
@@ -5098,13 +5115,40 @@ addEventListener('hashchange', boot);
 boot();
 let events=null;
 let polling=false,pollingTimer=null;
+let pendingLiveRender=false;
+let lastLiveRenderSignature=liveRenderSignature();
+const isAdminRoute=()=>{
+ const slug=(S&&S.settings&&S.settings.admin_slug)||'krd-kontrol';
+ const hash=location.hash||'';
+ return hash.startsWith('#/yonetici')||hash.startsWith('#/'+slug);
+};
+const hasActiveEditor=()=>{
+ const active=document.activeElement;
+ return !!((active&&(active.matches('input,textarea,select')||active.isContentEditable))||
+  document.querySelector('.modal.open,.ov.open,[role="dialog"][aria-modal="true"]'));
+};
+const refreshLiveRender=(previousState)=>{
+ if(isAdminRoute())return;
+ const currentSignature=liveRenderSignature();
+ if(previousState!==currentSignature&&currentSignature!==lastLiveRenderSignature)pendingLiveRender=true;
+ if(pendingLiveRender&&!hasActiveEditor()){
+  pendingLiveRender=false;
+  lastLiveRenderSignature=currentSignature;
+  render({liveUpdate:true});
+ }
+};
+document.addEventListener('focusout',()=>{
+ if(pendingLiveRender&&!isAdminRoute())setTimeout(()=>{
+  if(pendingLiveRender&&!hasActiveEditor()){pendingLiveRender=false;lastLiveRenderSignature=liveRenderSignature();render({liveUpdate:true})}
+ },0);
+});
 const startPolling=()=>{
  if(pollingTimer!==null)return;
  pollingTimer=setInterval(async()=>{
   if(document.hidden||polling)return;
   polling=true;
   const previousState=liveRenderSignature();
-  try{await load();if(previousState!==liveRenderSignature()&&!location.hash.startsWith('#/yonetici'))render({liveUpdate:true})}
+  try{await load();refreshLiveRender(previousState)}
   catch(e){clearWakeBanner();console.warn('Canlı veri yok; sonraki yoklamada tekrar denenecek:',e.message)}
   finally{polling=false}
  },15000);
@@ -5119,7 +5163,7 @@ if(typeof EventSource!=='undefined'){
    const inChat=(inp&&document.activeElement===inp)||(cb&&cb.getBoundingClientRect().top<window.innerHeight+120);
    if(inChat)return;
    const previousState=liveRenderSignature();
-   try{await load();if(previousState!==liveRenderSignature()&&!location.hash.startsWith('#/yonetici'))render({liveUpdate:true})}
+   try{await load();refreshLiveRender(previousState)}
    catch(e){console.error('Canlı güncelleme hatası:',e)}
   };
   events.onerror=()=>{events.close();events=null;startPolling()};
@@ -5315,10 +5359,7 @@ if(!events)startPolling();
         }
       }
 
-      if (changed) {
-        renderOverlay();
-        if (typeof render === 'function' && !window.__krdIsTyping) render();
-      }
+      if (changed) renderOverlay();
     } catch (_) {}
   }
 
@@ -5339,15 +5380,15 @@ if(!events)startPolling();
   function ensureLoops() {
     if (!tickTimer) {
       tickTimer = setInterval(() => {
-        if (!activeMatchId) return;
+        if (document.hidden || !activeMatchId) return;
         const el = document.getElementById('krdStadiumClockText');
         if (el) el.textContent = formatClock(computeElapsedSec(activeMatchId));
       }, 1000);
     }
     if (!syncTimer) {
       syncTimer = setInterval(() => {
-        if (activeMatchId) pullLiveSync();
-      }, 1500);
+        if (!document.hidden && activeMatchId) pullLiveSync();
+      }, 15000);
     }
   }
 
@@ -6275,7 +6316,10 @@ if(!events)startPolling();
     }
   };
 
+  let aiConfigInFlight = false;
   window.krdSyncPublicAiConfig = async function () {
+    if (document.hidden || aiConfigInFlight) return;
+    aiConfigInFlight = true;
     try {
       const r = await fetch('/api/krd-ai-public?t=' + Date.now(), { cache: 'no-store' });
       const d = await r.json();
@@ -6283,10 +6327,10 @@ if(!events)startPolling();
         window.__krdAiPublicCfg = d;
         window.krdApplyAiVisibilityRules();
       }
-    } catch (_) {}
+    } catch (_) {} finally { aiConfigInFlight = false; }
   };
   setTimeout(() => { window.krdSyncPublicAiConfig(); }, 700);
-  setInterval(() => { window.krdSyncPublicAiConfig(); }, 15000);
+  setInterval(() => { if (!document.hidden) window.krdSyncPublicAiConfig(); }, 30000);
 
   function renderChatBody() {
     const box = document.getElementById('krdAiMsgs');
@@ -7362,7 +7406,10 @@ if(!events)startPolling();
     syncChat(false);
   });
 
+  let chatSyncInFlight = false;
   async function syncChat(scrollDown) {
+    if (document.hidden || chatSyncInFlight) return;
+    chatSyncInFlight = true;
     try {
       const q = `?cid=${encodeURIComponent(cid)}&name=${encodeURIComponent(myName || 'Ziyaretçi')}`;
       const r = await fetch('/api/chat' + q);
@@ -7375,7 +7422,7 @@ if(!events)startPolling();
       }
       renderMessages(d.messages, d.online);
       if (scrollDown) msgsEl.scrollTop = msgsEl.scrollHeight;
-    } catch {}
+    } catch {} finally { chatSyncInFlight = false; }
   }
 
   document.getElementById('krdChatForm').addEventListener('submit', async e => {
@@ -7430,7 +7477,7 @@ if(!events)startPolling();
     } catch {}
   }
   syncChat(false);
-  setInterval(() => syncChat(false), 12000);
+  setInterval(() => { if (!document.hidden) syncChat(false); }, 20000);
 })();
 </script>
 
@@ -7662,7 +7709,7 @@ if(!events)startPolling();
     }
   }
 
-  setInterval(renderPublicLiveBar, 15000);
+  setInterval(() => { if (!document.hidden) renderPublicLiveBar(); }, 15000);
 })();
 </script>
 
@@ -7794,7 +7841,7 @@ if(!events)startPolling();
   setInterval(() => {
     updateBackButtonState();
     injectTeamFilter();
-  }, 1000);
+  }, 5000);
 })();
 </script>
 
@@ -7813,7 +7860,7 @@ if(!events)startPolling();
     if (hasOpen) document.body.classList.add('krd-modal-open');
     else document.body.classList.remove('krd-modal-open');
   }
-  setInterval(syncModalState, 1000);
+  setInterval(() => { if (!document.hidden) syncModalState(); }, 3000);
   document.addEventListener('click', () => setTimeout(syncModalState, 50));
 })();
 </script>
@@ -8186,10 +8233,11 @@ if(!events)startPolling();
     }
   }
   setInterval(() => {
+    if (document.hidden) return;
     injectRefreshBtn();
     const dot = document.getElementById('krdConnDot');
     if (dot) dot.style.background = navigator.onLine ? '#22c55e' : '#ef4444';
-  }, 1000);
+  }, 5000);
 })();
 </script>
 
@@ -8265,9 +8313,10 @@ if(!events)startPolling();
 
   injectPresenterRibbon();
   setInterval(() => {
+    if (document.hidden) return;
     injectPresenterRibbon();
     injectYoutubeSection();
-  }, 1000);
+  }, 5000);
 })();
 </script>
 
@@ -8365,7 +8414,10 @@ var isAdm = window.isAdm;
     const reg = await navigator.serviceWorker.ready;
     if (reg && reg.showNotification) await reg.showNotification(title, { body, icon: '/icon-192.png', tag });
   }
+  let syncCheckInFlight = false;
   async function syncCheck(init) {
+    if (document.hidden || syncCheckInFlight) return;
+    syncCheckInFlight = true;
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
       const [r1, r2] = await Promise.all([
@@ -8422,11 +8474,11 @@ var isAdm = window.isAdm;
           await showLocal(lb.title || '📢 KRD Ligi Duyuru', lb.body || '', 'krd-local-announcement');
         }
       }
-    } catch {}
+    } catch {} finally { syncCheckInFlight = false; }
   }
   window.addEventListener('load', () => syncCheck(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncCheck(false); });
-  setInterval(() => syncCheck(false), 10000);
+  setInterval(() => { if (!document.hidden) syncCheck(false); }, 20000);
 })();
 </script>
 
@@ -10955,31 +11007,49 @@ window.adminClTab = function() {
 </style>
 
 <style id="krdWeeksFixFinalCss">
-  /* Hafta butonları (H1, H2, H3...) kesin görünsün, tıklansın ve kaybolmasın */
+  /* Hafta navigasyonu sabit hücrelerle mobilde taşmadan sarılsın. */
   .krd-weeks-bar {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) !important;
+    align-items: center !important;
+    gap: 8px !important;
     margin: 8px 0 12px 0 !important;
-    position: relative !important;
-    z-index: 50 !important;
-    pointer-events: auto !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
   .krd-wk-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    position: static !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
     pointer-events: auto !important;
     cursor: pointer !important;
-    padding: 7px 13px !important;
+    padding: 7px 4px !important;
     border-radius: 999px !important;
     border: 1px solid rgba(148, 163, 184, 0.28) !important;
     background: rgba(15, 23, 42, 0.9) !important;
     color: #e2e8f0 !important;
     font-weight: 800 !important;
     font-size: 12.5px !important;
-    position: relative !important;
-    z-index: 51 !important;
     touch-action: manipulation !important;
+  }
+  .krd-wk-btn:hover,
+  .krd-wk-btn:active,
+  .krd-wk-btn:focus,
+  .krd-wk-btn.on {
+    margin: 0 !important;
+    position: static !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
   }
   .krd-wk-btn.on {
     background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
@@ -11004,6 +11074,8 @@ window.adminClTab = function() {
     if (!btn) return;
     var w = Number(btn.getAttribute('data-week'));
     if (w > 0) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
       window.__krdLastHtab = w;
       try { if (typeof htab !== 'undefined') htab = w; } catch (err) {}
       if (typeof window.render === 'function') window.render();
@@ -11100,7 +11172,7 @@ window.adminClTab = function() {
   } else {
     cleanDomGlitches();
   }
-  setInterval(cleanDomGlitches, 1000);
+  setInterval(function() { if (!document.hidden) cleanDomGlitches(); }, 5000);
 })();
 </script>
 <style id="krdTikTokStoryProCss">
@@ -12320,7 +12392,7 @@ window.adminClTab = function() {
     });
   }
 
-  setInterval(fixMuseumCardsAndNav, 350);
+  setInterval(function() { if (!document.hidden) fixMuseumCardsAndNav(); }, 5000);
   document.addEventListener('DOMContentLoaded', fixMuseumCardsAndNav);
 })();
 </script>
@@ -12586,7 +12658,7 @@ window.adminClTab = function() {
 
   separateOverlappingCards();
   forceBootAccessGate();
-  setInterval(separateOverlappingCards, 600);
+  setInterval(function() { if (!document.hidden) separateOverlappingCards(); }, 5000);
   document.addEventListener('DOMContentLoaded', function() {
     separateOverlappingCards();
     forceBootAccessGate();
@@ -12847,6 +12919,7 @@ window.adminClTab = function() {
   var knownTeamsList = [];
   var activeAdminSubTab = 'teams';
   var inlineAccessOpen = false;
+  var accessStatusInFlight = false;
 
   function isOnAdminRoute() {
     var slug = (window.S && window.S.settings && window.S.settings.admin_slug) ? window.S.settings.admin_slug : 'krd-kontrol';
@@ -13041,6 +13114,7 @@ window.adminClTab = function() {
   }
 
   function checkAccessStatus() {
+    if (document.hidden || accessStatusInFlight) return;
     buildGateOverlay();
     populateTeamDropdown();
     cleanStrayNotFoundBottom();
@@ -13051,6 +13125,7 @@ window.adminClTab = function() {
     }
 
     var tok = localStorage.getItem(TOKEN_KEY) || '';
+    accessStatusInFlight = true;
     fetch('/api/access/status?token=' + encodeURIComponent(tok), {
       headers: { 'x-access-token': tok }
     })
@@ -13075,7 +13150,8 @@ window.adminClTab = function() {
         lockGateDom();
       }
     })
-    .catch(function() {});
+    .catch(function() {})
+    .finally(function() { accessStatusInFlight = false; });
   }
 
   // Sitenin kendi window.api() fonksiyonunu ('X-KL': '1' ve credentials: 'same-origin') kullan!
@@ -13165,33 +13241,77 @@ window.adminClTab = function() {
       };
       tabsGrid.appendChild(tabBtn);
     }
+    var accessTab = document.getElementById('krdExistingAdmAccessTabBtn');
+    if (accessTab) accessTab.classList.toggle('on', inlineAccessOpen);
+    if (inlineAccessOpen && !document.getElementById('krdInlineAdminAccessBox')) {
+      renderInlineAdminAccessBox(tabsGrid);
+    }
   }
 
+  var adminAccessOverviewCache = null;
+  var adminAccessOverviewRequest = null;
+  var adminAccessOverviewFetchedAt = 0;
+  var adminActionInFlight = false;
   function adminPost(payload, tabsGrid) {
+    if (adminActionInFlight) return;
+    adminActionInFlight = true;
     callAdminApi('POST', '/api/admin/access/action', payload)
-      .then(function() { renderInlineAdminAccessBox(tabsGrid); })
-      .catch(function(e) { alert('Hata: ' + (e && e.message ? e.message : 'İşlem başarısız')); });
+      .then(function() {
+        return renderInlineAdminAccessBox(tabsGrid, true);
+      })
+      .catch(function(e) { alert('Hata: ' + (e && e.message ? e.message : 'İşlem başarısız')); })
+      .finally(function() { adminActionInFlight = false; });
   }
 
-  function renderInlineAdminAccessBox(tabsGrid) {
+  function renderInlineAdminAccessBox(tabsGrid, refreshData) {
     var box = document.getElementById('krdInlineAdminAccessBox');
     if (!inlineAccessOpen) {
       if (box) box.remove();
       return;
     }
+    tabsGrid = (tabsGrid && tabsGrid.isConnected) ? tabsGrid : document.querySelector('#app .adm-tabs-grid');
+    if (!tabsGrid) return;
     if (!box) {
       box = document.createElement('div');
       box.id = 'krdInlineAdminAccessBox';
-      tabsGrid.parentNode.insertBefore(box, tabsGrid.nextSibling);
+      if (window.krdSafeInsertAfterTabs) window.krdSafeInsertAfterTabs(box, tabsGrid);
+      else tabsGrid.parentNode.insertBefore(box, tabsGrid.nextSibling);
     }
-    box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">⏳ Şifre ve giriş kayıtları yükleniyor...</div>';
+    if (adminAccessOverviewCache && !refreshData) {
+      renderAdminAccessOverview(box, adminAccessOverviewCache, tabsGrid);
+      if (Date.now() - adminAccessOverviewFetchedAt < 30000) return;
+    }
+    if (!adminAccessOverviewCache) box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">⏳ Şifre ve giriş kayıtları yükleniyor...</div>';
+    if (adminAccessOverviewRequest) return adminAccessOverviewRequest;
 
-    callAdminApi('GET', '/api/admin/access/overview')
+    adminAccessOverviewRequest = callAdminApi('GET', '/api/admin/access/overview')
       .then(function(data) {
+        adminAccessOverviewCache = data;
+        adminAccessOverviewFetchedAt = Date.now();
+        var currentBox = document.getElementById('krdInlineAdminAccessBox');
+        var currentGrid = document.querySelector('#app .adm-tabs-grid');
+        if (inlineAccessOpen && currentBox && currentGrid) renderAdminAccessOverview(currentBox, data, currentGrid);
+      })
+      .catch(function(e) {
+        var currentBox = document.getElementById('krdInlineAdminAccessBox');
+        if (inlineAccessOpen && currentBox) {
+          currentBox.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Veri yüklenemedi: ' + (e && e.message ? e.message : 'Hata') + '</div>';
+        }
+      })
+      .finally(function() { adminAccessOverviewRequest = null; });
+    return adminAccessOverviewRequest;
+  }
+
+  function renderAdminAccessOverview(box, data, tabsGrid) {
         if (!data || !data.ok) {
           box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Veri yüklenemedi: ' + ((data && data.error) || 'Yetki gerekli') + '</div>';
           return;
         }
+        var savedScrollY = window.scrollY;
+        var activeElement = document.activeElement;
+        var activeSelector = activeElement && (activeElement.classList.contains('krd-tm-pwd-inp') || activeElement.classList.contains('krd-tm-save'))
+          ? { team: activeElement.getAttribute('data-team'), className: activeElement.classList.contains('krd-tm-save') ? 'krd-tm-save' : 'krd-tm-pwd-inp' }
+          : null;
         var allTeams = Array.from(new Set((data.dbTeams || []).concat(extractLeagueTeams()).concat(Object.keys(data.teams || {}))));
         var gateOn = Boolean(data.gateEnabled);
 
@@ -13287,6 +13407,12 @@ window.adminClTab = function() {
         }
 
         box.innerHTML = html.join('');
+        if (box.dataset.krdNoSubmit !== '1') {
+          box.dataset.krdNoSubmit = '1';
+          box.addEventListener('click', function(event) {
+            if (event.target.closest && event.target.closest('button')) event.preventDefault();
+          });
+        }
 
         document.getElementById('krdAamGateToggle').onclick = function() { adminPost({ action: 'toggle_gate', enabled: !gateOn }, tabsGrid); };
         box.querySelectorAll('.krd-aam-tab').forEach(function(t) {
@@ -13342,10 +13468,15 @@ window.adminClTab = function() {
         });
         var clrBtn = document.getElementById('krdClearLogsBtn');
         if (clrBtn) clrBtn.onclick = function() { adminPost({ action: 'clear_logs' }, tabsGrid); };
-      })
-      .catch(function(e) {
-        box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Veri yüklenemedi: ' + (e && e.message ? e.message : 'Hata') + '</div>';
-      });
+        requestAnimationFrame(function() {
+          window.scrollTo(0, savedScrollY);
+          if (activeSelector) {
+            var input = Array.from(box.querySelectorAll('.' + activeSelector.className)).find(function(el) {
+              return el.getAttribute('data-team') === activeSelector.team;
+            });
+            if (input) input.focus({ preventScroll: true });
+          }
+        });
   }
 
   if (document.body) checkAccessStatus();
@@ -13357,14 +13488,15 @@ window.adminClTab = function() {
     checkAccessStatus();
     setTimeout(injectTabIntoExistingAdminScreen, 200);
   });
-  // Yönetici ekranında iken kullanıcı input girerken araya girmemesi için 5 sn aralıkla ve sadece gerektiğinde çalış
+  // Yönetici ekranı kontrollerini arka planda ve makul aralıklarla eşitle.
   setInterval(function() {
+    if (document.hidden) return;
     injectTabIntoExistingAdminScreen();
     cleanStrayNotFoundBottom();
     if (!isOnAdminRoute() && !isAdminAuthenticated()) {
       checkAccessStatus();
     }
-  }, 5000);
+  }, 30000);
 })();
 </script>
 <script id="krdAdminFixPatch">
@@ -14662,7 +14794,7 @@ window.adminClTab = function() {
     refreshTopPushCard();
   }
 
-  setInterval(injectTopPushCard, 1200);
+  setInterval(function() { if (!document.hidden) injectTopPushCard(); }, 5000);
 })();
 </script>
 <style id="krdForceAdminListsVisible">

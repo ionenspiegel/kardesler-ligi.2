@@ -751,27 +751,24 @@
         ? esc(noteText)
         : noteText.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       maint.innerHTML = '<div style="font-size:44px;margin-bottom:10px;">🛠️</div><h2 style="margin:0 0 8px;color:#facc15;">KRD LİGİ BAKIMDA</h2>' + (safeNote ? '<p style="max-width:440px;opacity:.9;line-height:1.5;">' + safeNote + '</p>' : '<p style="opacity:.8;">Kısa bir güncelleme yapılıyor, az sonra tekrar dene.</p>');
-      if (typeof render === 'function') {
-        try { render(); } catch {}
-      }
     } else if (maint) {
       maint.remove();
-      if (typeof render === 'function') {
-        try { render(); } catch {}
-      }
     }
   }
 
+  let maintenancePollInFlight = false;
   async function pollMaintenanceStatus() {
+    if (document.hidden || maintenancePollInFlight) return;
+    maintenancePollInFlight = true;
     try {
       const res = await fetch('/api/league?_t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
       applyMaintFromData(json);
-    } catch {}
+    } catch {} finally { maintenancePollInFlight = false; }
   }
 
-  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 3000);
+  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 20000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) pollMaintenanceStatus();
   });
@@ -1156,9 +1153,11 @@
   let lastAnnouncement = '';
   let lastMatchesSig = '';
   let initialized = false;
+  let pollInFlight = false;
 
   async function pollOnce() {
-    if (document.hidden) return;
+    if (document.hidden || pollInFlight) return;
+    pollInFlight = true;
     try {
       const res = await window.fetch('/api/league', { cache: 'no-store' });
       if (!res.ok) return;
@@ -1185,17 +1184,25 @@
       if (matchesSig && matchesSig !== lastMatchesSig) {
         lastMatchesSig = matchesSig;
         showInstantNotification('Maç Güncellendi', 'Lig verileri, puan durumu ve fikstür güncellendi.');
-        if (typeof window.loadLeague === 'function') window.loadLeague(true);
-        else if (typeof window.fetchLeague === 'function') window.fetchLeague(true);
+        const hash = location.hash || '';
+        const slug = (window.S && window.S.settings && window.S.settings.admin_slug) || 'krd-kontrol';
+        const onAdmin = hash.startsWith('#/yonetici') || hash.startsWith('#/' + slug);
+        const active = document.activeElement;
+        const editing = active && (active.matches('input,textarea,select') || active.isContentEditable);
+        const modalOpen = document.querySelector('.modal.open,.ov.open,[role="dialog"][aria-modal="true"]');
+        if (!onAdmin && !editing && !modalOpen) {
+          if (typeof window.loadLeague === 'function') window.loadLeague(true);
+          else if (typeof window.fetchLeague === 'function') window.fetchLeague(true);
+        }
       }
-    } catch (_) {}
+    } catch (_) {} finally { pollInFlight = false; }
   }
 
   window.addEventListener('load', () => {
     fixButtonsAndContrast();
-    // Ilk acilista sayfanin kendi /api/league istegiyle birlessin diye 1.2sn sonra baslat, sonra 7sn aralikla kontrol et
+    // İlk yüklemeyi takiben verileri makul aralıklarla yokla.
     setTimeout(pollOnce, 1200);
-    setInterval(pollOnce, 7000);
+    setInterval(pollOnce, 20000);
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -1231,7 +1238,10 @@
     });
   }
 
+  var tickerFetchInFlight = false;
   function fetchTicker() {
+    if (document.hidden || tickerFetchInFlight) return;
+    tickerFetchInFlight = true;
     fetch('/api/ticker?_=' + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(d){
@@ -1241,7 +1251,7 @@
           if (inp && document.activeElement !== inp) inp.value = d.text;
           forceRedrawTicker();
         }
-      }).catch(function(){});
+      }).catch(function(){}).finally(function(){ tickerFetchInFlight = false; });
   }
 
   function checkAdminUI() {
@@ -1328,11 +1338,11 @@
   }
 
   fetchTicker();
-  setInterval(fetchTicker, 10000);
+  setInterval(fetchTicker, 20000);
   var adminSlug = window.S && window.S.settings && window.S.settings.admin_slug || 'krd-kontrol';
   var isAdminRoute = (location.hash || '').startsWith('#/yonetici') ||
     (location.hash || '').startsWith('#/' + adminSlug);
-  setInterval(checkAdminUI, isAdminRoute ? 600 : 4000);
+  setInterval(function(){ if (!document.hidden) checkAdminUI(); }, isAdminRoute ? 3500 : 5000);
   window.addEventListener('hashchange', checkAdminUI);
 })();
 
@@ -2237,7 +2247,7 @@
   }
 
   refreshRecentMatchesForTicker();
-  setInterval(applyCombinedTicker, 3000);
+  setInterval(function(){ if (!document.hidden) applyCombinedTicker(); }, 10000);
   setInterval(refreshRecentMatchesForTicker, 30000);
 })();
 
