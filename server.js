@@ -762,6 +762,7 @@ async function logKrdAiInteraction(entry) {
 
 
 
+    if (M === 'GET' && P === '/api/teams') return send(res, 200, { ok: 1, teams: await q(`SELECT * FROM ${TEAMS} ORDER BY name`) });
     if (M === 'GET' && P === '/api/league') return send(res, 200, await league());
     
     if (M === 'GET' && P === '/api/krd-ai-public') {
