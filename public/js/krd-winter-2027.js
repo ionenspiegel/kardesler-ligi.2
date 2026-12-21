@@ -549,6 +549,9 @@
     '  z-index: 99925 !important;',
     '}',
 
+    /* Müzik çalar / playlist güvenli gizleme */
+    '#krdMusicDock, #krdPlaylistDrawer { display: none !important; visibility: hidden !important; pointer-events: none !important; }',
+
     /* 3. Sohbet (Chat) özelliğini temiz şekilde devre dışı bırak / gizle (ileride kolayca geri açılabilir) */
     '#krdStudioChatBtn, #krdChatBox, #krdChatPanel, #krdChatWidget, #krdChatFab, #krdTopQuickBar,',
     '.krd-chat-panel, .krd-chat-box, [id*="chatBox" i], [id*="chatPanel" i], [data-krd-chat-hidden="1"] {',

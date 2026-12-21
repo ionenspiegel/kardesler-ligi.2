@@ -1413,9 +1413,7 @@ Kurallar:
   }
 
   if (M === 'GET' && P === '/api/music-list') {
-    const dir = path.join(__dirname, 'public', 'music');
-    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(mp3|ogg|wav|m4a)$/i.test(f)).map(f => ({ name: f.replace(/\.[^.]+$/, ''), url: '/music/' + encodeURIComponent(f) })) : [];
-    return send(res, 200, { tracks: files });
+    return send(res, 200, { tracks: [] }, { 'Cache-Control': 'public, max-age=86400' });
   }
 
   if (M === 'GET' && P === '/api/me') {
@@ -2963,7 +2961,7 @@ const server = http.createServer(async (req, res) => {
     try { reqPath = decodeURIComponent(u.pathname); } catch { reqPath = u.pathname; }
     let f = path.normalize(path.join(PUB, reqPath === '/' ? 'index.html' : reqPath));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || !fs.statSync(f).isFile()) {
-      if (reqPath.startsWith('/music/')) { res.writeHead(404); return res.end('Muzik bulunamadi'); }
+      if (reqPath.startsWith('/music/') || reqPath.startsWith('/ost/')) { res.writeHead(404, { 'Cache-Control': 'public, max-age=86400' }); return res.end('Muzik kaldirildi'); }
       f = path.join(PUB, 'index.html');
     }
     if (path.basename(f) === 'index.html') {
@@ -3009,7 +3007,19 @@ const server = http.createServer(async (req, res) => {
       }
       return;
     }
-    res.writeHead(200, { 'Content-Type': mimeType }); fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
+    const base = path.basename(f);
+    let cacheControl = 'public, max-age=86400';
+    if (base === 'sw.js') {
+      cacheControl = 'no-cache, must-revalidate';
+    } else if (ext === '.css' || ext === '.js') {
+      cacheControl = u.searchParams.has('v')
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=604800, stale-while-revalidate=86400';
+    } else if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff', '.woff2'].includes(ext)) {
+      cacheControl = 'public, max-age=2592000, stale-while-revalidate=86400';
+    }
+    res.writeHead(200, { 'Content-Type': mimeType, 'Cache-Control': cacheControl });
+    fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
   } catch (e) {
     const mine = Number.isInteger(e.code);
     if (!mine) console.error(e);

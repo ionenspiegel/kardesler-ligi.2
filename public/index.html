@@ -3316,7 +3316,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 
 <script id="krdStudioOstScript">
 (function() {
-  var OST_TRACKS = [{"id":1,"title":"Midnight Clutch","file":"/ost/Midnight_Clutch.mp3"},{"id":2,"title":"Zirve Bizim","file":"/ost/Zirve_Bizim.mp3"}];
+  var OST_TRACKS = [];
   var MEMORY_KEY = 'krd_admin_ai_memory_v3';
   var LAST_KOMISER_KEY = 'krd_last_komiser_text';
   var LAST_TICKER_KEY = 'krd_last_ticker_text';
@@ -8395,7 +8395,13 @@ var isAdm = window.isAdm;
 
 <script id="krd-story-music-js">
 (function() {
-  if (document.getElementById('krdMusicDock')) return;
+  /* Müzik çalar Render bant genişliğini korumak için devre dışı bırakıldı */
+  window.__krdAudio = null;
+  var existingDock = document.getElementById('krdMusicDock');
+  if (existingDock) existingDock.remove();
+  var existingDrawer = document.getElementById('krdPlaylistDrawer');
+  if (existingDrawer) existingDrawer.remove();
+  return;
 
   var audio = window.__krdAudio = new Audio();
   audio.loop = false;
@@ -14741,7 +14747,7 @@ window.adminClTab = function() {
     }
   };
 </script>
-<script src="/js/krd-winter-2027.js?v=20261221-winter-2027-v5" defer></script>
+<script src="/js/krd-winter-2027.js?v=20261221-winter-2027-v6" defer></script>
 </body></html>
 
 

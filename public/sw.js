@@ -1,5 +1,6 @@
-const CACHE = 'krd-cache-20261221-winter-2027-v5';
+const CACHE = 'krd-cache-20261221-winter-2027-v6';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
+const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -26,9 +27,27 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/music/') || url.pathname.startsWith('/ost/')) return;
 
   const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+  const isStaticAsset = !isHtml && url.pathname !== '/sw.js' && STATIC_EXT.test(url.pathname);
+
+  if (isStaticAsset) {
+    event.respondWith(
+      caches.match(req).then(cached => {
+        if (cached) return cached;
+        return fetch(req).then(res => {
+          if (res && res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(isHtml ? new Request(req, { cache: 'no-store' }) : req)
       .then(res => {
