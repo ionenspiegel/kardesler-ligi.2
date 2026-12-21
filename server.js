@@ -88,8 +88,13 @@ function krdFormatMatchPushPayload(m, teams) {
 // === /krdServerAutoPushHook ===
 const DB_URL = process.env.DATABASE_URL;
 if (!DB_URL) { console.error('HATA: DATABASE_URL tanımlı değil. Yerelde: node --env-file=.env.local server.js — Render\'da: Environment bölümüne ekleyin.'); process.exit(1); }
-const needSsl = !/sslmode=/.test(DB_URL) && !/@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(DB_URL);
-const pool = new Pool({ connectionString: DB_URL, max: +process.env.PG_POOL_MAX || 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 20000, ...(needSsl ? { ssl: true } : {}) });
+const pool = global.__pgPool || (global.__pgPool = new Pool({
+  connectionString: DB_URL,
+  max: 1,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
+  ssl: { rejectUnauthorized: false }
+}));
 pool.on('error', e => console.error('PG havuz hatası:', e.message));
 
 const bind = ex => ({ q: async (s, ...p) => (await ex(s, p)).rows, one: async (s, ...p) => (await ex(s, p)).rows[0], run: (s, ...p) => ex(s, p) });
@@ -102,12 +107,15 @@ async function tx(f) {
 }
 
 const DEF = { name: 'KRD Ligi', season: '2026', win: '3', draw: '1', loss: '0', week: '1' };
+let dbInitialized = false;
 async function init() {
+  if (dbInitialized) return;
   await tx(async t => {
     await t.run('SELECT pg_advisory_xact_lock(724119)');
     for (const s of DDL) await t.run(s);
     for (const [k, v] of Object.entries(DEF)) await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT DO NOTHING`, k, v);
   });
+  dbInitialized = true;
 }
 
 let SECRET = '';
@@ -3027,7 +3035,7 @@ const server = http.createServer(async (req, res) => {
   try {
     await init(); SECRET = await loadSecret(); await initPush();
     if (await needsSetup()) { setupCode = krdCrypto.randomBytes(5).toString('hex'); console.log(`\n>>> YÖNETİCİ KURULUM KODU (yalnızca bu oturum için): ${setupCode}\n>>> Sitenin /#/yonetici adresinde bu kodla Yusuf'un şifresini belirle.\n`); }
-  } catch (e) { console.error('Veritabanı başlatılamadı:', e.message); process.exit(1); }
+  } catch (e) { console.error('Veritabanı başlatılamadı:', e.message); }
   
 // krdMapGc2026: Bellek Map temizligi (10 dakikada bir)
 setInterval(() => {

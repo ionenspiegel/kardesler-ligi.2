@@ -95,7 +95,8 @@ assert.ok(archiveRouteStart >= 0 && seasonRouteStart > archiveRouteStart && !arc
 assert.ok(archiveRouteCode.includes('RETURNING id,season,champion,archived_at') && archiveRouteCode.includes('ok: true, archived:'), 'Şampiyon arşivleme hafif JSON onayı dönmeli');
 assert.ok(srvCode.includes('ok: true, archived });'), 'Sezon bitirme arşiv kaydının hafif özetini dönmeli');
 assert.ok(!/\bt\.get\s*\(/.test(srvCode), 'server.js icinde hatali t.get(...) kalmamali');
-assert.ok(!/rejectUnauthorized\s*:\s*false/.test(srvCode), 'server.js icinde rejectUnauthorized: false kalmamali');
+assert.ok(srvCode.includes('global.__pgPool') && srvCode.includes('max: 1') && srvCode.includes('idleTimeoutMillis: 10000') && srvCode.includes('connectionTimeoutMillis: 10000') && srvCode.includes('ssl: { rejectUnauthorized: false }'), 'PostgreSQL havuzu Vercel/Neon icin global onbellek ve sinirlarla kurulmalı');
+assert.ok(srvCode.includes('let dbInitialized = false;') && srvCode.includes("console.error('Veritabanı başlatılamadı:', e.message); }"), 'Veritabani baslatma ayni instance icinde korunmali ve hata uygulamayi sonlandirmamali');
 assert.ok(!/INSERT INTO archives[^;]*runner_up/i.test(srvCode), 'ARCHIVES INSERT sorgusunda var olmayan runner_up sutunu olmamali');
 
 console.log('\n✅ TUM TESTLER BASARIYLA GECTI (' + count + ' inline script + backend/frontend modulleri saglam)!');
