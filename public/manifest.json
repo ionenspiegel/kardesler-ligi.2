@@ -1,7 +1,7 @@
 ﻿{
   "name": "KRD PES LİGİ",
   "short_name": "KRD Ligi",
-  "description": "KRD PES Ligi Resmi Canlı Puan Durumu, Fikstür ve Sohbet Uygulaması",
+  "description": "KRD PES Ligi Resmi Canlı Puan Durumu, Fikstür ve İstatistik Uygulaması",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,6 +9,29 @@
   "orientation": "portrait",
   "background_color": "#070b19",
   "theme_color": "#070b19",
+  "shortcuts": [
+    {
+      "name": "Puan Durumu",
+      "short_name": "Puan",
+      "description": "Canlı puan durumunu aç",
+      "url": "/#puan",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Maçlar & Fikstür",
+      "short_name": "Fikstür",
+      "description": "Haftalık maç programını aç",
+      "url": "/#fikstur",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Şampiyonlar Müzesi",
+      "short_name": "Müze",
+      "description": "Geçmiş sezon şampiyonlarını gör",
+      "url": "/#muze",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

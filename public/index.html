@@ -5010,7 +5010,7 @@ if(tab==='f')c=`<div class="card" style="display:grid;gap:10px"><b>Otomatik Fiks
  ${(S.archives||[]).length?`<div class="sh"><h2>Arşivlenen Sezonlar</h2></div><div style="display:grid;gap:8px">${S.archives.map(a=>`<div class="card row"><span><b>${esc(a.season)}</b> — Şampiyon: <b>${esc(a.champion)}</b></span><button class="xs dng" onclick="delArch(${a.id})">Arşivden Sil</button></div>`).join('')}</div>`:''}`;
  if(tab==='s'){const s=S.settings;c=`<form class="card" style="display:grid;gap:10px" onsubmit="return sv(event)"><div class="row"><label>Lig adı<input name="name" value="${esc(s.name)}" required></label><label>Sezon<input name="season" value="${esc(s.season)}" required></label><label>Güncel hafta<input name="week" type="number" min="1" value="${esc(s.week)}"></label></div><div class="row"><label>Galibiyet puanı<input name="win" type="number" min="0" value="${esc(s.win)}"></label><label>Beraberlik puanı<input name="draw" type="number" min="0" value="${esc(s.draw)}"></label><label>Mağlubiyet puanı<input name="loss" type="number" min="0" value="${esc(s.loss)}"></label></div><button class="pri">Kaydet</button></form>
  <div class="sh"><h2>Şifre Değiştir</h2></div><form class="card row" onsubmit="return pw(event)"><input name="c" type="password" placeholder="Mevcut şifre" required autocomplete="current-password"><input name="n" type="password" placeholder="Yeni şifre (en az 8)" minlength="8" required autocomplete="new-password"><button class="pri">Değiştir</button></form>
- <div class="sh"><h2>Yedek & Geri Yükle</h2></div><div class="card row"><a href="/api/admin/backup" style="flex:0 0 auto"><button type="button">⬇ JSON yedeği indir</button></a><button type="button" onclick="$('#impFile').click()">⬆ JSON yedeği yükle</button><input id="impFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreJson(this)"></div>`}
+ <div class="sh"><h2>Yedek & Geri Yükle</h2></div><div class="card row" style="flex-wrap:wrap;gap:8px"><a href="/api/admin/backup" style="flex:0 0 auto"><button type="button">⬇ JSON yedeği indir</button></a><button type="button" onclick="window.krdDownloadSeasonCsv&&window.krdDownloadSeasonCsv()">📊 Sezon özeti (CSV) indir</button><button type="button" onclick="$('#impFile').click()">⬆ JSON yedeği yükle</button><input id="impFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreJson(this)"></div>`}
  return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div id="krdAdmMainTabs" class="tabs krd-admin-12tabs" style="display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;">${tabs.map(([k,l])=>`<button type="button" class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}`}
 
 function restoreJson(inp){
@@ -5026,6 +5026,23 @@ function restoreJson(inp){
  };
  rd.readAsText(file);
 }
+window.krdDownloadSeasonCsv=function(){
+ try{
+  const st=liveStandings(),rows=(st&&st.rows)||[],ms=(S&&S.matches)||[],sb=scorerBoard()||[];
+  const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=['# KRD Ligi Sezon Ozeti - '+(S.settings&&S.settings.season||''),'',
+   'Sira,Takim,O,G,B,M,AG,YG,Av,P'];
+  rows.forEach((t,i)=>lines.push([i+1,t.name,t.p,t.w,t.d,t.l,t.gf,t.ga,t.gd,t.pts].map(escCsv).join(',')));
+  lines.push('','Hafta,Ev Sahibi,Skor,Deplasman,Durum');
+  ms.forEach(m=>{const h=T(m.home_id),a=T(m.away_id);lines.push([m.week,h.name,m.played?(m.hs+'-'+m.aws):'-',a.name,m.played?'Oynandi':'Bekliyor'].map(escCsv).join(','));});
+  if(sb.length){lines.push('','Oyuncu,Takim,Gol,Asist,Katki');sb.forEach(x=>{const tm=T(x.team_id);lines.push([x.player,tm.name,x.goals,x.assists,x.goals+x.assists].map(escCsv).join(','));});}
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='krd-ligi-sezon-ozeti-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('Sezon özeti CSV indirildi');
+ }catch(e){toast('CSV oluşturulamadı',1)}
+};
 
 let publicRenderVersion=0,publicScrollInputVersion=0,pendingPublicLiveRender=false;
 ['wheel','touchstart','touchmove','pointerdown','keydown'].forEach(type=>{
@@ -7970,6 +7987,7 @@ if(!events)startPolling();
     btn.id = 'krdScrollTop';
     btn.type = 'button';
     btn.title = 'Yukarı Çık';
+    btn.setAttribute('aria-label', 'Yukarı çık');
     btn.textContent = '↑';
     document.body.appendChild(btn);
 
@@ -10125,6 +10143,10 @@ window.adminClTab = function() {
 <style id="krdAdminRestoreAndGuard2026">
   /* Ana ve yönetici görünümünde dinamik güncellemelerin tüm sayfayı kaydırmasını sınırla */
   #main-content { contain: layout style; }
+  /* Mobil uygulama hissi: anında dokunma tepkisi ve sıfır gecikme */
+  html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+  button, a, select, input, [role="button"], .krd-bnav-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled), .krd-bnav-item:active { transform: scale(0.97); transition: transform 0.08s ease; }
   /* Yonetici Kontrol Merkezi altindaki tum iceriklerin ve kartlarin gizlenmesini engelle */
   body.krd-admin-page .card,
   body.krd-admin-page .panel,
@@ -11005,12 +11027,13 @@ window.adminClTab = function() {
     if (!nav) {
       nav = document.createElement('nav');
       nav.id = 'krdBottomNavBar';
+      nav.setAttribute('aria-label', 'Alt gezinme menüsü');
       nav.innerHTML =
-        '<button type="button" class="krd-bnav-item active" data-view="all"><span class="krd-bnav-ico">🏠</span><span>Ana Sayfa</span></button>' +
-        '<button type="button" class="krd-bnav-item" data-view="table"><span class="krd-bnav-ico">📊</span><span>Puan</span></button>' +
-        '<button type="button" class="krd-bnav-item" data-view="teams" id="krdNavTeamsBtn"><span class="krd-bnav-ico">🛡️</span><span>Takımlar</span></button>' +
-        '<button type="button" class="krd-bnav-item" data-view="fixtures"><span class="krd-bnav-ico">⚽</span><span>Fikstür</span></button>' +
-        '<button type="button" class="krd-bnav-item" data-view="champs"><span class="krd-bnav-ico">🏆</span><span>Müze</span></button>';
+        '<button type="button" class="krd-bnav-item active" data-view="all" aria-label="Ana Sayfa"><span class="krd-bnav-ico" aria-hidden="true">🏠</span><span>Ana Sayfa</span></button>' +
+        '<button type="button" class="krd-bnav-item" data-view="table" aria-label="Puan Durumu"><span class="krd-bnav-ico" aria-hidden="true">📊</span><span>Puan</span></button>' +
+        '<button type="button" class="krd-bnav-item" data-view="teams" id="krdNavTeamsBtn" aria-label="Takımlar"><span class="krd-bnav-ico" aria-hidden="true">🛡️</span><span>Takımlar</span></button>' +
+        '<button type="button" class="krd-bnav-item" data-view="fixtures" aria-label="Maçlar ve Fikstür"><span class="krd-bnav-ico" aria-hidden="true">⚽</span><span>Fikstür</span></button>' +
+        '<button type="button" class="krd-bnav-item" data-view="champs" aria-label="Şampiyonlar Müzesi"><span class="krd-bnav-ico" aria-hidden="true">🏆</span><span>Müze</span></button>';
       document.body.appendChild(nav);
     }
   }
