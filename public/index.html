@@ -13603,12 +13603,13 @@ window.adminClTab = function() {
           allTeams.forEach(function(tm) {
             var info = (data.teams && data.teams[tm]) || {};
             var isBlocked = Boolean(info.blocked);
+            var hasPwd = Boolean(info.hasPassword || info.passwordHash || info.passwordPlain);
             var curPwd = info.passwordPlain || '';
             html.push(
               '<div class="krd-aam-row">' +
                 '<div style="min-width:130px;">' +
                   '<div style="font-weight:800;font-size:13px;">' + tm + (isBlocked ? ' <span style="color:#f87171;font-size:11px;">(ENGELLİ)</span>' : '') + '</div>' +
-                  '<div style="font-size:11px;color:' + (curPwd ? '#34d399' : '#fbbf24') + ';">' + (curPwd ? 'Şifre: <b>' + curPwd + '</b>' : '⚠️ Şifre atanmamış') + '</div>' +
+                  '<div style="font-size:11px;color:' + (hasPwd ? '#34d399' : '#fbbf24') + ';">' + (curPwd ? 'Şifre: <b>' + curPwd + '</b>' : (hasPwd ? '🔒 Şifre tanımlı (hash\'li)' : '⚠️ Şifre atanmamış')) + '</div>' +
                 '</div>' +
                 '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
                   '<input type="text" class="krd-aam-inp krd-tm-pwd-inp" data-team="' + tm + '" value="' + curPwd + '" placeholder="Yeni şifre..." style="width:110px;">' +
@@ -13766,32 +13767,6 @@ window.adminClTab = function() {
       checkAccessStatus();
     }
   }, 30000);
-})();
-</script>
-<script id="krdAdminFixPatch">
-(function(){
-  try {
-    document.addEventListener('click', function(ev) {
-      var btn = ev.target && ev.target.closest ? ev.target.closest('#app button, #app [role="button"], .adm-tabs-grid button') : null;
-      if (!btn) return;
-      if (btn.disabled) btn.disabled = false;
-      btn.style.pointerEvents = 'auto';
-    }, true);
-
-    var origRenderBox = window.renderInlineAdminAccessBox;
-    if (typeof renderInlineAdminAccessBox === 'function') {
-      var _orig = renderInlineAdminAccessBox;
-      renderInlineAdminAccessBox = function(tabsGrid) {
-        var box = document.getElementById('krdInlineAdminAccessBox');
-        if (window.inlineAccessOpen && tabsGrid && !box) {
-          box = document.createElement('div');
-          box.id = 'krdInlineAdminAccessBox';
-          tabsGrid.parentNode.insertBefore(box, tabsGrid.nextSibling);
-        }
-        return _orig.apply(this, arguments);
-      };
-    }
-  } catch (err) {}
 })();
 </script>
 <script id="krdAdminMenuAndInsertFix">

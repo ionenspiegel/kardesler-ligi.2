@@ -581,7 +581,7 @@ async function api(req, res, u) {
         const team = String(b.team || '').trim();
         const pwd = String(b.password || '').trim();
         if (!team || !pwd) return send(res, 400, { ok: 0, error: 'Takım ve şifre gerekli.' });
-        store.teams[team] = { passwordHash: hashAccessPwd(pwd), passwordPlain: pwd, blocked: Boolean(store.teams[team]?.blocked), updatedAt: new Date().toISOString() };
+        store.teams[team] = { passwordHash: hashAccessPwd(pwd), hasPassword: true, blocked: Boolean(store.teams[team]?.blocked), updatedAt: new Date().toISOString() };
         appendAccessLog(store, { type: 'Yönetici', label: team, status: 'ŞİFRE ATANDI', detail: 'Takım giriş şifresi güncellendi' });
       }
       else if (action === 'delete_team_password') {
@@ -594,7 +594,7 @@ async function api(req, res, u) {
       }
       else if (action === 'toggle_team_block') {
         const team = String(b.team || '').trim();
-        if (!store.teams[team]) store.teams[team] = { passwordHash: '', passwordPlain: '', blocked: false, updatedAt: new Date().toISOString() };
+        if (!store.teams[team]) store.teams[team] = { passwordHash: '', hasPassword: false, blocked: false, updatedAt: new Date().toISOString() };
         store.teams[team].blocked = Boolean(b.blocked);
         if (store.teams[team].blocked) {
           for (const [tok, s] of Object.entries(store.sessions)) {
@@ -2354,7 +2354,8 @@ const server = http.createServer(async (req, res) => {
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https:; img-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none';");
   if (req.url.startsWith('/sw.js')) res.setHeader('Service-Worker-Allowed', '/');
 
   try {
@@ -2437,6 +2438,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https:; img-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none';");
 
         if (req.method === 'POST' && u.pathname === '/api/admin/login') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'x').split(',')[0].trim();
