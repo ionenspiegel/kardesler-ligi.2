@@ -3868,6 +3868,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </div><div class="wrap" id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let krdLeagueLoaded=false;try{const _c=JSON.parse(localStorage.getItem('krd_league_cache_v1')||'null');if(_c&&Array.isArray(_c.teams)&&Array.isArray(_c.matches)){window.S={settings:_c.settings||{},teams:_c.teams,matches:_c.matches,table:Array.isArray(_c.table)?_c.table:[],goals:Array.isArray(_c.goals)?_c.goals:[],archives:Array.isArray(_c.archives)?_c.archives:[]};krdLeagueLoaded=window.S.teams.length>0||window.S.table.length>0;}}catch(_){}
 window.S=window.S||{settings:{},teams:[],matches:[],table:[],goals:[],archives:[]};let S=window.S,ME={},tab='m',wk=0,htab='ozet',selTeam=null,story=null,goalMatch=null,archView=null,bump=null,lastPublicRenderMarkup=null;
 let sfxOn=localStorage.getItem('kl_sfx')!=='0';
 
@@ -3912,7 +3913,7 @@ function load(options){
   const [league,me]=await Promise.all([api('GET','/api/league',undefined,{signal:controller.signal}),api('GET','/api/me',undefined,{signal:controller.signal})]);
   if(!league||typeof league!=='object'||!Array.isArray(league.teams)||!Array.isArray(league.matches)||!me||typeof me!=='object'||typeof me.admin!=='boolean')throw new Error('Sunucudan geçersiz lig veya oturum verisi alındı');
   S={...league,settings:league.settings&&typeof league.settings==='object'?league.settings:{},teams:league.teams||[],matches:league.matches||[],table:Array.isArray(league.table)?league.table:[],goals:Array.isArray(league.goals)?league.goals:[],archives:Array.isArray(league.archives)?league.archives:[]};
-  ME=me;window.S=S;
+  ME=me;window.S=S;krdLeagueLoaded=true;try{localStorage.setItem('krd_league_cache_v1',JSON.stringify(S))}catch(_){}
   clearWakeBanner();
   if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`;
  }catch(error){clearWakeBanner();throw error}
@@ -4490,7 +4491,7 @@ function home(){
  return `${headlinesSection()}
  <div class="sh"><h2>Puan Durumu</h2>${S.table.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="story={type:\'table\'};render()">📱 Hikâye Kartı</button><button class="sm" onclick="copyTable()">📋 Kopyala</button></div>':''}</div>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
- <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:'<div class="empty">Henüz takım yok.</div>'}</div>
+ <div class="card tw">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:`<div class="empty">${krdLeagueLoaded?'Henüz takım yok.':'⏳ Lig verileri yükleniyor...'}</div>`}</div>
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
  ${playoffSection()}
  
@@ -10901,6 +10902,14 @@ window.adminClTab = function() {
   }
   body.krd-is-admin {
     padding-bottom: 24px !important;
+  }
+  @media (min-width: 900px) {
+    #krdBottomNavBar {
+      display: none !important;
+    }
+    body.krd-has-bottom-nav {
+      padding-bottom: 24px !important;
+    }
   }
 </style>
 <script id="krdNativeBottomNavScript2026">
