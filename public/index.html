@@ -1872,7 +1872,7 @@ body {
   animation: krdLiveDotGlow 2s infinite;
 }
 </style>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="krd-broadcast-fonts" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Rajdhani:wght@600;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="krd-broadcast-fonts" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Rajdhani:wght@600;700&display=optional">
 <style id="krd-typography-fx-css">
 @keyframes krdTrophyFloat {
   0%, 100% { background-position: right 10px center, center; }
@@ -4124,7 +4124,7 @@ function headlinesSection(){
       items.push({k:'SON MAÇ MANŞETİ · H'+latest.week,t:esc(w.name)+' kritik virajı kayıpsız geçti ('+latest.hs+'-'+latest.aws+')!'});
     }
   }
-  if(!items.length)return krdLeagueLoaded?'':'<div class="sh"><h2>📰 Spor Gazetesi Manşetleri</h2></div><div class="news-ticker" style="min-height:220px;contain:layout style;"></div>';
+  if(!items.length)return krdLeagueLoaded?'':'<div class="sh"><h2>📰 Spor Gazetesi Manşetleri</h2></div><div class="news-ticker" style="min-height:310px;contain:layout style;"></div>';
   return '<div class="sh"><h2>📰 Spor Gazetesi Manşetleri</h2></div><div class="news-ticker">'
     +items.slice(0,4).map(x=>'<div class="news-item"><div class="news-kicker">'+x.k+'</div><div class="news-title">'+x.t+'</div></div>').join('')
     +'</div>';
