@@ -583,6 +583,10 @@
     /* Mobil düzeltmeler */
     '@media (max-width: 720px) {',
     '  html, body { background-attachment: scroll !important; }',
+    '  #app .card, #app .st, #app .m, #app .rem-card, #app .disc-card, #app .news-item, #krdStudioHeader, #krdQuickJumpBar {',
+    '    backdrop-filter: none !important;',
+    '    -webkit-backdrop-filter: none !important;',
+    '  }',
     '  #' + CANVAS_ID + ' { opacity: 0.72; }',
     '  #' + LIGHTS_ID + ' { width: calc(100% - 20px); margin-bottom: 6px; padding: 0 6px; }',
     '  #krdUserSessionPill {',

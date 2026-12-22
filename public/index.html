@@ -10123,6 +10123,8 @@ window.adminClTab = function() {
 </style>
 <link rel="stylesheet" href="/css/krd-broadcast-theme.css?v=20261207-team-modal-fix">
 <style id="krdAdminRestoreAndGuard2026">
+  /* Ana ve yönetici görünümünde dinamik güncellemelerin tüm sayfayı kaydırmasını sınırla */
+  #main-content { contain: layout style; }
   /* Yonetici Kontrol Merkezi altindaki tum iceriklerin ve kartlarin gizlenmesini engelle */
   body.krd-admin-page .card,
   body.krd-admin-page .panel,
