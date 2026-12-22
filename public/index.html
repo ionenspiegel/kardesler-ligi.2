@@ -6829,12 +6829,12 @@ if(!events)startPolling();
       const dr = document.createElement('div');
       dr.id = 'krdAiDrawer';
       dr.innerHTML = `
-        <div class="krd-ai-head">
-          <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:6px;">
-            <span>🤖 Kardeşler Ligi AI</span>
-            <button type="button" id="krdAiRulesToggleBtn" style="background:rgba(59,130,246,0.2);border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;cursor:pointer;">📋 Kurallar</button>
+        <div class="krd-ai-head" style="flex:0 0 auto;min-height:46px;box-sizing:border-box;">
+          <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:8px;min-width:0;">
+            <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">✦ KRD AI</span>
+            <button type="button" id="krdAiRulesToggleBtn" style="background:rgba(59,130,246,0.2);border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">📋 Kurallar</button>
           </div>
-          <button type="button" id="krdAiClose" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
+          <button type="button" id="krdAiClose" aria-label="Kapat" style="flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.4);border-radius:10px;color:#f8fafc;font-size:16px;font-weight:800;cursor:pointer;pointer-events:auto;position:relative;z-index:20;">✕</button>
         </div>
         <div class="krd-ai-teamrow">
           <span style="color:#94a3b8;font-weight:700;">Takımım:</span>
@@ -6865,10 +6865,22 @@ if(!events)startPolling();
           }
         };
       }
-      dr.querySelector('#krdAiClose').onclick = () => {
+      const closeDrawerNow = (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (ev && ev.stopPropagation) ev.stopPropagation();
         chatOpen = false;
         dr.classList.remove('open');
       };
+      const closeBtn = dr.querySelector('#krdAiClose');
+      if (closeBtn) closeBtn.onclick = closeDrawerNow;
+      if (!window.__krdAiCloseDelegateBound) {
+        window.__krdAiCloseDelegateBound = true;
+        document.addEventListener('click', (ev) => {
+          const hit = ev.target && ev.target.closest ? ev.target.closest('#krdAiClose') : null;
+          if (!hit) return;
+          closeDrawerNow(ev);
+        }, true);
+      }
       dr.querySelector('#krdAiTeamSelect').onchange = e => {
         myTeam = e.target.value;
         localStorage.setItem('krd_ai_my_team', myTeam);
@@ -10771,7 +10783,7 @@ window.adminClTab = function() {
     min-width: 44px !important;
   }
   body.krd-has-bottom-nav #krdAiDrawer {
-    bottom: 132px !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
   }
   body.krd-has-bottom-nav #krdScrollTop,
   body.krd-has-bottom-nav #scrollTopBtn,
@@ -13103,18 +13115,44 @@ window.adminClTab = function() {
     font-size: 12px;
   }
 
-  /* KRD AI Ana Ekranda Büyük ve Tam Uyumlu Görünsün */
+  /* KRD AI Ana Ekranda Taşmadan ve Tam Uyumlu Görünsün */
   #krdAiDrawer, #krdAiModal, #krdAiPanel, .krd-ai-drawer, .krd-ai-modal {
-    width: min(96vw, 720px) !important;
-    max-width: 96vw !important;
-    height: min(82vh, 720px) !important;
-    max-height: 86vh !important;
+    width: min(calc(100vw - 16px), 680px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
-    bottom: 78px !important;
-    border-radius: 22px !important;
+    top: auto !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 20px !important;
     z-index: 99998 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  @media (max-width: 720px) {
+    #krdAiDrawer {
+      top: max(10px, env(safe-area-inset-top, 10px)) !important;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+      height: auto !important;
+      max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+      width: calc(100vw - 14px) !important;
+      max-width: calc(100vw - 14px) !important;
+    }
+    #krdAiDrawer .krd-ai-msgs {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+    #krdAiDrawer .krd-ai-chips {
+      flex: 0 0 auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    #krdAiDrawer .krd-ai-form {
+      flex: 0 0 auto !important;
+    }
   }
 </style>
 

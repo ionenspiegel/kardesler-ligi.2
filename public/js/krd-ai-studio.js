@@ -288,7 +288,11 @@
     if (drawer) {
       const headTitle = drawer.querySelector('.krd-ai-head > div');
       if (headTitle && headTitle.textContent.includes('Kardeşler Ligi')) {
-        headTitle.innerHTML = '✦ <span style="background:linear-gradient(90deg,#fff,#7dd3fc,#fde047);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900;">KRD AI</span>';
+        const titleSpan = headTitle.querySelector('span');
+        if (titleSpan) {
+          titleSpan.style.cssText = 'display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#7dd3fc;font-weight:900;';
+          titleSpan.textContent = '✦ KRD AI';
+        }
       }
       // Eski kopya bari varsa temizle (sadece tek ust bar kalsin)
       const dupBar = document.getElementById('krdPubTierBar');
