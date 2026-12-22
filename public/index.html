@@ -8987,9 +8987,6 @@ async function testUnifiedAdminNotify(){
 
 
 <script id="krd-sw-purge">
-if ('caches' in window) {
-  caches.keys().then(ks => ks.forEach(k => { if (!k.includes('v2026cl')) caches.delete(k); }));
-}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
 }
@@ -12854,14 +12851,7 @@ window.adminClTab = function() {
     }
   }
 
-  // Service Worker eski önbellekleri varsa temizle ki yeni giriş ekranı anında yüklensin
-  if ('caches' in window) {
-    caches.keys().then(function(keys) {
-      keys.forEach(function(k) {
-        if (k.indexOf('krd-lig-three-bugs-fix') === -1) caches.delete(k);
-      });
-    }).catch(function() {});
-  }
+  // Eski önbellek temizliği artık sadece sw.js activate aşamasında yönetilir.
 
   forceBootAccessGate();
   window.krdOnAppMutation(separateOverlappingCards);

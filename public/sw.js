@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261221-winter-2027-v7';
+const CACHE = 'krd-cache-20261222-v8';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
@@ -70,7 +70,14 @@ self.addEventListener('fetch', event => {
       })
       .catch(async () => {
         const cached = await caches.match(req) || await caches.match('/');
-        return cached || new Response('Offline', {
+        if (cached) return cached;
+        if (isHtml) {
+          return new Response(
+            '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KRD Ligi</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}.card{max-width:340px;background:#1e293b;border:1px solid rgba(148,163,184,.25);border-radius:16px;padding:24px}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 18px;font-size:13.5px;color:#94a3b8;line-height:1.5}button{border:none;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;padding:10px 18px;font-size:14px;cursor:pointer}</style></head><body><div class="card"><h2>Bağlantı Kurulamadı</h2><p>İnternet bağlantısı geçici olarak kesildi. Bağlantını kontrol edip tekrar deneyebilirsin.</p><button onclick="location.reload()">Tekrar Dene</button></div></body></html>',
+            { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+          );
+        }
+        return new Response('Offline', {
           status: 503,
           statusText: 'Service Unavailable',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
