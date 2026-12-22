@@ -173,12 +173,18 @@ body { line-height: 1.5; }
   animation: none !important;
 }
 #app .card { padding: clamp(15px, 2vw, 23px) !important; }
-#app .sh { position: relative; margin-top: 30px !important; }
+#app .sh {
+  position: relative;
+  margin: 18px 0 6px !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid rgba(67, 201, 255, 0.28);
+}
 #app .sh h2 {
   color: #F5F8FF !important;
   font-size: clamp(1.25rem, 2.8vw, 1.8rem) !important;
   font-weight: 800 !important;
   letter-spacing: .035em;
+  margin: 0 !important;
 }
 #app .sh h2::before {
   width: 4px !important;
@@ -187,12 +193,8 @@ body { line-height: 1.5; }
   box-shadow: 0 0 14px rgb(67 201 255 / 48%);
 }
 #app .sh::after {
-  display: block;
-  width: min(220px, 34vw);
-  height: 1px;
-  margin-top: 10px;
-  content: "";
-  background: linear-gradient(90deg, rgb(67 201 255 / 72%), rgb(168 121 255 / 26%), transparent);
+  display: none !important;
+  content: none !important;
 }
 #app .mut, #app small, #app .story-sub { color: #BDCAE0 !important; }
 

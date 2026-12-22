@@ -180,7 +180,7 @@ a{color:inherit}.wrap{max-width:1000px;margin:auto;padding:16px}
 .hero:after{content:"⚽";position:absolute;right:-10px;top:-20px;font-size:150px;opacity:.15;animation:spin 14s linear infinite}
 .hero h1{margin:0;font-size:clamp(26px,6vw,42px);letter-spacing:.5px}.hero p{margin:6px 0 0;opacity:.9}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{background:#ffffff26;padding:4px 12px;border-radius:99px;font-size:13px;backdrop-filter:blur(4px)}
-.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:26px 0 10px;flex-wrap:wrap}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 8px;flex-wrap:wrap}
 h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:5px;height:20px;border-radius:3px;background:var(--g)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;animation:in .5s both}
 .stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin-top:14px}
@@ -10764,18 +10764,26 @@ window.adminClTab = function() {
   body.krd-has-bottom-nav #krdAiFab,
   body.krd-has-bottom-nav .krd-ai-fab,
   body.krd-has-bottom-nav [id*="krdAi"][style*="fixed"] {
-    bottom: 84px !important;
-    right: 14px !important;
+    bottom: 78px !important;
+    right: 10px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
   }
   body.krd-has-bottom-nav #krdAiDrawer {
-    bottom: 142px !important;
+    bottom: 132px !important;
   }
   body.krd-has-bottom-nav #krdScrollTop,
   body.krd-has-bottom-nav #scrollTopBtn,
   html body #krdScrollTop,
   html body #scrollTopBtn {
-    bottom: 148px !important;
-    right: 16px !important;
+    bottom: 132px !important;
+    right: 12px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    opacity: 0.9 !important;
   }
 
   /* Sohbet sekmesinde #app boslugu sifirlanir, sohbet ve kurallar ust barin hemen altinda gorunur */
@@ -11240,15 +11248,20 @@ window.adminClTab = function() {
 
   /* 2. Spor Gazetesi Manşetleri ile ZİRVE RAPORU arasındaki boşluğu kesin kapat */
   .sh {
-    margin-bottom: 6px !important;
-    padding-bottom: 4px !important;
+    margin: 18px 0 6px !important;
+    padding-bottom: 6px !important;
   }
   .news-ticker {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
+    margin: 2px 0 10px 0 !important;
+    padding: 0 !important;
     min-height: 0 !important;
     height: auto !important;
     gap: 8px !important;
+    width: 100% !important;
+  }
+  .news-item {
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
   /* Başlık ile news-ticker arasına sıkışmış boş div/kutuları sıfırla */
   .sh + *:not(.news-ticker):not(.tabs):not(.krd-weeks-bar):not(.card):not(.grid):not(section):not(table) {
