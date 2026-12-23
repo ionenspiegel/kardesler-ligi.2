@@ -254,6 +254,66 @@ async function matchData(b, old = {}) {
   if (m.home_id === m.away_id) throw E(400, 'Bir takım kendisiyle oynayamaz'); return m;
 }
 
+async function getActiveTeamRestriction(teamName) {
+  try {
+    const r = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, 'krd_extras_v2');
+    if (!r || !r.v) return null;
+    const ex = typeof r.v === 'string' ? JSON.parse(r.v) : r.v;
+    const list = Array.isArray(ex && ex.restrictions) ? ex.restrictions : [];
+    const target = String(teamName || '').trim().toLocaleLowerCase('tr-TR');
+    const now = Date.now();
+    for (const item of list) {
+      if (!item || String(item.teamName || '').trim().toLocaleLowerCase('tr-TR') !== target) continue;
+      if (item.until) {
+        const exp = new Date(item.until + 'T23:59:59').getTime();
+        if (Number.isFinite(exp) && exp < now) continue;
+      }
+      return item;
+    }
+    return null;
+  } catch { return null; }
+}
+
+async function buildFullBackup() {
+  const base = await league();
+  const rows = await q(`SELECT k, v FROM ${SETTINGS}`);
+  const allSettings = {};
+  for (const row of rows) {
+    if (row && row.k) allSettings[String(row.k)] = row.v;
+  }
+  let aiSettings = null;
+  try {
+    await ensureKrdAiDbTable();
+    const ar = await one('SELECT cfg FROM krd_ai_settings WHERE id = 1');
+    if (ar && ar.cfg) {
+      aiSettings = typeof ar.cfg === 'string' ? JSON.parse(ar.cfg) : ar.cfg;
+    }
+  } catch {}
+  const nowIso = new Date().toISOString();
+  try {
+    await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_backup',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, nowIso);
+    allSettings.krd_last_backup = nowIso;
+  } catch {}
+  return {
+    ...base,
+    allSettings,
+    aiSettings,
+    backupMeta: {
+      version: 2,
+      app: 'KRD Ligi',
+      createdAt: nowIso,
+      counts: {
+        teams: Array.isArray(base.teams) ? base.teams.length : 0,
+        matches: Array.isArray(base.matches) ? base.matches.length : 0,
+        goals: Array.isArray(base.goals) ? base.goals.length : 0,
+        archives: Array.isArray(base.archives) ? base.archives.length : 0,
+        settingsKeys: Object.keys(allSettings).length,
+        hasAiSettings: Boolean(aiSettings)
+      }
+    }
+  };
+}
+
 async function restoreBackup(b) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.teams) || !Array.isArray(b.matches) || !b.settings || typeof b.settings !== 'object') {
     throw E(400, 'Geçersiz yedek dosyası biçimi');
@@ -315,11 +375,21 @@ async function restoreBackup(b) {
     return { id, season, champion, data, archived_at };
   });
 
+  const hasAllSettings = b.allSettings && typeof b.allSettings === 'object' && !Array.isArray(b.allSettings);
+
   await tx(async t => {
     await t.run(`DELETE FROM ${GOALS}`);
     await t.run(`DELETE FROM ${MATCHES}`);
     await t.run(`DELETE FROM ${TEAMS}`);
     await t.run(`DELETE FROM ${ARCHIVES}`);
+    if (hasAllSettings) {
+      for (const [k, v] of Object.entries(b.allSettings)) {
+        const key = String(k || '').trim();
+        if (!key || key.length > 120) continue;
+        const val = typeof v === 'string' ? v : JSON.stringify(v);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, key, val);
+      }
+    }
     for (const [k, v] of Object.entries(newSet)) {
       await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, k, v);
     }
@@ -342,6 +412,19 @@ async function restoreBackup(b) {
       await t.run(`SELECT setval(pg_get_serial_sequence('${tbl}', 'id'), COALESCE((SELECT MAX(id) FROM ${tbl}), 1), (SELECT MAX(id) IS NOT NULL FROM ${tbl}))`);
     }
   });
+
+  if (b.aiSettings && typeof b.aiSettings === 'object' && !Array.isArray(b.aiSettings)) {
+    try {
+      await ensureKrdAiDbTable();
+      const { stats, ...persistable } = b.aiSettings;
+      Object.assign(global.__krdAiConfig, persistable, { stats: global.__krdAiConfig.stats });
+      await run(`
+        INSERT INTO krd_ai_settings (id, cfg, updated_at)
+        VALUES (1, $1::jsonb, NOW())
+        ON CONFLICT (id) DO UPDATE SET cfg = EXCLUDED.cfg, updated_at = NOW()
+      `, JSON.stringify(persistable));
+    } catch {}
+  }
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
@@ -493,6 +576,14 @@ async function api(req, res, u) {
         appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ENGELLİ GİRİŞ', detail: 'Engellenmiş takım giriş denemesi' });
         await saveAccessStore(store);
         return send(res, 403, { ok: 0, error: 'Bu takımın siteye girişi yönetici tarafından engellenmiştir!' });
+      }
+      const activeRes = await getActiveTeamRestriction(teamName);
+      if (activeRes && activeRes.mode === 'suspend') {
+        const untilTxt = activeRes.until ? ` (${activeRes.until} tarihine kadar)` : '';
+        const reasonTxt = activeRes.reason ? ` Sebep: ${activeRes.reason}` : '';
+        appendAccessLog(store, { type: 'Takım', label: teamName, status: 'ASKIDA GİRİŞ', detail: `Askıya alınmış takım giriş denemesi${untilTxt}` });
+        await saveAccessStore(store);
+        return send(res, 403, { ok: 0, error: `Bu takım geçici olarak askıya alınmıştır${untilTxt}.${reasonTxt}` });
       }
       if (hashAccessPwd(password) !== teamRec.passwordHash) {
         const f = global.__krdLoginFailMap.get(ip) || { count: 0, lockedUntil: 0 };
@@ -1850,7 +1941,102 @@ Kurallar:
   if (!P.startsWith('/api/admin/'))   throw E(404, 'Bulunamadı');
   if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
   const seg = P.split('/'), id = +seg[4], kind = seg[3];
-  if (M === 'GET' && kind === 'backup') return send(res, 200, await league(), { 'Content-Disposition': 'attachment; filename="kardesler-ligi-yedek.json"' });
+  if (M === 'GET' && kind === 'backup') {
+    const full = await buildFullBackup();
+    const dStr = new Date().toISOString().slice(0, 10);
+    return send(res, 200, full, { 'Content-Disposition': `attachment; filename="kardesler-ligi-tam-yedek-${dStr}.json"` });
+  }
+  if (M === 'GET' && kind === 'health-summary') {
+    const t0 = Date.now();
+    await one('SELECT 1 AS ok');
+    const dbLatencyMs = Date.now() - t0;
+    const [tmR, mR, mpR, gR, aR, sR, lbR, psR, exR] = await Promise.all([
+      one(`SELECT COUNT(*)::int AS c FROM ${TEAMS}`),
+      one(`SELECT COUNT(*)::int AS c FROM ${MATCHES}`),
+      one(`SELECT COUNT(*)::int AS c FROM ${MATCHES} WHERE played=1`),
+      one(`SELECT COUNT(*)::int AS c FROM ${GOALS}`),
+      one(`SELECT COUNT(*)::int AS c FROM ${ARCHIVES}`),
+      one(`SELECT COUNT(*)::int AS c FROM ${SETTINGS}`),
+      one(`SELECT v FROM ${SETTINGS} WHERE k='krd_last_backup'`),
+      one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`),
+      one(`SELECT v FROM ${SETTINGS} WHERE k='krd_extras_v2'`)
+    ]);
+    let pushSubs = 0;
+    try { const arr = psR && psR.v ? JSON.parse(psR.v) : []; if (Array.isArray(arr)) pushSubs = arr.length; } catch {}
+    let restrictionsActive = 0;
+    try {
+      const ex = exR && exR.v ? JSON.parse(exR.v) : {};
+      const now = Date.now();
+      restrictionsActive = (Array.isArray(ex.restrictions) ? ex.restrictions : []).filter(item => {
+        if (!item) return false;
+        if (item.until) { const exp = new Date(item.until + 'T23:59:59').getTime(); if (Number.isFinite(exp) && exp < now) return false; }
+        return true;
+      }).length;
+    } catch {}
+    return send(res, 200, {
+      ok: 1,
+      dbLatencyMs,
+      lastBackupAt: (lbR && lbR.v) ? String(lbR.v) : null,
+      counts: {
+        teams: Number((tmR && tmR.c) || 0),
+        matches: Number((mR && mR.c) || 0),
+        playedMatches: Number((mpR && mpR.c) || 0),
+        goals: Number((gR && gR.c) || 0),
+        archives: Number((aR && aR.c) || 0),
+        settingsKeys: Number((sR && sR.c) || 0),
+        pushSubs,
+        restrictionsActive
+      }
+    });
+  }
+  if (M === 'GET' && kind === 'season-summary') {
+    const data = await league();
+    const st = data.settings || {};
+    const wp = Number(st.win ?? 3), dp = Number(st.draw ?? 1), lp = Number(st.loss ?? 0);
+    const teams = Array.isArray(data.teams) ? data.teams : [];
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+    const goals = Array.isArray(data.goals) ? data.goals : [];
+    const byId = {};
+    for (const tm of teams) byId[String(tm.id)] = { id: tm.id, name: tm.name, o: 0, g: 0, b: 0, m: 0, ag: 0, yg: 0, pen: 0, pts: 0 };
+    for (const m of matches) {
+      if (!m.played) continue;
+      const h = byId[String(m.home_id)], a = byId[String(m.away_id)];
+      if (!h || !a) continue;
+      const hs = Number(m.hs || 0), aws = Number(m.aws || 0);
+      h.o++; a.o++; h.ag += hs; h.yg += aws; a.ag += aws; a.yg += hs;
+      if (hs > aws) { h.g++; a.m++; h.pts += wp; a.pts += lp; }
+      else if (hs < aws) { a.g++; h.m++; a.pts += wp; h.pts += lp; }
+      else { h.b++; a.b++; h.pts += dp; a.pts += dp; }
+    }
+    const penR = await one(`SELECT v FROM ${SETTINGS} WHERE k='penalties'`);
+    try {
+      const pens = penR && penR.v ? JSON.parse(penR.v) : [];
+      if (Array.isArray(pens)) for (const p of pens) { const row = byId[String(p.team_id)]; if (row) { const pv = Number(p.points || 0); row.pen += pv; row.pts += pv; } }
+    } catch {}
+    const table = Object.values(byId).sort((x, y) => (y.pts - x.pts) || ((y.ag - y.yg) - (x.ag - x.yg)) || (y.ag - x.ag));
+    const pMap = {};
+    for (const g of goals) {
+      const pk = `${String(g.player || '').trim()}|${String(g.team_id)}`;
+      if (!pMap[pk]) pMap[pk] = { player: String(g.player || '').trim(), team: (byId[String(g.team_id)] || {}).name || '', goals: 0, assists: 0 };
+      pMap[pk].goals += Number(g.goals || 0);
+      pMap[pk].assists += Number(g.assists || 0);
+    }
+    const topScorers = Object.values(pMap).filter(x => x.goals > 0).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, 15);
+    const topAssists = Object.values(pMap).filter(x => x.assists > 0).sort((a, b) => b.assists - a.assists || b.goals - a.goals).slice(0, 15);
+    if (u.searchParams.get('format') === 'csv') {
+      const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = ['\uFEFFSıra,Takım,O,G,B,M,AG,YG,AV,Ceza,Puan'];
+      table.forEach((r, i) => lines.push([i + 1, esc(r.name), r.o, r.g, r.b, r.m, r.ag, r.yg, r.ag - r.yg, r.pen, r.pts].join(',')));
+      lines.push('', 'Gol Krallığı', 'Oyuncu,Takım,Gol,Asist');
+      topScorers.forEach(p => lines.push([esc(p.player), esc(p.team), p.goals, p.assists].join(',')));
+      lines.push('', 'Asist Krallığı', 'Oyuncu,Takım,Asist,Gol');
+      topAssists.forEach(p => lines.push([esc(p.player), esc(p.team), p.assists, p.goals].join(',')));
+      const dStr = new Date().toISOString().slice(0, 10);
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="krd-ligi-sezon-ozet-${dStr}.csv"`, 'Cache-Control': 'no-cache' });
+      return res.end(lines.join('\r\n'));
+    }
+    return send(res, 200, { ok: 1, season: st.season || '', champion: table[0] ? table[0].name : null, table, topScorers, topAssists });
+  }
   const b = M === 'DELETE' ? {} : await body(req);
   if (M === 'POST' && kind === 'restore') { await restoreBackup(b); return send(res, 200, { ok: 1 }); }
   if (kind === 'password') {

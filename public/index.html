@@ -6812,6 +6812,21 @@ if(!events)startPolling();
     }, true);
   }
 
+  window.krdCloseSeparateAiTab = function () {
+    krdAiTabActive = false;
+    const aiTabBtn = document.getElementById('krdAiSeparateTabBtn');
+    if (aiTabBtn) {
+      aiTabBtn.classList.remove('active', 'on');
+      aiTabBtn.style.outline = '';
+    }
+    const aiView = document.getElementById('krdAdminAiSeparateView');
+    if (aiView) aiView.style.display = 'none';
+    document.querySelectorAll('[data-krd-hidden-by-ai="1"]').forEach(el => {
+      el.style.display = '';
+      el.removeAttribute('data-krd-hidden-by-ai');
+    });
+  };
+
   function renderSeparateAiTab() {
     if (!window.krdHasAdminPermission || !window.krdHasAdminPermission('ai')) {
       ensureSeparateAiAdminTab();
@@ -6832,15 +6847,13 @@ if(!events)startPolling();
     let aiView = document.getElementById('krdAdminAiSeparateView');
 
     if (!krdAiTabActive) {
-      aiTabBtn.classList.remove('active', 'on');
-      aiTabBtn.style.outline = '';
-      if (aiView) aiView.style.display = 'none';
-      document.querySelectorAll('[data-krd-hidden-by-ai="1"]').forEach(el => {
-        el.style.display = '';
-        el.removeAttribute('data-krd-hidden-by-ai');
-      });
+      window.krdCloseSeparateAiTab();
       return;
     }
+
+    // Açık olan Bakım Modu / Site Yönetim Merkezi kutusunu kapat (iki menü üst üste açılmasın)
+    const openMaintBox = document.getElementById('krdQuickMaintBox');
+    if (openMaintBox) openMaintBox.remove();
 
     // KRD AI sekmesi secili: diger sekmelerin aktiflik sinifini kaldir
     siblingTabs.forEach(b => b.classList.remove('active', 'on'));
@@ -6882,11 +6895,14 @@ if(!events)startPolling();
       const innerCard = aiView.firstElementChild;
       if (innerCard) innerCard.style.display = 'block';
       tabBar.insertAdjacentElement('afterend', aiView);
-      if (typeof window.krdLoadAdminAiControl === 'function') window.krdLoadAdminAiControl();
-      if (typeof window.krdLoadAdminAiLogs === 'function') window.krdLoadAdminAiLogs();
     } else {
       aiView.style.display = 'block';
+      if (!aiView.parentNode || !aiView.parentNode.isConnected) {
+        tabBar.insertAdjacentElement('afterend', aiView);
+      }
     }
+    if (typeof window.krdLoadAdminAiControl === 'function') window.krdLoadAdminAiControl();
+    if (typeof window.krdLoadAdminAiLogs === 'function') window.krdLoadAdminAiLogs();
   }
 
   function scheduleSeparateAiTabSync() {
@@ -14290,6 +14306,8 @@ window.adminClTab = function() {
 (function(){
   try {
     function openCleanMaintPanel() {
+      // KRD AI sekmesi açıksa kapat (iki menü asla üst üste açılmasın)
+      if (typeof window.krdCloseSeparateAiTab === 'function') window.krdCloseSeparateAiTab();
       var tabsGrid = document.querySelector('#app .adm-tabs-grid');
       var host = (tabsGrid && tabsGrid.parentNode && tabsGrid.parentNode.isConnected)
         ? tabsGrid.parentNode
@@ -14483,6 +14501,39 @@ window.adminClTab = function() {
             renderResList();
             saveExtras(mOn);
           };
+          // Veritabanı Sağlık, Son Yedek Uyarısı & Sezon Sonu Özet Kartı
+          var healthCard = document.createElement('div');
+          healthCard.id = 'krdHealthCard';
+          healthCard.style.cssText = 'margin-top:14px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);';
+          healthCard.innerHTML = '<div style="font-weight:800;font-size:13px;color:#38bdf8;margin-bottom:6px;">🗄️ Veritabanı Sağlık & Yedek Durumu</div>'
+            + '<div id="krdHealthStats" style="font-size:12px;color:#cbd5e1;line-height:1.6;">Kontrol ediliyor...</div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
+            + '<a href="/api/admin/backup" style="text-decoration:none;background:#0284c7;color:#fff;font-weight:800;font-size:12px;padding:8px 12px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;">💾 Tam Yedek İndir (.json)</a>'
+            + '<a href="/api/admin/season-summary?format=csv" style="text-decoration:none;background:#059669;color:#fff;font-weight:800;font-size:12px;padding:8px 12px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;">📊 Sezon Sonu Özet (.csv)</a>'
+            + '</div>';
+          box.appendChild(healthCard);
+          fetch('/api/admin/health-summary', { credentials: 'same-origin' })
+            .then(function(r){ return r.json(); })
+            .then(function(h){
+              var hs = document.getElementById('krdHealthStats');
+              if (!hs || !h || !h.ok) return;
+              var c = h.counts || {};
+              var bHtml = '<span style="color:#fde047;font-weight:700;">⚠️ Henüz tam yedek alınmadı! Şimdi almanız önerilir.</span>';
+              if (h.lastBackupAt) {
+                var diffDays = Math.floor((Date.now() - new Date(h.lastBackupAt).getTime()) / 86400000);
+                var dtTxt = new Date(h.lastBackupAt).toLocaleString('tr-TR');
+                bHtml = (diffDays >= 7)
+                  ? '<span style="color:#fde047;font-weight:700;">⚠️ Son yedek ' + diffDays + ' gün önce (' + dtTxt + ') — yenilemeniz önerilir.</span>'
+                  : '<span style="color:#86efac;font-weight:700;">✅ Son yedek: ' + dtTxt + ' (' + diffDays + ' gün önce)</span>';
+              }
+              hs.innerHTML = '<div>🟢 Bağlantı: <strong>Aktif</strong> • Yanıt: <strong>' + Number(h.dbLatencyMs || 0) + ' ms</strong></div>'
+                + '<div>📦 ' + Number(c.teams || 0) + ' Takım • ' + Number(c.playedMatches || 0) + '/' + Number(c.matches || 0) + ' Maç • ' + Number(c.goals || 0) + ' Gol • ' + Number(c.settingsKeys || 0) + ' Ayar • ' + Number(c.pushSubs || 0) + ' Abone</div>'
+                + '<div>' + bHtml + '</div>';
+            })
+            .catch(function(){
+              var hs = document.getElementById('krdHealthStats');
+              if (hs) hs.innerHTML = '<span style="color:#fca5a5;">⚠️ Sağlık özeti alınamadı.</span>';
+            });
         })
         .catch(function(err){
           box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Site ayarları yüklenemedi: ' + ((err && err.message) || 'Bağlantı hatası') + '</div>';
@@ -14496,12 +14547,16 @@ window.adminClTab = function() {
       if (btn.id === 'krdExistingAdmMaintTabBtn' || (btn.id !== 'krdCleanMaintToggleBtn' && btn.id !== 'krdCleanMaintSaveBtn' && btn.id !== 'krdQuickMaintToggle' && btn.id !== 'krdQuickMaintSaveMsg' && !btn.closest('#krdQuickMaintBox') && /Bakım Modu/i.test(txt))) {
         ev.preventDefault();
         ev.stopPropagation();
+        if (typeof window.krdCloseSeparateAiTab === 'function') window.krdCloseSeparateAiTab();
         openCleanMaintPanel();
         return;
       }
       if (btn.closest('.adm-tabs-grid') && !btn.closest('#krdQuickMaintBox')) {
         var openBox = document.getElementById('krdQuickMaintBox');
         if (openBox) openBox.remove();
+        if (btn.id !== 'krdAiSeparateTabBtn' && typeof window.krdCloseSeparateAiTab === 'function') {
+          window.krdCloseSeparateAiTab();
+        }
       }
     }, true);
   } catch (e) {}
