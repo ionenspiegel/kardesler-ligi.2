@@ -28,7 +28,7 @@ const adm = j.admin && j.admin.username && j.admin.salt && j.admin.hash ? j.admi
 console.log(`Yedekte: ${teams.length} takım, ${matches.length} maç, ${S.length} ayar${adm ? ', yönetici kaydı' : ' (yönetici kaydı YOK — ilk açılışta kurulum koduyla şifre belirlenir)'}.`);
 
 (async () => {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1, ssl: { rejectUnauthorized: false } });
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
