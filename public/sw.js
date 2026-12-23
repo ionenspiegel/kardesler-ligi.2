@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261224-v9';
+const CACHE = 'krd-cache-20261224-v10';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
