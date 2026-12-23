@@ -40,42 +40,61 @@
       st.id = 'krdUltraMasterCss';
       st.textContent = [
         '@keyframes krdAuroraSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }',
+        '@keyframes krdDrawerTopFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }',
         '@keyframes krdFabGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }',
-        '@keyframes krdDrawerOpenSpring { 0% { opacity: 0; transform: translateY(24px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }',
-        '@keyframes krdMsgAppear { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }',
-        '@keyframes krdOrbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }',
-        'html body button#krdAiFab { position: fixed !important; right: 18px !important; bottom: 18px !important; z-index: 2147483640 !important; background: transparent !important; border: none !important; border-radius: 999px !important; padding: 0 !important; cursor: pointer !important; box-shadow: 0 10px 26px rgba(14,165,233,0.45), 0 0 0 1px rgba(56,189,248,0.55) !important; transition: transform 0.2s ease !important; }',
+        '@keyframes krdDrawerOpenSpring { 0% { opacity: 0; transform: translateX(-50%) translateY(26px) scale(0.96); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }',
+        '@keyframes krdMsgAppear { 0% { opacity: 0; transform: translateY(10px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }',
+        '@keyframes krdOrbPulse { 0%, 100% { box-shadow: 0 0 12px rgba(16,185,129,0.75), 0 0 24px rgba(56,189,248,0.35); } 50% { box-shadow: 0 0 20px rgba(56,189,248,0.95), 0 0 32px rgba(168,85,247,0.45); } }',
+        '@keyframes krdLiveBlink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }',
+        '@keyframes krdModalIn { 0% { opacity: 0; transform: scale(0.94) translateY(14px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }',
+        'html body button#krdAiFab { position: fixed !important; right: 16px !important; bottom: 82px !important; z-index: 2147483640 !important; background: transparent !important; border: none !important; border-radius: 999px !important; padding: 0 !important; cursor: pointer !important; box-shadow: 0 10px 30px rgba(16,185,129,0.42), 0 0 0 1px rgba(56,189,248,0.55) !important; transition: transform 0.22s cubic-bezier(0.16,1,0.3,1) !important; }',
         'html body button#krdAiFab:hover { transform: translateY(-2px) scale(1.04) !important; }',
-        'html body button#krdAiFab:active { transform: scale(0.96) !important; }',
-        '.krd-fab-shell { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 11px; border-radius: 999px; background: #04091a; overflow: hidden; }',
-        '.krd-fab-shell::before { content: ""; position: absolute; inset: -70%; background: conic-gradient(from 0deg, transparent 0deg, #38bdf8 90deg, #facc15 180deg, #a855f7 270deg, transparent 360deg); animation: krdAuroraSpin 6s linear infinite; z-index: 0; }',
-        '.krd-fab-shell::after { content: ""; position: absolute; inset: 2px; border-radius: 999px; background: linear-gradient(135deg, #050b1f 0%, #0d1d42 100%); z-index: 1; }',
-        '.krd-fab-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; }',
-        '.krd-fab-orb { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #bae6fd, #0284c7 60%, #1e1b4b 100%); box-shadow: 0 0 12px rgba(56,189,248,0.75); display: flex; align-items: center; justify-content: center; }',
-        '.krd-fab-title { font-size: 13.5px; font-weight: 900; letter-spacing: 0.4px; background: linear-gradient(90deg, #ffffff, #7dd3fc, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }',
-        '.krd-fab-sub { font-size: 10px; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 4px; }',
-        '.krd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; display: inline-block; }',
-        'html body div#krdAiDrawer { background: rgba(5, 10, 26, 0.97) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; border: 1px solid rgba(56, 189, 248, 0.48) !important; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(250, 204, 21, 0.16) !important; border-radius: 20px !important; z-index: 2147483645 !important; }',
-        'html body div#krdAiDrawer.open { animation: krdDrawerOpenSpring 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }',
-        'html body div#krdAiDrawer .krd-ai-head { background: linear-gradient(90deg, #060d24, #102048) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important; }',
-        '.krd-studio-topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 8px 11px; background: linear-gradient(90deg, #070e24, #0d193a); border-bottom: 1px solid rgba(56, 189, 248, 0.25); position: relative; z-index: 100; }',
-        '.krd-tier-pill-group { display: inline-flex; background: #030712; border: 1px solid #1e293b; border-radius: 10px; padding: 2px; gap: 2px; }',
-        '.krd-tier-btn { border: none; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: transparent; color: #94a3b8; transition: all 0.2s ease; pointer-events: auto !important; }',
-        '.krd-tier-btn.active-lite { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,0.5); }',
-        '.krd-tier-btn.active-pro { background: linear-gradient(135deg, #d97706, #f59e0b); color: #050816; box-shadow: 0 2px 10px rgba(245,158,11,0.5); }',
-        '.krd-chart-trigger-btn { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.48); border-radius: 9px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; pointer-events: auto !important; }',
-        '.krd-chart-trigger-btn:hover { background: rgba(14, 165, 233, 0.32); color: #fff; }',
-        'html body #krdAiMsgs .krd-ai-msg { animation: krdMsgAppear 0.28s ease forwards !important; border-radius: 15px !important; line-height: 1.55 !important; font-size: 13px !important; }',
-        'html body #krdAiMsgs .krd-ai-msg.user { background: linear-gradient(135deg, #1d4ed8, #2563eb) !important; color: #fff !important; border-bottom-right-radius: 4px !important; }',
-        'html body #krdAiMsgs .krd-ai-msg.ai { background: linear-gradient(145deg, #0b132b, #0f1b3d) !important; border: 1px solid rgba(56,189,248,0.32) !important; color: #f1f5f9 !important; border-bottom-left-radius: 4px !important; }',
+        'html body button#krdAiFab:active { transform: scale(0.95) !important; }',
+        '.krd-fab-shell { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 17px 9px 10px; border-radius: 999px; background: #030712; overflow: hidden; }',
+        '.krd-fab-shell::before { content: ""; position: absolute; inset: -75%; background: conic-gradient(from 0deg, transparent 0deg, #10b981 90deg, #38bdf8 180deg, #a855f7 270deg, transparent 360deg); animation: krdAuroraSpin 4.5s linear infinite; z-index: 0; }',
+        '.krd-fab-shell::after { content: ""; position: absolute; inset: 2px; border-radius: 999px; background: linear-gradient(135deg, #04091a 0%, #091e3a 100%); z-index: 1; }',
+        '.krd-fab-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 9px; }',
+        '.krd-fab-orb { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #6ee7b7, #0284c7 62%, #312e81 100%); animation: krdOrbPulse 3s ease-in-out infinite; display: flex; align-items: center; justify-content: center; }',
+        '.krd-fab-title { font-size: 13.5px; font-weight: 900; letter-spacing: 0.5px; background: linear-gradient(90deg, #6ee7b7, #7dd3fc, #fde047); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }',
+        '.krd-fab-sub { font-size: 10px; font-weight: 700; color: #a7f3d0; display: flex; align-items: center; gap: 5px; }',
+        '.krd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; display: inline-block; animation: krdLiveBlink 1.8s ease-in-out infinite; }',
+        'html body div#krdAiDrawer { background: linear-gradient(165deg, rgba(4, 11, 28, 0.98) 0%, rgba(8, 22, 46, 0.98) 52%, rgba(7, 11, 30, 0.99) 100%) !important; backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important; border: 1px solid rgba(52, 211, 153, 0.42) !important; box-shadow: 0 26px 68px rgba(0, 0, 0, 0.86), 0 0 36px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255,255,255,0.08) !important; border-radius: 22px !important; z-index: 2147483645 !important; }',
+        'html body div#krdAiDrawer::before { content: "" !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 3px !important; background: linear-gradient(90deg, #10b981, #38bdf8, #a855f7, #fde047, #10b981) !important; background-size: 300% 100% !important; animation: krdDrawerTopFlow 5s linear infinite !important; z-index: 30 !important; pointer-events: none !important; }',
+        'html body div#krdAiDrawer.open { animation: krdDrawerOpenSpring 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }',
+        'html body div#krdAiDrawer .krd-ai-head { background: linear-gradient(90deg, rgba(6, 20, 42, 0.96), rgba(14, 32, 66, 0.95), rgba(20, 18, 52, 0.95)) !important; border-bottom: 1px solid rgba(52, 211, 153, 0.28) !important; padding: 12px 14px !important; }',
+        'html body div#krdAiDrawer .krd-ai-teamrow { background: rgba(4, 10, 24, 0.92) !important; border-bottom: 1px solid rgba(56, 189, 248, 0.18) !important; padding: 8px 12px !important; }',
+        'html body div#krdAiDrawer .krd-ai-teamrow select { background: linear-gradient(135deg, #071229, #0c1f40) !important; border: 1px solid rgba(52, 211, 153, 0.42) !important; border-radius: 10px !important; padding: 6px 10px !important; color: #ecfdf5 !important; }',
+        '.krd-studio-topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 9px 12px; background: linear-gradient(90deg, rgba(3, 12, 28, 0.96), rgba(9, 24, 52, 0.96)); border-bottom: 1px solid rgba(52, 211, 153, 0.22); position: relative; z-index: 100; }',
+        '.krd-tier-pill-group { display: inline-flex; background: rgba(2, 6, 23, 0.92); border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 12px; padding: 3px; gap: 3px; }',
+        '.krd-tier-btn { border: none; border-radius: 9px; padding: 6px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: transparent; color: #94a3b8; transition: all 0.22s ease; pointer-events: auto !important; touch-action: manipulation !important; }',
+        '.krd-tier-btn.active-lite { background: linear-gradient(135deg, #059669, #0ea5e9); color: #fff; box-shadow: 0 3px 14px rgba(16,185,129,0.52); }',
+        '.krd-tier-btn.active-pro { background: linear-gradient(135deg, #7c3aed, #d97706); color: #fff; box-shadow: 0 3px 14px rgba(168,85,247,0.52); }',
+        '.krd-chart-trigger-btn { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(56,189,248,0.2)); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.48); border-radius: 10px; padding: 6px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer; pointer-events: auto !important; transition: all 0.2s ease; }',
+        '.krd-chart-trigger-btn:hover { background: linear-gradient(135deg, rgba(16,185,129,0.34), rgba(56,189,248,0.34)); color: #fff; transform: translateY(-1px); }',
+        'html body #krdAiMsgs { background: radial-gradient(circle at 80% 10%, rgba(16,185,129,0.08), transparent 45%), radial-gradient(circle at 15% 85%, rgba(124,58,237,0.09), transparent 45%) !important; }',
+        'html body #krdAiMsgs .krd-ai-msg { animation: krdMsgAppear 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; border-radius: 16px !important; line-height: 1.56 !important; font-size: 13px !important; box-shadow: 0 8px 22px rgba(2,6,23,0.42) !important; }',
+        'html body #krdAiMsgs .krd-ai-msg.user { background: linear-gradient(135deg, #0ea5e9, #4f46e5) !important; color: #fff !important; border: 1px solid rgba(125,211,252,0.4) !important; border-bottom-right-radius: 5px !important; }',
+        'html body #krdAiMsgs .krd-ai-msg.ai { background: linear-gradient(145deg, rgba(9, 22, 46, 0.96), rgba(13, 28, 56, 0.94)) !important; border: 1px solid rgba(52,211,153,0.34) !important; color: #f1f5f9 !important; border-bottom-left-radius: 5px !important; }',
+        'html body #krdAiDrawer .krd-ai-chips { background: rgba(3, 9, 22, 0.96) !important; border-top: 1px solid rgba(52,211,153,0.22) !important; padding: 9px 10px !important; gap: 7px !important; scrollbar-width: none !important; -ms-overflow-style: none !important; }',
+        'html body #krdAiDrawer .krd-ai-chips::-webkit-scrollbar { display: none !important; height: 0 !important; }',
+        'html body #krdAiDrawer .krd-ai-chip { background: linear-gradient(135deg, #081833, #0f294a) !important; color: #a7f3d0 !important; border: 1px solid rgba(52,211,153,0.4) !important; border-radius: 999px !important; padding: 6px 12px !important; font-size: 11.5px !important; font-weight: 800 !important; transition: all 0.18s ease !important; }',
+        'html body #krdAiDrawer .krd-ai-chip:hover, html body #krdAiDrawer .krd-ai-chip:active { background: linear-gradient(135deg, #059669, #0284c7) !important; color: #fff !important; border-color: #6ee7b7 !important; transform: translateY(-1px) !important; }',
+        'html body #krdAiDrawer .krd-ai-form { background: linear-gradient(180deg, rgba(5,12,28,0.98), rgba(3,7,18,0.99)) !important; border-top: 1px solid rgba(56,189,248,0.22) !important; padding: 10px 11px !important; gap: 8px !important; }',
+        'html body #krdAiDrawer .krd-ai-form input { background: rgba(2,6,23,0.94) !important; border: 1px solid rgba(52,211,153,0.38) !important; border-radius: 999px !important; padding: 10px 15px !important; color: #fff !important; outline: none !important; transition: border-color 0.2s, box-shadow 0.2s !important; }',
+        'html body #krdAiDrawer .krd-ai-form input:focus { border-color: #34d399 !important; box-shadow: 0 0 0 3px rgba(16,185,129,0.22) !important; }',
+        'html body #krdAiDrawer .krd-ai-form button { background: linear-gradient(135deg, #10b981, #0ea5e9) !important; color: #031510 !important; border: none !important; border-radius: 999px !important; padding: 0 18px !important; font-weight: 900 !important; box-shadow: 0 4px 16px rgba(16,185,129,0.45) !important; transition: transform 0.18s ease !important; }',
+        'html body #krdAiDrawer .krd-ai-form button:hover { transform: scale(1.04) !important; }',
         '.krd-msg-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(148,163,184,0.2); position: relative; z-index: 100; }',
-        '.krd-act-btn { background: linear-gradient(145deg,#132248,#0f172a); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.38); border-radius: 9px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; pointer-events: auto !important; transition: all 0.18s ease; }',
-        '.krd-act-btn:hover { background: linear-gradient(145deg,#1e3a8a,#1e3268); border-color: #38bdf8; color: #fff; transform: translateY(-1px); }',
+        '.krd-act-btn { background: linear-gradient(145deg,#132248,#0f172a); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.38); border-radius: 9px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; pointer-events: auto !important; touch-action: manipulation !important; transition: all 0.18s ease; }',
+        '.krd-act-btn:hover { background: linear-gradient(145deg,#065f46,#0c4a6e); border-color: #34d399; color: #fff; transform: translateY(-1px); }',
         '.krd-act-btn.gold { color: #fde047; border-color: rgba(250,204,21,0.52); }',
-        '#krdAdminGlassControlBox { background: linear-gradient(145deg,rgba(10,18,40,.96),rgba(17,24,52,.95)) !important; border: 1px solid rgba(99,102,241,.42) !important; box-shadow: 0 12px 32px rgba(2,6,23,.55), inset 0 1px 0 rgba(255,255,255,.06) !important; }',
+        '#krdAdminGlassControlBox { background: linear-gradient(145deg,rgba(6,16,38,.96),rgba(13,26,56,.96)) !important; border: 1px solid rgba(52,211,153,.38) !important; box-shadow: 0 12px 32px rgba(2,6,23,.55), inset 0 1px 0 rgba(255,255,255,.06) !important; }',
         '.krd-cmd-kpi { transition: transform 0.18s ease, border-color 0.18s ease !important; }',
-        '.krd-cmd-kpi:hover { transform: translateY(-2px) !important; border-color: rgba(56,189,248,.55) !important; }',
-        '#krdAiDrawer .krd-ai-msgs, #krdAdminChatStream { scrollbar-width: thin; scrollbar-color: rgba(56,189,248,.4) transparent; }'
+        '.krd-cmd-kpi:hover { transform: translateY(-2px) !important; border-color: rgba(52,211,153,.55) !important; }',
+        '#krdAiDrawer .krd-ai-msgs, #krdAdminChatStream { scrollbar-width: thin; scrollbar-color: rgba(52,211,153,.42) transparent; }',
+        '#krdCmdModalBackdrop { position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; background: rgba(2,6,23,0.78) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; display: none; align-items: center; justify-content: center; padding: 14px !important; box-sizing: border-box !important; }',
+        '#krdCmdModalBackdrop.open { display: flex !important; }',
+        '#krdCmdModalBox { width: min(680px, 100%) !important; max-height: calc(100dvh - 36px) !important; overflow-y: auto !important; background: linear-gradient(160deg, #050d21 0%, #0b1838 100%) !important; border: 1px solid rgba(52,211,153,0.5) !important; border-radius: 18px !important; padding: 14px !important; box-shadow: 0 28px 80px rgba(0,0,0,0.88), 0 0 32px rgba(16,185,129,0.18) !important; color: #f8fafc !important; animation: krdModalIn 0.25s cubic-bezier(0.16,1,0.3,1) forwards !important; box-sizing: border-box !important; }'
       ].join('\n');
       document.head.appendChild(st);
     } else if (document.head.lastElementChild !== st) {
@@ -848,31 +867,65 @@
     } catch (_) {}
   };
 
-  // --- B. YONETICI EKRANI: ANA MENU AI KAYITLARI (GORUNTULE / EKLE / DUZENLE / SIL) ---
-  window.__krdCachedAiLogs = [];
-  window.krdLoadPublicAiLogsPanel = async function (toggle) {
-    const slot = document.getElementById('krdAdminAiLogsDrawer');
-    if (!slot) return;
-    if (toggle && slot.style.display === 'block') {
-      slot.style.display = 'none';
-      return;
+  // --- B. YONETICI EKRANI: ANA MENU AI KAYITLARI & AI AYARLARI (ORTALI MODAL PENCERE) ---
+  function getCmdModalSlot() {
+    let bd = document.getElementById('krdCmdModalBackdrop');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'krdCmdModalBackdrop';
+      bd.innerHTML = '<div id="krdCmdModalBox" role="dialog" aria-modal="true"><div id="krdCmdModalBody"></div></div>';
+      bd.addEventListener('click', function (ev) {
+        if (ev.target === bd) bd.classList.remove('open');
+      });
+      document.body.appendChild(bd);
     }
-    const setSlot = document.getElementById('krdAdminAiSettingsDrawer');
-    if (setSlot) setSlot.style.display = 'none';
-    slot.style.display = 'block';
-    slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ Ana menü KRD AI yazışma kayıtları yükleniyor...</div>';
-    try { slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    return { backdrop: bd, body: document.getElementById('krdCmdModalBody') };
+  }
+  window.krdCloseCmdModal = function () {
+    const bd = document.getElementById('krdCmdModalBackdrop');
+    if (bd) bd.classList.remove('open');
+    const s = document.getElementById('krdAdminAiSettingsDrawer'); if (s) s.style.display = 'none';
+    const l = document.getElementById('krdAdminAiLogsDrawer'); if (l) l.style.display = 'none';
+  };
+
+  window.__krdCachedAiLogs = [];
+  window.krdLoadPublicAiLogsPanel = async function () {
+    const m = getCmdModalSlot();
+    if (!m.body) return;
+    m.backdrop.classList.add('open');
+    m.body.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<span style="font-weight:900;color:#6ee7b7;font-size:13.5px;">📜 Ana Menü AI Kayıtları</span>' +
+        '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+      '</div>' +
+      '<div style="color:#93c5fd;font-size:12.5px;padding:14px 6px;text-align:center;">⏳ Ana menü KRD AI yazışma kayıtları yükleniyor...</div>';
     try {
       const r = await fetch('/api/ai-logs?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.ok) { slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Kayıtlar alınamadı: ' + esc((d && d.error) || ('HTTP ' + r.status + ' — Yönetici girişi yapın')) + '</div>'; return; }
+      if (!r.ok || !d.ok) {
+        m.body.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<span style="font-weight:900;color:#fca5a5;font-size:13.5px;">⚠️ Kayıtlar Alınamadı</span>' +
+            '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+          '</div>' +
+          '<div style="color:#fca5a5;font-size:12.5px;padding:10px;background:rgba(127,29,29,.28);border:1px solid rgba(248,113,113,.4);border-radius:10px;">' + esc((d && d.error) || ('HTTP ' + r.status + ' — Yönetici girişi yapın')) + '</div>';
+        return;
+      }
       window.__krdCachedAiLogs = Array.isArray(d.logs) ? d.logs : [];
       renderAdminLogsDrawer();
-    } catch (e) { slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Hata: ' + esc(e.message) + '</div>'; }
+    } catch (e) {
+      m.body.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-weight:900;color:#fca5a5;font-size:13.5px;">⚠️ Bağlantı Hatası</span>' +
+          '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+        '</div>' +
+        '<div style="color:#fca5a5;font-size:12.5px;padding:10px;">' + esc(e.message) + '</div>';
+    }
   };
 
   function renderAdminLogsDrawer() {
-    const slot = document.getElementById('krdAdminAiLogsDrawer');
+    const m = getCmdModalSlot();
+    const slot = m.body;
     if (!slot) return;
     const allLogs = window.__krdCachedAiLogs || [];
     const qFilter = String(window.__krdAiLogsFilter || '').trim().toLocaleLowerCase('tr-TR');
@@ -880,34 +933,34 @@
       ? allLogs.filter(x => (String(x.question || '') + ' ' + String(x.answer || '') + ' ' + String(x.ip || '')).toLocaleLowerCase('tr-TR').includes(qFilter))
       : allLogs;
     const totalLogTokens = allLogs.reduce((acc, x) => acc + estTok(x.question) + estTok(x.answer), 0);
-    let html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(56,189,248,.25);">' +
-      '<div><span style="font-weight:900;color:#7dd3fc;font-size:12.5px;">📜 Ana Menü AI Kayıtları (' + logs.length + '/' + allLogs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
+    let html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(52,211,153,.3);">' +
+      '<div><span style="font-weight:900;color:#6ee7b7;font-size:13.5px;">📜 Ana Menü AI Kayıtları (' + logs.length + '/' + allLogs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button type="button" class="krd-act-btn gold" onclick="window.krdToggleAdminNewLogForm()">➕ Ekle</button>' +
         '<button type="button" class="krd-act-btn" onclick="window.krdLoadPublicAiLogsPanel()">🔄 Yenile</button>' +
         (allLogs.length ? '<button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'ALL\')">🗑️ Tümünü Sil</button>' : '') +
-        '<button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdminAiLogsDrawer\').style.display=\'none\'">✕</button>' +
+        '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
       '</div></div>' +
-      '<input type="text" id="krdAdmLogSearchInp" value="' + esc(window.__krdAiLogsFilter || '') + '" placeholder="🔎 Kayıtlarda ara (soru, yanıt, takım)..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid rgba(56,189,248,.32);border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:8px;" />' +
-      '<div id="krdAdmLogMsg" style="display:none;font-size:11.5px;margin-bottom:6px;padding:5px 8px;border-radius:7px;"></div>' +
+      '<input type="text" id="krdAdmLogSearchInp" value="' + esc(window.__krdAiLogsFilter || '') + '" placeholder="🔎 Kayıtlarda ara (soru, yanıt, takım)..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid rgba(52,211,153,.36);border-radius:9px;padding:8px 11px;font-size:12.5px;margin-bottom:8px;" />' +
+      '<div id="krdAdmLogMsg" style="display:none;font-size:11.5px;margin-bottom:6px;padding:6px 9px;border-radius:8px;"></div>' +
       '<div id="krdAdmNewLogBox" style="display:none;background:#04091a;border:1px solid rgba(250,204,21,.4);border-radius:10px;padding:9px;margin-bottom:8px;">' +
         '<div style="display:flex;flex-direction:column;gap:6px;">' +
-          '<input type="text" id="krdAdmNewLogQ" placeholder="Soru metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px;" />' +
-          '<textarea id="krdAdmNewLogA" rows="2" placeholder="AI yanıt metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px;"></textarea>' +
+          '<input type="text" id="krdAdmNewLogQ" placeholder="Soru metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;font-size:12px;" />' +
+          '<textarea id="krdAdmNewLogA" rows="2" placeholder="AI yanıt metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;font-size:12px;"></textarea>' +
           '<div style="display:flex;gap:6px;"><button type="button" class="krd-act-btn gold" onclick="window.krdCreateAdminAiLog()">💾 Kaydet</button><button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdmNewLogBox\').style.display=\'none\'">İptal</button></div>' +
         '</div>' +
       '</div>';
 
     if (!logs.length) {
-      slot.innerHTML = html + '<div style="color:#94a3b8;font-size:12px;padding:10px;text-align:center;">' + (qFilter ? 'Aramayla eşleşen kayıt yok.' : 'Henüz ana menüdeki KRD AI sohbetine yazılmış kayıt yok.') + '</div>';
+      slot.innerHTML = html + '<div style="color:#94a3b8;font-size:12.5px;padding:14px;text-align:center;">' + (qFilter ? 'Aramayla eşleşen kayıt yok.' : 'Henüz ana menüdeki KRD AI sohbetine yazılmış kayıt yok.') + '</div>';
     } else {
-      html += '<div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">';
+      html += '<div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;">';
       logs.forEach(item => {
         const dt = item.ts ? new Date(item.ts).toLocaleString('tr-TR') : '';
         const rowTok = estTok(item.question) + estTok(item.answer);
         const srcTag = item.source === 'db' ? 'DB' : 'MANUEL';
-        html += '<div style="background:#060c1f;border:1px solid rgba(56,189,248,.28);border-radius:10px;padding:9px 11px;font-size:12px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;color:#94a3b8;font-size:10.5px;flex-wrap:wrap;"><span>👤 <b>' + esc(item.ip || 'Misafir') + '</b> • ' + esc(dt) + (item.edited ? ' • <em style="color:#fde047;">(Düzenlendi)</em>' : '') + '</span><span style="background:#0f172a;padding:2px 7px;border-radius:6px;color:#38bdf8;font-weight:800;">' + srcTag + ' • ' + esc((item.tier || 'lite').toUpperCase()) + ' • ' + rowTok + ' tok</span></div>' +
+        html += '<div style="background:#060c1f;border:1px solid rgba(52,211,153,.28);border-radius:10px;padding:9px 11px;font-size:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;color:#94a3b8;font-size:10.5px;flex-wrap:wrap;"><span>👤 <b>' + esc(item.ip || 'Misafir') + '</b> • ' + esc(dt) + (item.edited ? ' • <em style="color:#fde047;">(Düzenlendi)</em>' : '') + '</span><span style="background:#0f172a;padding:2px 7px;border-radius:6px;color:#6ee7b7;font-weight:800;">' + srcTag + ' • ' + esc((item.tier || 'lite').toUpperCase()) + ' • ' + rowTok + ' tok</span></div>' +
           '<div style="color:#fde047;font-weight:800;margin-bottom:4px;">❓ Soru: <span style="color:#fff;font-weight:600;">' + esc(item.question) + '</span></div>' +
           '<div style="color:#cbd5e1;white-space:pre-wrap;line-height:1.45;background:rgba(15,23,42,.75);padding:7px 9px;border-radius:8px;">🤖 ' + esc(item.answer || '') + '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;"><button type="button" class="krd-act-btn gold" onclick="window.krdOpenEditPublicAiLog(\'' + esc(item.id) + '\')">✏️ Düzenle</button><button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'' + esc(item.id) + '\')">🗑️ Sil</button></div>' +
@@ -982,62 +1035,70 @@
     } catch (e) { showLogStatus('⚠️ Hata: ' + e.message, false); }
   };
 
-  // --- B2. YONETICI EKRANI: KRD AI AYARLARI CEKMECESI (/api/admin/krd-ai-control) ---
+  // --- B2. YONETICI EKRANI: KRD AI AYARLARI (ORTALI MODAL PENCERE) ---
   window.krdLoadCmdAiSettingsDrawer = async function () {
-    const slot = document.getElementById('krdAdminAiSettingsDrawer');
+    const m = getCmdModalSlot();
+    const slot = m.body;
     if (!slot) return;
-    if (slot.style.display === 'block' && !slot.dataset.forceReload) {
-      slot.style.display = 'none';
-      return;
-    }
-    const logsSlot = document.getElementById('krdAdminAiLogsDrawer');
-    if (logsSlot) logsSlot.style.display = 'none';
-    delete slot.dataset.forceReload;
-    slot.style.display = 'block';
-    slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ AI ayarları yükleniyor...</div>';
-    try { slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    m.backdrop.classList.add('open');
+    slot.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<span style="font-weight:900;color:#6ee7b7;font-size:13.5px;">⚙️ KRD AI Ayarları & Üslup Kontrolü</span>' +
+        '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+      '</div>' +
+      '<div style="color:#93c5fd;font-size:12.5px;padding:14px 6px;text-align:center;">⏳ AI ayarları yükleniyor...</div>';
     try {
       const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) {
-        slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Ayarlar alınamadı: ' + esc((d && d.error) || r.status) + '</div>';
+        slot.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<span style="font-weight:900;color:#fca5a5;font-size:13.5px;">⚠️ AI Ayarları Alınamadı</span>' +
+            '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+          '</div>' +
+          '<div style="color:#fca5a5;font-size:12.5px;padding:10px;background:rgba(127,29,29,.28);border:1px solid rgba(248,113,113,.4);border-radius:10px;">' + esc((d && d.error) || ('HTTP ' + r.status + ' — Yönetici girişi yapın')) + '</div>';
         return;
       }
       slot.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(167,139,250,.3);">' +
-          '<span style="font-weight:900;color:#c4b5fd;font-size:12.5px;">⚙️ KRD AI Ayarları & Üslup Kontrolü</span>' +
-          '<div style="display:flex;gap:5px;">' +
-            '<span style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:' + (d.hasKey ? 'rgba(20,83,45,.5)' : 'rgba(127,29,29,.5)') + ';color:' + (d.hasKey ? '#86efac' : '#fca5a5') + ';">' + (d.hasKey ? '🔑 Gemini Anahtarı Aktif' : '🔑 Anahtar Eksik') + '</span>' +
-            '<button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdminAiSettingsDrawer\').style.display=\'none\'">✕</button>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(52,211,153,.3);">' +
+          '<span style="font-weight:900;color:#6ee7b7;font-size:13.5px;">⚙️ KRD AI Ayarları & Üslup Kontrolü</span>' +
+          '<div style="display:flex;gap:5px;align-items:center;">' +
+            '<span style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:' + (d.hasKey ? 'rgba(20,83,45,.5)' : 'rgba(127,29,29,.5)') + ';color:' + (d.hasKey ? '#86efac' : '#fca5a5') + ';">' + (d.hasKey ? '🔑 Anahtar Aktif' : '🔑 Anahtar Eksik') + '</span>' +
+            '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
           '</div>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin-bottom:8px;font-size:12px;">' +
-          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetEnabled" ' + (d.enabled ? 'checked' : '') + ' /><span>🟢 AI Sistemi Açık</span></label>' +
-          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetHideFab" ' + (d.hideChatFab ? 'checked' : '') + ' /><span>🙈 Sohbet Balonunu Gizle</span></label>' +
-          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetMatchBtn" ' + (d.allowMatchAnalysis !== false ? 'checked' : '') + ' /><span>🔮 Maç Önü AI Analiz</span></label>' +
-          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetAdmOnly" ' + (d.adminOnly ? 'checked' : '') + ' /><span>🔐 Sadece Yönetici Modu</span></label>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-bottom:10px;font-size:12.5px;">' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;cursor:pointer;"><input type="checkbox" id="krdCmdSetEnabled" ' + (d.enabled ? 'checked' : '') + ' /><span>🟢 AI Sistemi Açık</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;cursor:pointer;"><input type="checkbox" id="krdCmdSetHideFab" ' + (d.hideChatFab ? 'checked' : '') + ' /><span>🙈 Sohbet Balonunu Gizle</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;cursor:pointer;"><input type="checkbox" id="krdCmdSetMatchBtn" ' + (d.allowMatchAnalysis !== false ? 'checked' : '') + ' /><span>🔮 Maç Önü AI Analiz</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;cursor:pointer;"><input type="checkbox" id="krdCmdSetAdmOnly" ' + (d.adminOnly ? 'checked' : '') + ' /><span>🔐 Sadece Yönetici Modu</span></label>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px;font-size:12px;">' +
-          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>⏱️ Dakikalık Soru Limiti</span><input type="number" id="krdCmdSetRate" min="1" max="60" value="' + Number(d.rateLimitPerMin || 6) + '" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-weight:800;" /></label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>🎙️ Yorumcu Üslubu</span><select id="krdCmdSetStyle" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-weight:700;">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px;font-size:12.5px;">' +
+          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>⏱️ Dakikalık Soru Limiti</span><input type="number" id="krdCmdSetRate" min="1" max="60" value="' + Number(d.rateLimitPerMin || 6) + '" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;font-weight:800;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>🎙️ Yorumcu Üslubu</span><select id="krdCmdSetStyle" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;font-weight:700;">' +
             '<option value="analist" ' + ((d.personaStyle || 'analist') === 'analist' ? 'selected' : '') + '>📊 Resmi Spor Analisti</option>' +
             '<option value="spiker" ' + (d.personaStyle === 'spiker' ? 'selected' : '') + '>🔥 Esprili Spor Spikeri</option>' +
             '<option value="kisa" ' + (d.personaStyle === 'kisa' ? 'selected' : '') + '>⚡ Kısa & İstatistik Odaklı</option>' +
           '</select></label>' +
         '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:12px;">' +
+        '<div style="display:flex;flex-direction:column;gap:7px;margin-bottom:10px;font-size:12.5px;">' +
           '<label style="color:#93c5fd;font-weight:700;">📋 Herkese Görünür AI Kuralları</label>' +
-          '<textarea id="krdCmdSetRules" rows="2" maxlength="1200" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;">' + esc(d.publicRules || '') + '</textarea>' +
+          '<textarea id="krdCmdSetRules" rows="2" maxlength="1200" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;">' + esc(d.publicRules || '') + '</textarea>' +
           '<label style="color:#c4b5fd;font-weight:700;">🧠 Arka Plan Özel Talimatı (Gizli)</label>' +
-          '<input type="text" id="krdCmdSetNote" maxlength="500" value="' + esc(d.customNote || '') + '" placeholder="Örn: Averaj farkını ve disiplin kurallarını vurgula..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;" />' +
+          '<input type="text" id="krdCmdSetNote" maxlength="500" value="' + esc(d.customNote || '') + '" placeholder="Örn: Averaj farkını ve disiplin kurallarını vurgula..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 9px;" />' +
         '</div>' +
-        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
           '<button type="button" class="krd-act-btn gold" onclick="window.krdSaveCmdAiSettingsDrawer(false)">💾 Ayarları Kaydet</button>' +
           '<button type="button" class="krd-act-btn" onclick="window.krdSaveCmdAiSettingsDrawer(true)">🧹 Önbelleği Sıfırla</button>' +
-          '<span id="krdCmdSetFeedback" style="font-size:11.5px;color:#cbd5e1;"></span>' +
+          '<span id="krdCmdSetFeedback" style="font-size:12px;color:#cbd5e1;"></span>' +
         '</div>';
     } catch (e) {
-      slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Hata: ' + esc(e.message) + '</div>';
+      slot.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-weight:900;color:#fca5a5;font-size:13.5px;">⚠️ Bağlantı Hatası</span>' +
+          '<button type="button" class="krd-act-btn" onclick="window.krdCloseCmdModal()">✕ Kapat</button>' +
+        '</div>' +
+        '<div style="color:#fca5a5;font-size:12.5px;padding:10px;">' + esc(e.message) + '</div>';
     }
   };
   window.krdSaveCmdAiSettingsDrawer = async function (clearOnly) {
