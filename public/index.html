@@ -3244,17 +3244,17 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   }
   @media (max-width: 899px) {
     #app .card.tw { overflow-x: hidden !important; padding: 8px 6px !important; }
-    #app .card.tw table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 12.5px !important; }
+    #app .card.tw table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 11.5px !important; }
     #app .card.tw table th:nth-child(4), #app .card.tw table td:nth-child(4),
     #app .card.tw table th:nth-child(5), #app .card.tw table td:nth-child(5),
-    #app .card.tw table th:nth-child(6), #app .card.tw table td:nth-child(6),
-    #app .card.tw table th:nth-child(7), #app .card.tw table td:nth-child(7),
-    #app .card.tw table th:nth-child(8), #app .card.tw table td:nth-child(8) { display: none !important; }
-    #app .card.tw table th:nth-child(1), #app .card.tw table td:nth-child(1) { width: 28px !important; text-align: center !important; }
+    #app .card.tw table th:nth-child(6), #app .card.tw table td:nth-child(6) { display: none !important; }
+    #app .card.tw table th:nth-child(1), #app .card.tw table td:nth-child(1) { width: 24px !important; padding-left: 2px !important; padding-right: 2px !important; text-align: center !important; }
     #app .card.tw table th:nth-child(2), #app .card.tw table td:nth-child(2) { width: auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
     #app .card.tw table th:nth-child(3), #app .card.tw table td:nth-child(3),
+    #app .card.tw table th:nth-child(7), #app .card.tw table td:nth-child(7),
+    #app .card.tw table th:nth-child(8), #app .card.tw table td:nth-child(8),
     #app .card.tw table th:nth-child(9), #app .card.tw table td:nth-child(9),
-    #app .card.tw table th:nth-child(10), #app .card.tw table td:nth-child(10) { width: 34px !important; text-align: center !important; }
+    #app .card.tw table th:nth-child(10), #app .card.tw table td:nth-child(10) { width: 29px !important; padding-left: 2px !important; padding-right: 2px !important; text-align: center !important; font-variant-numeric: tabular-nums; }
     #krdAiFab { width: 50px !important; height: 50px !important; min-width: 50px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; bottom: 82px !important; right: 14px !important; }
     #krdAiFab span, #krdAiFab small, #krdAiFab .krd-ai-label, #krdAiFab > div:not(:first-child) { display: none !important; }
   }
@@ -9571,7 +9571,7 @@ window.adminClTab = function() {
             '</div>' +
           '</div>' +
           '<div class="krd-studio-actions">' +
-            '<button type="button" class="krd-studio-pill chat" id="krdStudioChatBtn">💬 Sohbet</button>' +
+            '' +
             '<button type="button" class="krd-studio-pill bell" id="krdStudioBellBtn" title="Bildirimleri Aç">🔔</button>' +
             '<button type="button" class="krd-studio-pill theme" id="krdStudioThemeBtn">' + (themeNames[curTheme] || '🌌 Gece') + '</button>' +
           '</div>' +
@@ -15494,7 +15494,7 @@ window.adminClTab = function() {
 </script>
 <style id="krdFinalPolish2026">
   /* Header Sohbet butonunu kesinlikle gizle */
-  #krdTopChatPill, #krdTopLeftDock #krdTopChatPill {
+  #krdTopChatPill, #krdTopLeftDock #krdTopChatPill, #krdTopQuickBar, #krdStudioChatBtn {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;

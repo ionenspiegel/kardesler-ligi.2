@@ -2008,7 +2008,8 @@
 
       quickBar = document.createElement('div');
       quickBar.id = 'krdTopQuickBar';
-      quickBar.innerHTML = '<span style="font-weight:700;color:#94a3b8">⚽ Canlı Lig Sohbeti</span>';
+      quickBar.style.display = 'none';
+      quickBar.innerHTML = '';
       tickerRow.parentElement.insertBefore(quickBar, tickerRow);
     }
 
