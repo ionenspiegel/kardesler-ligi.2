@@ -12750,6 +12750,71 @@ window.adminClTab = function() {
     nav.style.setProperty('padding', '5px 3px calc(6px + env(safe-area-inset-bottom, 0px)) 3px', 'important');
   }
 
+  function renderTeamsProContent(view) {
+    if (!view) return;
+    var rows = [];
+    try {
+      if (typeof liveStandings === 'function') rows = liveStandings().rows || [];
+    } catch (_) {}
+    if (!rows.length && window.S && Array.isArray(window.S.table) && window.S.table.length) {
+      rows = window.S.table.slice();
+    }
+    if (!rows.length && window.S && Array.isArray(window.S.teams) && window.S.teams.length) {
+      rows = window.S.teams.map(function (t) {
+        return { id: t.id, name: t.name, short: t.short, color: t.color, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
+      });
+    }
+    var esc = function (s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    var html = '<div style="padding:14px 12px 96px;max-width:960px;margin:0 auto;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">' +
+      '<h2 style="margin:0;font-size:20px;font-weight:900;color:#f8fafc;">🛡️ Takımlar (' + rows.length + ')</h2>' +
+      '<button type="button" id="krdTeamsBackBtn" style="background:rgba(30,41,59,0.9);color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;">← Ana Sayfa</button>' +
+      '</div>';
+    if (!rows.length) {
+      html += '<div class="card empty" style="padding:20px;border-radius:14px;text-align:center;color:#cbd5e1;">Henüz lige eklenmiş takım yok.</div>';
+    } else {
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">' +
+        rows.map(function (t, i) {
+          var avNum = Number(t.gd != null ? t.gd : ((t.gf || 0) - (t.ga || 0)));
+          var av = (avNum > 0 ? '+' : '') + avNum;
+          var badge = esc((t.short || t.name || '?').slice(0, 3).toUpperCase());
+          return '<button type="button" class="card krd-teams-pro-card" data-team-id="' + Number(t.id) + '" style="text-align:left;padding:13px;border-radius:14px;cursor:pointer;display:grid;gap:8px;width:100%;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.85));border:1px solid rgba(148,163,184,0.28);color:#f8fafc;">' +
+            '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+            '<span style="width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;background:' + esc(t.color || '#1e293b') + ';color:#fff;flex-shrink:0;border:1px solid rgba(255,255,255,0.2);">' + badge + '</span>' +
+            '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:13.5px;font-weight:800;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#' + (i + 1) + ' ' + esc(t.name) + '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;">' + (t.w || 0) + 'G · ' + (t.d || 0) + 'B · ' + (t.l || 0) + 'M</div>' +
+            '</div></div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid rgba(148,163,184,0.16);padding-top:7px;">' +
+            '<span>O:' + (t.p || 0) + ' · AG:' + (t.gf || 0) + ' · YG:' + (t.ga || 0) + '</span>' +
+            '<b style="color:#fde047;">' + (t.pts || 0) + ' P (' + av + ')</b>' +
+            '</div></button>';
+        }).join('') +
+      '</div>';
+    }
+    html += '</div>';
+    view.innerHTML = html;
+
+    var backBtn = view.querySelector('#krdTeamsBackBtn');
+    if (backBtn) backBtn.onclick = function () {
+      closeTeamsProScreen();
+      if (typeof window.krdSwitchMobileView === 'function') window.krdSwitchMobileView('all');
+    };
+    Array.from(view.querySelectorAll('.krd-teams-pro-card')).forEach(function (card) {
+      card.onclick = function () {
+        var tid = Number(card.getAttribute('data-team-id'));
+        closeTeamsProScreen();
+        if (typeof window.openKrdTeamProfile === 'function') {
+          window.openKrdTeamProfile(tid);
+        } else {
+          try { selTeam = tid; render(); } catch (_) {}
+        }
+      };
+    });
+  }
+
   function openTeamsProScreen() {
     document.body.classList.add('krd-teams-open');
     var appEl = document.getElementById('app');
@@ -12762,6 +12827,7 @@ window.adminClTab = function() {
       appEl.parentNode.insertBefore(view, appEl.nextSibling);
     }
     if (view) {
+      renderTeamsProContent(view);
       view.classList.add('active');
       view.style.setProperty('display', 'block', 'important');
     }
@@ -12796,7 +12862,8 @@ window.adminClTab = function() {
     var clicked = e.target && e.target.closest ? e.target.closest('button, a') : null;
     if (!clicked) return;
 
-    if (clicked.id === 'krdNavTeamsBtn' || (clicked.textContent || '').trim() === 'Takımlar') {
+    var inAdmin = document.body.classList.contains('krd-is-admin') || Boolean(clicked.closest('.adm-tabs-grid'));
+    if (clicked.id === 'krdNavTeamsBtn' || (!inAdmin && clicked.closest('#krdBottomNavBar') && (clicked.textContent || '').trim() === 'Takımlar')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       openTeamsProScreen();
