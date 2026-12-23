@@ -224,21 +224,74 @@
     }
   };
 
+  function showCmdNotice(msg) {
+    let el = document.getElementById('krdCmdNoticeBar');
+    const host = document.getElementById('krdAdminGlassControlBox') || document.getElementById('krdCmdKpiGrid');
+    if (!el && host && host.parentNode) {
+      el = document.createElement('div');
+      el.id = 'krdCmdNoticeBar';
+      el.style.cssText = 'font-size:11.5px;font-weight:800;color:#bae6fd;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);border-radius:10px;padding:6px 10px;margin:0 0 8px 0;display:none;transition:opacity .2s;';
+      host.parentNode.insertBefore(el, host);
+    }
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._krdTimer);
+    el._krdTimer = setTimeout(function () { el.style.display = 'none'; }, 2400);
+  }
+  window.krdShowCmdNotice = showCmdNotice;
+
   function syncTierButtons() {
     const pubPro = (window.__krdAiTier || 'lite') === 'pro';
-    const pL = document.getElementById('krdPubBtnLite');
-    const pP = document.getElementById('krdPubBtnPro');
-    if (pL) pL.className = 'krd-tier-btn' + (!pubPro ? ' active-lite' : '');
-    if (pP) pP.className = 'krd-tier-btn' + (pubPro ? ' active-pro' : '');
+    document.querySelectorAll('[data-krd-act="pub-lite"], #krdPubBtnLite').forEach(function (el) {
+      el.className = 'krd-tier-btn' + (!pubPro ? ' active-lite' : '');
+    });
+    document.querySelectorAll('[data-krd-act="pub-pro"], #krdPubBtnPro').forEach(function (el) {
+      el.className = 'krd-tier-btn' + (pubPro ? ' active-pro' : '');
+    });
 
     const admPro = (window.__krdAdminTier || 'pro') === 'pro';
-    const aL = document.getElementById('krdAdmBtnLite');
-    const aP = document.getElementById('krdAdmBtnPro');
-    if (aL) aL.className = 'krd-tier-btn' + (!admPro ? ' active-lite' : '');
-    if (aP) aP.className = 'krd-tier-btn' + (admPro ? ' active-pro' : '');
+    document.querySelectorAll('[data-krd-act="adm-lite"], #krdAdmBtnLite').forEach(function (el) {
+      el.className = 'krd-tier-btn' + (!admPro ? ' active-lite' : '');
+    });
+    document.querySelectorAll('[data-krd-act="adm-pro"], #krdAdmBtnPro').forEach(function (el) {
+      el.className = 'krd-tier-btn' + (admPro ? ' active-pro' : '');
+    });
   }
 
   document.addEventListener('click', function (e) {
+    const cmdBtn = e.target && e.target.closest ? e.target.closest('#krdAdmClearBtn, #krdAdminOpenSettingsBtn, #krdAdminOpenLogsBtn, #krdAdminTickerPubBtn, #krdAdminTickerClrBtn, #krdCmdBtnKick, #krdCmdBtnBulletin, #krdCmdBtnActChart, #krdCmdBtnTech, #krdAdminAdvisorBtn') : null;
+    if (cmdBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = cmdBtn.id;
+      if (id === 'krdAdmClearBtn') {
+        window.__krdAdminChatHistory = [];
+        saveAdminChat();
+        renderAdminCommandChat();
+        showCmdNotice('🧹 Sohbet geçmişi temizlendi.');
+      } else if (id === 'krdAdminOpenSettingsBtn') {
+        if (typeof window.krdLoadCmdAiSettingsDrawer === 'function') window.krdLoadCmdAiSettingsDrawer();
+      } else if (id === 'krdAdminOpenLogsBtn') {
+        if (typeof window.krdLoadPublicAiLogsPanel === 'function') window.krdLoadPublicAiLogsPanel(true);
+      } else if (id === 'krdAdminTickerPubBtn') {
+        const ti = document.getElementById('krdAdminTickerInp');
+        if (typeof window.krdPublishLiveTicker === 'function') window.krdPublishLiveTicker(ti ? ti.value : '', cmdBtn);
+      } else if (id === 'krdAdminTickerClrBtn') {
+        if (typeof window.krdClearLiveTicker === 'function') window.krdClearLiveTicker(cmdBtn);
+      } else if (id === 'krdCmdBtnKick') {
+        window.krdAskAdminAdvisor('Ligdeki tüm takımların gerçek oynadığı maç sayılarını ve hükmen mağlubiyetlerini incele. Ligden kimi atmalıyım, kimlere uyarı vermeliyim?');
+      } else if (id === 'krdCmdBtnBulletin') {
+        window.krdRefreshAdminTelemetry('discipline');
+      } else if (id === 'krdCmdBtnActChart') {
+        window.krdRefreshAdminTelemetry('activity-chart');
+      } else if (id === 'krdCmdBtnTech') {
+        window.krdAskAdminAdvisor('Sitenin teknik mimarisini, PostgreSQL tablolarını, Şampiyonlar Ligi modülünü ve iyileştirme önerilerini özetle.');
+      } else if (id === 'krdAdminAdvisorBtn') {
+        window.krdAskAdminAdvisor();
+      }
+      return;
+    }
     const btn = e.target && e.target.closest ? e.target.closest('[data-krd-act]') : null;
     if (!btn) return;
     e.preventDefault();
@@ -246,8 +299,8 @@
     const act = btn.getAttribute('data-krd-act');
     if (act === 'pub-lite') { window.__krdAiTier = 'lite'; localStorage.setItem('krd_ai_tier', 'lite'); syncTierButtons(); }
     else if (act === 'pub-pro') { window.__krdAiTier = 'pro'; localStorage.setItem('krd_ai_tier', 'pro'); syncTierButtons(); }
-    else if (act === 'adm-lite') { window.__krdAdminTier = 'lite'; localStorage.setItem('krd_admin_tier', 'lite'); syncTierButtons(); }
-    else if (act === 'adm-pro') { window.__krdAdminTier = 'pro'; localStorage.setItem('krd_admin_tier', 'pro'); syncTierButtons(); }
+    else if (act === 'adm-lite') { window.__krdAdminTier = 'lite'; localStorage.setItem('krd_admin_tier', 'lite'); syncTierButtons(); showCmdNotice('⚡ KRD AI Lite modu aktif (hızlı yanıt).'); }
+    else if (act === 'adm-pro') { window.__krdAdminTier = 'pro'; localStorage.setItem('krd_admin_tier', 'pro'); syncTierButtons(); showCmdNotice('💎 KRD AI Pro modu aktif (derin analiz).'); }
     else if (act === 'pub-chart') { window.krdRenderStandingsChart('krdPubChartSlot'); }
     else if (act === 'adm-chart') { window.krdRenderStandingsChart('krdAdminChartSlot'); }
     else if (act === 'dl-chart') {
@@ -637,6 +690,7 @@
       const reply = (d && d.reply) ? cleanBrand(d.reply) : ('⚠️ Hata: ' + ((d && (d.err || d.error)) || 'Yanıt alınamadı'));
       window.__krdAdminChatHistory.push({ role: 'ai', text: reply, tier: activeTier });
       saveAdminChat();
+      if (typeof window.krdAddTokUsage === 'function' && d && d.reply) window.krdAddTokUsage(q, reply);
       if (stream) renderAdminCommandChat();
     } catch (e) {
       if (typing.parentNode) typing.remove();
@@ -689,28 +743,8 @@
         '<button type="button" id="krdAdminAdvisorBtn">Gönder ➤</button>' +
       '</div>';
 
-    document.getElementById('krdAdmClearBtn').addEventListener('click', function () {
-      window.__krdAdminChatHistory = [];
-      saveAdminChat();
-      renderAdminCommandChat();
-    });
-    document.getElementById('krdCmdBtnKick').addEventListener('click', function () {
-      window.krdAskAdminAdvisor('Ligdeki tüm takımların gerçek oynadığı maç sayılarını ve hükmen mağlubiyetlerini incele. Ligden kimi atmalıyım, kimlere uyarı vermeliyim?');
-    });
-    document.getElementById('krdCmdBtnBulletin').addEventListener('click', function () {
-      window.krdRefreshAdminTelemetry('discipline');
-    });
-    document.getElementById('krdCmdBtnActChart').addEventListener('click', function () {
-      window.krdRefreshAdminTelemetry('activity-chart');
-    });
-    document.getElementById('krdCmdBtnTech').addEventListener('click', function () {
-      window.krdAskAdminAdvisor('Sitenin teknik mimarisini, PostgreSQL tablolarını, Şampiyonlar Ligi modülünü ve iyileştirme önerilerini özetle.');
-    });
     document.getElementById('krdAdminAdvisorInp').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); window.krdAskAdminAdvisor(); }
-    });
-    document.getElementById('krdAdminAdvisorBtn').addEventListener('click', function () {
-      window.krdAskAdminAdvisor();
     });
 
     renderAdminCommandChat();
@@ -742,6 +776,7 @@
     try { localStorage.setItem('krd_tok_stats_v1', JSON.stringify(st)); } catch (_) {}
     updateAdminTokenBadge();
   }
+  window.krdAddTokUsage = addTokUsage;
   function updateAdminTokenBadge() {
     const st = getTokStats();
     const b = document.getElementById('krdAdmTokBadge');
@@ -815,15 +850,22 @@
 
   // --- B. YONETICI EKRANI: ANA MENU AI KAYITLARI (GORUNTULE / EKLE / DUZENLE / SIL) ---
   window.__krdCachedAiLogs = [];
-  window.krdLoadPublicAiLogsPanel = async function () {
+  window.krdLoadPublicAiLogsPanel = async function (toggle) {
     const slot = document.getElementById('krdAdminAiLogsDrawer');
     if (!slot) return;
+    if (toggle && slot.style.display === 'block') {
+      slot.style.display = 'none';
+      return;
+    }
+    const setSlot = document.getElementById('krdAdminAiSettingsDrawer');
+    if (setSlot) setSlot.style.display = 'none';
     slot.style.display = 'block';
     slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ Ana menü KRD AI yazışma kayıtları yükleniyor...</div>';
+    try { slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
     try {
       const r = await fetch('/api/ai-logs?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
-      const d = await r.json();
-      if (!r.ok || !d.ok) { slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Kayıtlar alınamadı: ' + esc((d && d.error) || 'Yetki hatası') + '</div>'; return; }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Kayıtlar alınamadı: ' + esc((d && d.error) || ('HTTP ' + r.status + ' — Yönetici girişi yapın')) + '</div>'; return; }
       window.__krdCachedAiLogs = Array.isArray(d.logs) ? d.logs : [];
       renderAdminLogsDrawer();
     } catch (e) { slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Hata: ' + esc(e.message) + '</div>'; }
@@ -948,9 +990,12 @@
       slot.style.display = 'none';
       return;
     }
+    const logsSlot = document.getElementById('krdAdminAiLogsDrawer');
+    if (logsSlot) logsSlot.style.display = 'none';
     delete slot.dataset.forceReload;
     slot.style.display = 'block';
     slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ AI ayarları yükleniyor...</div>';
+    try { slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
     try {
       const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
@@ -1080,28 +1125,24 @@
     if (kpiGrid && !document.getElementById('krdAdminGlassControlBox')) {
       const box = document.createElement('div');
       box.id = 'krdAdminGlassControlBox';
-      box.style.cssText = 'background:linear-gradient(145deg,rgba(11,19,43,.92),rgba(15,23,42,.95));border:1px solid rgba(56,189,248,.32);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 8px 24px rgba(2,6,23,.45);display:flex;flex-direction:column;gap:8px;';
+      box.style.cssText = 'position:relative;z-index:20;pointer-events:auto;background:linear-gradient(145deg,rgba(11,19,43,.94),rgba(15,23,42,.97));border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 8px 24px rgba(2,6,23,.45);display:flex;flex-direction:column;gap:8px;';
       box.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
           '<span id="krdAdmTokBadge" style="font-size:11px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);border:1px solid rgba(56,189,248,.3);padding:3px 9px;border-radius:999px;">📊 Token: 0 oturum / 0 toplam</span>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-            '<button type="button" id="krdAdminOpenSettingsBtn" class="krd-act-btn gold" style="background:linear-gradient(135deg,#4c1d95,#6d28d9);border-color:rgba(196,181,253,.55);color:#fff;">⚙️ AI Ayarları</button>' +
-            '<button type="button" id="krdAdminOpenLogsBtn" class="krd-act-btn" style="background:linear-gradient(135deg,#0f172a,#1e293b);border-color:rgba(56,189,248,.5);color:#7dd3fc;">📜 Ana Menü AI Kayıtları (Ekle / Düzenle / Sil)</button>' +
+            '<button type="button" id="krdAdminOpenSettingsBtn" class="krd-act-btn gold" style="pointer-events:auto;touch-action:manipulation;background:linear-gradient(135deg,#4c1d95,#6d28d9);border-color:rgba(196,181,253,.55);color:#fff;">⚙️ AI Ayarları</button>' +
+            '<button type="button" id="krdAdminOpenLogsBtn" class="krd-act-btn" style="pointer-events:auto;touch-action:manipulation;background:linear-gradient(135deg,#0f172a,#1e293b);border-color:rgba(56,189,248,.5);color:#7dd3fc;">📜 Ana Menü AI Kayıtları (Ekle / Düzenle / Sil)</button>' +
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(2,6,23,.65);border:1px solid rgba(250,204,21,.28);border-radius:10px;padding:6px 8px;">' +
           '<span style="font-size:11px;font-weight:900;color:#fde047;white-space:nowrap;">🚨 Duyuru Bandı:</span>' +
           '<input type="text" id="krdAdminTickerInp" placeholder="Ana sayfa üstünde kayacak duyuruyu yaz..." style="flex:1;min-width:160px;background:transparent;color:#fff;border:none;outline:none;font-size:12px;padding:4px 6px;" />' +
-          '<button type="button" id="krdAdminTickerPubBtn" class="krd-act-btn gold" style="padding:4px 10px;">🚀 Yayınla</button>' +
-          '<button type="button" id="krdAdminTickerClrBtn" class="krd-act-btn" style="padding:4px 9px;">🗑️ Kaldır</button>' +
+          '<button type="button" id="krdAdminTickerPubBtn" class="krd-act-btn gold" style="padding:4px 10px;pointer-events:auto;touch-action:manipulation;">🚀 Yayınla</button>' +
+          '<button type="button" id="krdAdminTickerClrBtn" class="krd-act-btn" style="padding:4px 9px;pointer-events:auto;touch-action:manipulation;">🗑️ Kaldır</button>' +
         '</div>' +
         '<div id="krdAdminAiSettingsDrawer" style="display:none;background:rgba(10,12,32,.97);border:1px solid rgba(167,139,250,.45);border-radius:11px;padding:10px;"></div>' +
         '<div id="krdAdminAiLogsDrawer" style="display:none;background:rgba(5,10,26,.96);border:1px solid rgba(56,189,248,.38);border-radius:11px;padding:10px;"></div>';
       kpiGrid.parentNode.insertBefore(box, kpiGrid);
-      document.getElementById('krdAdminTickerPubBtn').onclick = function () { window.krdPublishLiveTicker(document.getElementById('krdAdminTickerInp').value, this); };
-      document.getElementById('krdAdminTickerClrBtn').onclick = function () { window.krdClearLiveTicker(this); };
-      document.getElementById('krdAdminOpenLogsBtn').onclick = function () { window.krdLoadPublicAiLogsPanel(); };
-      document.getElementById('krdAdminOpenSettingsBtn').onclick = function () { window.krdLoadCmdAiSettingsDrawer(); };
       fetch('/api/ticker?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { const el = document.getElementById('krdAdminTickerInp'); if (el && d && d.text) el.value = d.text; }).catch(() => {});
       updateAdminTokenBadge();
     }

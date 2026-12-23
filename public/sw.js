@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261224-v10';
+const CACHE = 'krd-cache-20261224-v11';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
@@ -37,7 +37,8 @@ self.addEventListener('fetch', event => {
   ) return;
 
   const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
-  const isStaticAsset = !isHtml && url.pathname !== '/sw.js' && STATIC_EXT.test(url.pathname);
+  const isCodeAsset = !isHtml && /\.(js|css)$/i.test(url.pathname);
+  const isStaticAsset = !isHtml && !isCodeAsset && url.pathname !== '/sw.js' && STATIC_EXT.test(url.pathname);
 
   if (isStaticAsset) {
     event.respondWith(
