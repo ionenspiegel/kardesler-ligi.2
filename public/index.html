@@ -4469,8 +4469,9 @@ function home(){
  const weeks=[...new Set(S.matches.map(m=>m.week))].sort((a,b)=>a-b);
  if(htab==='ozet'&&weeks.length)htab=weeks[0];
  const st=liveStandings(),sb=scorerBoard(),ars=S.archives||[];
- const list=htab==='all'?S.matches:S.matches.filter(m=>m.week===htab);
- const mSec=weeks.length?(list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Bu seçimde maç yok.</div>'):'';
+ const remMatches=S.matches.filter(m=>!m.played).sort((a,b)=>a.week-b.week||a.id-b.id);
+ const list=htab==='all'?S.matches:(htab==='remaining'?remMatches:S.matches.filter(m=>m.week===htab));
+ const mSec=weeks.length?(list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:`<div class="card empty">${htab==='remaining'?'🎉 Tüm maçlar oynandı, kalan maç yok.':'Bu seçimde maç yok.'}</div>`):'';
  return `${window.krdRenderAdminMaintBanner?window.krdRenderAdminMaintBanner():''}${window.krdRenderAnnouncementBanner?window.krdRenderAnnouncementBanner():''}${window.krdRenderRulesCard?window.krdRenderRulesCard():''}${window.krdIsHiddenSection&&window.krdIsHiddenSection('headlines')?'':headlinesSection()}
  <div class="sh"><h2>Puan Durumu</h2>${S.table.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="story={type:\'table\'};render()">📱 Hikâye Kartı</button><button class="sm" onclick="copyTable()">📋 Kopyala</button></div>':''}</div>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
@@ -4478,7 +4479,7 @@ function home(){
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
  ${playoffSection()}
  
- ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="krd-weeks-bar">${weeks.map(w=>`<button type="button" data-week="${w}" class="krd-wk-btn ${htab===w?'on':''}" onclick="event.stopPropagation();htab=${w};window.__krdLastHtab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
+ ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="krd-weeks-bar"><button type="button" data-week="remaining" class="krd-wk-btn ${htab==='remaining'?'on':''}" onclick="event.stopPropagation();htab='remaining';window.__krdLastHtab='remaining';render()">⏳ Kalan (${remMatches.length})</button>${weeks.map(w=>`<button type="button" data-week="${w}" class="krd-wk-btn ${htab===w?'on':''}" onclick="event.stopPropagation();htab=${w};window.__krdLastHtab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
  <section id="krdChampionsMuseum" class="krd-champions-museum">
   <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>
   ${ars.length?`<div class="krd-champions-museum-grid">${ars.map(a=>{const details=archiveCardDetails(a);return `<article class="champ krd-champion-card" onclick="archView=${a.id};render()">
@@ -11083,10 +11084,40 @@ window.adminClTab = function() {
     e.preventDefault();
     e.stopImmediatePropagation();
     var view = item.getAttribute('data-view') || 'all';
-    if (view === 'teams' && typeof window.krdOpenTeamsProScreen === 'function') {
-      window.krdOpenTeamsProScreen();
+    var oldFallback = document.getElementById('krdTeamsFallbackView');
+    if (view === 'teams') {
+      if (typeof window.krdOpenTeamsProScreen === 'function') {
+        window.krdOpenTeamsProScreen();
+        return;
+      }
+      window.krdSwitchMobileView('teams');
+      var appEl = document.getElementById('app');
+      if (appEl) {
+        if (!oldFallback) {
+          oldFallback = document.createElement('section');
+          oldFallback.id = 'krdTeamsFallbackView';
+          oldFallback.style.cssText = 'display:grid;gap:10px;padding:6px 0 80px;';
+          appEl.appendChild(oldFallback);
+        }
+        var rows = (typeof liveStandings === 'function' ? liveStandings().rows : ((window.S && window.S.table) || []));
+        if (!rows.length && window.S && Array.isArray(window.S.teams)) {
+          rows = window.S.teams.map(function(t){ return { id: t.id, name: t.name, short: t.short, color: t.color, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 }; });
+        }
+        var escFn = function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+        oldFallback.innerHTML = '<div class="sh"><h2>🛡️ Takımlar (' + rows.length + ')</h2></div>' +
+          (rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">' + rows.map(function(t, i){
+            var av = (t.gd > 0 ? '+' : '') + (t.gd || 0);
+            return '<button type="button" onclick="if(window.openKrdTeamProfile){window.openKrdTeamProfile(' + Number(t.id) + ');}else{selTeam=' + Number(t.id) + ';render();}" class="card" style="text-align:left;padding:12px;border-radius:14px;cursor:pointer;display:grid;gap:6px;width:100%;">' +
+              '<div style="display:flex;align-items:center;gap:8px;"><span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:10px;background:' + escFn(t.color || '#1e293b') + ';color:#fff;flex-shrink:0;">' + escFn((t.short || t.name || '').slice(0,3).toUpperCase()) + '</span><b style="font-size:14px;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#' + (i+1) + ' ' + escFn(t.name) + '</b></div>' +
+              '<div style="font-size:11.5px;color:#cbd5e1;display:flex;justify-content:space-between;gap:6px;"><span>O:' + (t.p||0) + ' · AG:' + (t.gf||0) + ' · YG:' + (t.ga||0) + '</span><b style="color:#fde047;">' + (t.pts||0) + ' P (' + av + ')</b></div>' +
+            '</button>';
+          }).join('') + '</div>' : '<div class="card empty">Henüz takım yüklenmedi.</div>');
+        oldFallback.style.removeProperty('display');
+        oldFallback.style.display = 'grid';
+      }
       return;
     }
+    if (oldFallback) oldFallback.remove();
     if (typeof window.krdCloseTeamsProScreen === 'function') window.krdCloseTeamsProScreen();
     window.krdSwitchMobileView(view);
   }, true);

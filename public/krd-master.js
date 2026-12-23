@@ -2203,7 +2203,7 @@
     }
 
     if (Date.now() >= DEADLINE_MS && baseAdminText.indexOf('24 kasım salı 22:30') !== -1) {
-      baseAdminText = '📢 H6 Teslim Süresi Tamamlandı • H7 ve Kalan Fikstür Maçları Başladı';
+      baseAdminText = '📢 KRD Ligi Canlı Sonuçlar';
     }
 
     var combined = recentMatchesText
@@ -2228,6 +2228,8 @@
       var played = data.matches
         .filter(function(m) { return Number(m.played) === 1; })
         .sort(function(a, b) {
+          var wb = Number(b.week) - Number(a.week);
+          if (wb !== 0) return wb;
           var ta = a.updated ? new Date(a.updated).getTime() : 0;
           var tb = b.updated ? new Date(b.updated).getTime() : 0;
           if (tb !== ta) return tb - ta;
@@ -2238,10 +2240,10 @@
       recentMatchesText = played.map(function(m) {
         var h = teamMap[String(m.home_id)] || m.home_id;
         var a = teamMap[String(m.away_id)] || m.away_id;
-        return '[H' + m.week + '] ' + h + ' ' + m.hs + ' - ' + m.aws + ' ' + a;
+        return 'H' + m.week + ': ' + h + ' ' + m.hs + '-' + m.aws + ' ' + a;
       }).filter(function(text, index, matches) {
         return matches.indexOf(text) === index;
-      }).join('  |  ');
+      }).join('  •  ');
       applyCombinedTicker();
     } catch (e) {}
   }
