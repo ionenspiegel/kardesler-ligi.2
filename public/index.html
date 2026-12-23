@@ -13484,7 +13484,7 @@ window.adminClTab = function() {
             (window.krdSafeInsertAfterTabs ? window.krdSafeInsertAfterTabs(quickBox, tabsGrid) : ((tabsGrid && tabsGrid.parentNode) ? tabsGrid.parentNode.insertBefore(quickBox, tabsGrid.nextSibling) : (document.querySelector('#app') || document.body).appendChild(quickBox)));
             fetch('/api/krd-extras').then(function(r){ return r.json(); }).then(function(d){
               var ex = (d && d.extras) || {};
-              var mOn = Boolean(ex.maintenance);
+              var mOn = ex.maintenance === true;
               quickBox.innerHTML =
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
                   '<div><div style="font-weight:800;font-size:15px;color:#fbbf24;">🛠️ Bakım Modu & Duyuru Ayarları</div><div style="font-size:11.5px;color:#94a3b8;">Bakım modu açıldığında ziyaretçiler bakım ekranını görür, yöneticiler siteye erişmeye devam eder.</div></div>' +
@@ -15274,13 +15274,30 @@ window.adminClTab = function() {
 <script id="krdSiteExtrasAndRulesJs">
 (function(){
   window.KRD_DEFAULT_RULES = [
-    '1. Adil Oyun & Saygı: Tüm maçlarda sportmenliğe uygun davranılır; hakaret, kışkırtma veya bilerek vakit geçirme yasaktır.',
-    '2. Maç Süresi & Ayarlar: Aksi duyurulmadıkça maçlar lig standart ayarlarında (normal süre, eşit güç/takım kuralı) oynanır.',
-    '3. Maça Çıkmama (Hükmen): Geçerli mazeret bildirmeden maç saatinde hazır olmayan taraf 3-0 hükmen mağlup sayılır.',
-    '4. Skor Bildirimi: Maç bitiminde skor ve gol/asist bilgileri ekran görüntüsü ile yöneticiye iletilir.',
-    '5. Bağlantı Kopması: Bağlantı koparsa kalan dakika kadar yeni maç açılır ve önceki skor korunarak tamamlanır.',
-    '6. Puan & Sıralama: Galibiyet 3, beraberlik 1, mağlubiyet 0 puandır. Eşitlikte sırasıyla Averaj ve Atılan Gol baz alınır.',
-    '7. Şikayet & İtiraz: Kural ihlali veya itirazlar yalnızca yöneticiye bildirilir; nihai karar yönetime aittir.'
+    '== 1. Maç Süresi ve Oyun Ayarları ==',
+    '1. Tüm lig maçları kesin olarak 12–13 dakika üzerinden oynanır.',
+    '2. Maçlar normal oyun hızında, standart lig kuralları ve güncel kadrolarla oynanır; aksi yönetici tarafından duyurulmadıkça özel/hileli ayar, oyuncu formu sabitleme veya manuel müdahale yasaktır.',
+    '3. Lig aşamasında maçlar 90 dakika sonunda berabere biterse uzatma ve penaltı oynanmaz; uzatma ve penaltı yalnızca eleme/play-off turlarında uygulanır.',
+    '4. Ev sahibi takım maç lobisini kurar ve bağlantı sorunu yaşanıyorsa iki tarafın onayıyla lobi kurucusu değiştirilebilir.',
+    '== 2. Puanlama ve Sıralama Sistemi ==',
+    '5. Galibiyet 3 puan, beraberlik 1 puan, mağlubiyet 0 puandır. Ligde hiçbir şekilde ek veya bonus (+) puan verilmez.',
+    '6. Puan eşitliğinde sıralama sırasıyla Genel Averaj → Atılan Gol → İkili Averaj → Daha Az Kart/Disiplin Cezası kriterlerine göre belirlenir.',
+    '== 3. Eksi (-) Puan Cezaları ==',
+    '7. Maça geçerli mazeretsiz çıkmama: 3-0 hükmen mağlubiyet ve -3 puan cezası uygulanır.',
+    '8. Maçtan bilerek çıkma / oyunu terk etme: Maç o anki skor ne olursa olsun rakip lehine en az 3-0 tescil edilir ve terk eden takıma -3 puan cezası verilir.',
+    '9. Skor bildirimini geciktirme veya yanlış/eksik bilgi verme: İlk uyarıdan sonra tekrarı halinde -1 puan cezası uygulanır.',
+    '10. Bilerek vakit geçirme, bug/açık kullanma veya sportmenlik dışı oyun: Yönetici incelemesi sonrası -1 ile -3 puan arası ceza verilir.',
+    '11. Hakaret, küfür, kışkırtma veya tartışmayı büyütme: İlk ihlalde -2 puan, tekrarında -3 puan ve yöneticinin takdirine göre ligden ihraç uygulanır.',
+    '12. Onaysız oyuncu/kadro veya başkasının yerine maça çıkma: İlgili maç 3-0 hükmen mağlubiyet sayılır ve -6 puan cezası kesilir.',
+    '13. Üst üste 2 maç mazeretsiz oynamama: Takım ligden ihraç edilir; oynadığı/kalan maçlar yönetici kararıyla 3-0 hükmen işlenir.',
+    '== 4. Maç Saati, Skor Bildirimi ve Bağlantı Sorunları ==',
+    '14. Haftanın fikstürü açıklandıktan sonra taraflar belirtilen süre içinde maç saatinde anlaşır; maça en fazla 15 dakika gecikme toleransı tanınır.',
+    '15. Maç bitiminde skor, gol ve asist bilgileri ekran görüntüsü ile birlikte yöneticiye iletilir. İki taraf da sonucu doğrulamadan puan tablosuna kesin olarak işlenmez.',
+    '16. Maç sırasında bağlantı koparsa önceki skor korunur ve sadece kalan dakika kadar yeni maç açılır. Kopan dakikadan önceki goller geçerli sayılır; kasıtlı bağlantı kesme tespit edilirse terk etme cezası (-3 puan) uygulanır.',
+    '17. Kasıtsız teknik sorun veya acil mazeret durumunda maç öncesi yöneticiye haber verilmesi zorunludur; haber verilmeden ertelenen maçlar hükmen sayılır.',
+    '== 5. İtiraz, Disiplin ve Yönetim Yetkisi ==',
+    '18. Kural ihlali veya skor itirazları yalnızca kanıt (ekran görüntüsü/kayıt) ile doğrudan yöneticiye bildirilir.',
+    '19. Sezon ortasında kural değişikliği yapılmaz; öngörülemeyen durumlarda ve tüm itirazlarda nihai karar KRD Ligi Yönetimine aittir.'
   ].join('\n');
 
   var CACHE_KEY = 'krd_site_extras_v1';
@@ -15289,6 +15306,9 @@ window.adminClTab = function() {
   }
   function isAdmNow(){
     try { return Boolean(window.ME && window.ME.admin); } catch(e){ return false; }
+  }
+  function isAdminRoute(){
+    try { return /^#\/(krd-kontrol|admin|login)/i.test(String(location.hash || '')); } catch(e){ return false; }
   }
   function readCached(){
     try {
@@ -15307,7 +15327,7 @@ window.adminClTab = function() {
 
   window.krdRenderAdminMaintBanner = function(){
     var ex = window.krdSiteExtras || {};
-    if (!ex.maintenance || !isAdmNow()) return '';
+    if (ex.maintenance !== true || !isAdmNow()) return '';
     var msg = ex.maintenanceMsg || ex.maintNote || 'Sistem bakımda.';
     return '<div id="krdAdminMaintBanner"><span>🛠️ <b>Bakım Modu AKTİF</b> — Ziyaretçiler şu an bakım ekranını görüyor: “' + escHtml(msg) + '”</span><a href="#/krd-kontrol" style="color:#fde047;text-decoration:underline;font-weight:800;">Yönetici Paneli →</a></div>';
   };
@@ -15324,21 +15344,28 @@ window.adminClTab = function() {
     var raw = (typeof ex.rulesText === 'string' && ex.rulesText.trim()) ? ex.rulesText : window.KRD_DEFAULT_RULES;
     var lines = String(raw).split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
     if (!lines.length) return '';
-    return '<details id="krdRulesTopCard"><summary><span>📜 Lig Kuralları (' + lines.length + ' Madde)</span><span style="font-size:12px;color:#cbd5e1;font-weight:600;">Aç / Kapat ▾</span></summary><div class="krd-rules-body">' +
-      lines.map(function(l){ return '<div class="krd-rule-row">' + escHtml(l) + '</div>'; }).join('') +
-      '</div></details>';
+    var ruleCount = lines.filter(function(l){ return !/^==.+==$/.test(l); }).length;
+    var rows = lines.map(function(l){
+      var m = l.match(/^==\s*(.+?)\s*==$/);
+      if (m) {
+        return '<div style="margin-top:6px;padding:4px 4px 2px;font-weight:800;font-size:12.5px;color:#38bdf8;letter-spacing:.2px;">' + escHtml(m[1]) + '</div>';
+      }
+      return '<div class="krd-rule-row">' + escHtml(l) + '</div>';
+    }).join('');
+    return '<details id="krdRulesTopCard"><summary><span>📜 Lig Kuralları (12–13 dk · ' + ruleCount + ' Madde)</span><span style="font-size:12px;color:#cbd5e1;font-weight:600;">Aç / Kapat ▾</span></summary><div class="krd-rules-body">' + rows + '</div></details>';
   };
 
   function syncMaintOverlay(ex){
     var existing = document.getElementById('krdMaintScreen');
-    if (ex.maintenance && !isAdmNow()) {
+    var shouldBlock = Boolean(ex && ex.maintenance === true) && !isAdmNow() && !isAdminRoute();
+    if (shouldBlock) {
       if (!existing) {
         existing = document.createElement('div');
         existing.id = 'krdMaintScreen';
         document.body.appendChild(existing);
       }
       var mMsg = ex.maintenanceMsg || ex.maintNote || 'Fikstür ve puan durumu güncelleniyor. Kısa süre sonra tekrar açılacaktır.';
-      existing.innerHTML = '<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:440px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">' + escHtml(mMsg) + '</p><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button>';
+      existing.innerHTML = '<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:440px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">' + escHtml(mMsg) + '</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button><a href="#/krd-kontrol" style="border:1px solid rgba(250,204,21,0.5);border-radius:10px;padding:10px 16px;color:#fde047;text-decoration:none;font-weight:700;font-size:13px;">🔐 Yönetici Girişi</a></div>';
     } else if (existing) {
       existing.remove();
     }
@@ -15355,6 +15382,10 @@ window.adminClTab = function() {
       try { window.render(); } catch(e){}
     }
   };
+
+  window.addEventListener('hashchange', function(){
+    syncMaintOverlay(window.krdSiteExtras || {});
+  });
 
   function loadFresh(){
     fetch('/api/krd-extras', { credentials: 'same-origin' })

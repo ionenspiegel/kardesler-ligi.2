@@ -395,14 +395,15 @@
     if (!app || !st || !Array.isArray(st.teams) || !st.teams.length || isAdm()) return;
 
     const ex = (window._krdData && window._krdData.extras) || {};
+    const isAdmRoute = /^#\/(krd-kontrol|admin|login)/i.test(String(location.hash || ''));
     let maint = document.getElementById('krdMaintScreen');
-    if (ex.maintenance) {
+    if (ex.maintenance === true && !isAdmRoute) {
       if (!maint) {
         maint = document.createElement('div'); maint.id = 'krdMaintScreen';
         document.body.appendChild(maint);
       }
       const mMsg = ex.maintenanceMsg || ex.maintNote || 'Fikstür ve puan durumu güncelleniyor. Kısa süre sonra tekrar açılacaktır.';
-      maint.innerHTML = `<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:420px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">${esc(mMsg)}</p><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button>`;
+      maint.innerHTML = `<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:420px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">${esc(mMsg)}</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button><a href="#/krd-kontrol" style="border:1px solid rgba(250,204,21,0.5);border-radius:10px;padding:10px 16px;color:#fde047;text-decoration:none;font-weight:700;font-size:13px;">🔐 Yönetici Girişi</a></div>`;
       return;
     } else if (maint) maint.remove();
 
