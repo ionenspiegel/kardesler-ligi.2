@@ -3994,26 +3994,41 @@ function getPenalties(){
  try{const a=JSON.parse(S.settings.penalties||'[]');return Array.isArray(a)?a:[]}catch{return []}
 }
 
+function krdFedCatMeta(x){
+ const pts=Number(x.pts)||0;
+ const c=(x.cat||'').toLowerCase();
+ if(c==='hukmen')return {k:'hukmen',lbl:'Hükmen',ico:'🏳️',col:'#fb7185',cls:'neg'};
+ if(c==='tekrar')return {k:'tekrar',lbl:'Tekrar',ico:'🔄',col:'#38bdf8',cls:'warn'};
+ if(c==='uyari')return {k:'uyari',lbl:'Uyarı',ico:'🟨',col:'#fbbf24',cls:'warn'};
+ if(c==='odul')return {k:'odul',lbl:'Ödül',ico:'🏅',col:'#4ade80',cls:'pos'};
+ if(pts<0)return {k:'ceza',lbl:'Ceza',ico:'⚖️',col:'#f87171',cls:'neg'};
+ if(pts>0)return {k:'odul',lbl:'Ödül',ico:'🏅',col:'#4ade80',cls:'pos'};
+ return {k:'uyari',lbl:'Uyarı / Karar',ico:'🟨',col:'#fbbf24',cls:'warn'};
+}
+
 function disciplineSection(){
  const list=getPenalties();
  if(!list.length)return '';
- const cards=list.slice().reverse().map(x=>{
-  const tm=T(x.team_id);
+ const negCnt=list.filter(x=>Number(x.pts)<0).length;
+ const warnCnt=list.filter(x=>Number(x.pts)===0).length;
+ const posCnt=list.filter(x=>Number(x.pts)>0).length;
+ const cards=list.slice().reverse().map((x,idx)=>{
+  const tm=T(x.team_id)||{id:x.team_id||0,name:x.team||('Takım #'+(x.team_id||'?')),short:'?',color:'#64748b'};
   const pts=Number(x.pts)||0;
-  const cls=pts<0?'neg':pts>0?'pos':'warn';
-  const badgeTxt=pts<0?`${pts} Puan`:pts>0?`+${pts} Puan`:'Uyarı / Yaptırım';
-  const badgeCol=pts<0?'#f87171':pts>0?'#4ade80':'#fbbf24';
-  return `<div class="disc-card ${cls}">
+  const meta=krdFedCatMeta(x);
+  const badgeTxt=pts<0?`${pts} Puan`:pts>0?`+${pts} Puan`:meta.lbl;
+  const decNo=x.decNo||(`KRD-${String(list.length-idx).padStart(2,'0')}`);
+  return `<div class="disc-card ${meta.cls}">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
     <span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${tm.id});}else{selTeam=${tm.id};render();}">${badgePure(tm,26)}<span style="margin-left:6px">${esc(tm.name)}</span></span>
-    <span style="font-weight:900;font-size:13px;color:${badgeCol};white-space:nowrap">${badgeTxt}</span>
+    <span style="font-weight:900;font-size:12.5px;color:${meta.col};white-space:nowrap">${meta.ico} ${badgeTxt}</span>
    </div>
    <div style="font-size:13px;font-weight:700">${esc(x.reason)}</div>
    ${x.sanction?`<div style="font-size:11px;color:#ffd23f">⚠️ Ek Yaptırım: ${esc(x.sanction)}</div>`:''}
-   <div class="mut" style="font-size:11px">${esc(x.date||'')}</div>
+   <div style="display:flex;justify-content:space-between;gap:8px;font-size:10.5px" class="mut"><span>#${esc(decNo)} · ${meta.lbl}${x.week?` · H${esc(x.week)}`:''}</span><span>${esc(x.date||'')}</span></div>
   </div>`;
  }).join('');
- return `<div class="sh"><h2>🏛️ KRD Federasyonu • Disiplin Kurulu</h2><span class="mut">${list.length} karar</span></div><div class="card"><div class="disc-grid">${cards}</div></div>`;
+ return `<div class="sh"><h2>🏛️ KRD Federasyonu • Disiplin Kurulu</h2><span class="mut">${list.length} karar (${negCnt} ceza · ${warnCnt} uyarı/tekrar · ${posCnt} ödül)</span></div><div class="card"><div class="disc-grid">${cards}</div></div>`;
 }
 
 async function addPenalty(e){
@@ -4023,40 +4038,86 @@ async function addPenalty(e){
  const pts=Number(f.pts.value)||0;
  const reason=f.reason.value.trim();
  const sanction=f.sanction.value.trim();
+ const cat=(f.cat&&f.cat.value)||'';
+ const week=(f.week&&f.week.value.trim())||'';
  if(!team_id||!reason)return false;
  const list=getPenalties();
  const now=new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
- list.push({id:Date.now(),team_id,pts,reason,sanction,date:now});
- await act(()=>api('PUT','/api/admin/settings',{penalties:JSON.stringify(list)}),pts<0?'Ceza puanı işlendi':pts>0?'Ödül puanı eklendi':'Disiplin kaydı eklendi');
+ const decNo=`KRD-S4-${String(list.length+1).padStart(2,'0')}`;
+ list.push({id:Date.now(),decNo,team_id,pts,cat,week,reason,sanction,date:now});
+ await act(()=>api('PUT','/api/admin/settings',{penalties:JSON.stringify(list)}),pts<0?'Federasyon ceza kararı işlendi':pts>0?'Federasyon ödül kararı eklendi':'Federasyon kararı yayınlandı');
  return false;
 }
 
 async function delPenalty(id){
- if(!confirm('Bu ceza/puan kaydını silip puanı geri almak istiyor musun?'))return;
+ if(!confirm('Bu federasyon kararını silip puan etkisini geri almak istiyor musun?'))return;
  const list=getPenalties().filter(x=>x.id!==id);
- await act(()=>api('PUT','/api/admin/settings',{penalties:JSON.stringify(list)}),'Kayıt silindi ve puan güncellendi');
+ await act(()=>api('PUT','/api/admin/settings',{penalties:JSON.stringify(list)}),'Karar silindi ve puan güncellendi');
 }
+
+const KRD_FED_PRESETS={
+ hukmen3:[-3,'Hükmen 3-0 Mağlubiyet (Mazeretsiz Maça Çıkmama)','3-0 Hükmen Tescil','hukmen'],
+ kacma:[-3,'Maçtan Kaçma / Sebepsiz Çıkış','3-0 Hükmen Tescil','hukmen'],
+ gecgelme3:[-3,'İkinci Kez Maça Çıkmama / Tekrarlayan Gecikme','3-0 Hükmen + Son Uyarı','hukmen'],
+ ss_yok:[-1,'Maç Sonu Skor / Ekran Görüntüsü Göndermeme','24 Saat İçinde İbraz Şartı','ceza'],
+ hatali_skor:[-2,'Hatalı / Yanıltıcı Skor Bildirimi','Resmi Sicil Kaydı','ceza'],
+ gecikme:[-1,'Maç Saatine Uymama (15+ Dk Gecikme)','Resmi Sicil Kaydı','ceza'],
+ mactekrar:[0,'Maç Tekrarı Kararı (Bağlantı / Teknik Sorun)','Kalan Dakikadan Oynanır','tekrar'],
+ kufur:[-5,'Küfür / Hakaret / Alay Etme','Son Uyarı - Tekrarında İhraç','ceza'],
+ agir_hakaret:[-6,'Aileye / Kişiliğe Ağır Hakaret','1 Hafta Uzaklaştırma + Gözetim','ceza'],
+ tiktok_kiskirtma:[-2,'TikTok / Sohbet Üzerinden Kışkırtma ve Polemik','Resmi Uyarı','ceza'],
+ itiraz:[-1,'Federasyon / Yönetim Kararına Uygunsuz İtiraz','Sicil Notu İşlendi','ceza'],
+ kirmizi:[-2,'Kırmızı Kart / Kasıtlı Ağır Faul','1 Hafta Gözetim','ceza'],
+ cift_sari:[-1,'Çift Sarı Kart / Tekrarlanan Uyarı Birikimi','Son Uyarı','ceza'],
+ sportmen:[-2,'Sportmenlik Dışı Davranış / Aşırı Vakit Geçirme','Resmi Uyarı','ceza'],
+ uyari:[0,'Resmi Uyarı / Sarı Kart','Tekrarında -2 Puan','uyari'],
+ hile3:[-3,'Hile / Kural İhlali','İnceleme Sonucu Karar','ceza'],
+ hile6:[-6,'Ağır Hile / Şike / Danışıklı Maç Girişimi','1 Sezon Turnuva Gözetimi','ceza'],
+ kol_ihlal:[-6,'Gamepad / Kol Kullanımı (Sadece Telefon Kuralı İhlali)','Maç 3-0 Hükmen + Son Uyarı','hukmen'],
+ hesap_paylas:[-5,'Hesap Paylaşımı / Maça Başkasını Çıkarma','Maç Geçersiz Sayıldı','ceza'],
+ lag_hile:[-4,'Kasıtlı Bağlantı Kesme / Lag Manipülasyonu','Tekrarında İhraç','ceza'],
+ kadro_ihlal:[-2,'Kural Dışı Kadro / Yasaklı Oyuncu Kullanımı','Maç İncelemeye Alındı','ceza'],
+ ihrac:[-6,'Ligden İhraç Kararı','Kalan Maçlar 3-0 Hükmen','hukmen'],
+ gozetim:[0,'Denetimli Gözetim Kararı','Bir Sonraki İhlalde -3 Puan','uyari'],
+ fairplay:[2,'Fair-Play & Örnek Davranış Ödülü','Federasyon Takdir Belgesi','odul'],
+ centilmen:[1,'Haftanın Centilmen Takımı Ödülü','Pozitif Sicil Kaydı','odul'],
+ bonus:[3,'Özel Turnuva / Üstün Performans Bonusu','Resmi Tebrik','odul']
+};
 
 function applyPreset(sel){
  const f=sel.form;
- const map={
-  hukmen3:[-3,'Hükmen 3-0 Mağlubiyet (Mazeretsiz Maça Çıkmama)','3-0 Hükmen Tescil'],
-  hile3:[-3,'Hile / Kural İhlali',''],
-  hile6:[-6,'Ağır Hile / Şike Girişimi','1 Sezon Turnuva Gözetimi'],
-  kacma:[-3,'Maçtan Kaçma / Sebepsiz Çıkış','3-0 Hükmen Tescil'],
-  kufur:[-5,'Küfür / Hakaret / Alay Etme','Son Uyarı - Tekrarında İhraç'],
-  gecikme:[-1,'Maç Saatine Uymama (15+ Dk Gecikme)','Resmi Sicil Kaydı'],
-  kirmizi:[-2,'Kırmızı Kart / Ağır Disiplin İhlali','1 Hafta Gözetim'],
-  sportmen:[-2,'Sportmenlik Dışı Davranış / Vakit Geçirme',''],
-  ihrac:[-6,'Ligden İhraç Kararı','Kalan Maçlar 3-0 Hükmen'],
-  uyari:[0,'Resmi Uyarı / Sarı Kart','Tekrarında -2 Puan'],
-  mactekrar:[0,'Maç Tekrarı Kararı (Bağlantı / Teknik)','Kalan Dakika Oynanır'],
-  fairplay:[2,'Fair-Play & Örnek Davranış Ödülü',''],
-  bonus:[3,'Özel Turnuva / Performans Bonusu','']
- };
- const v=map[sel.value];
- if(v){f.pts.value=v[0];f.reason.value=v[1];f.sanction.value=v[2];}
+ const v=KRD_FED_PRESETS[sel.value];
+ if(v){
+  f.pts.value=v[0];
+  f.reason.value=v[1];
+  f.sanction.value=v[2];
+  if(f.cat&&v[3])f.cat.value=v[3];
+ }
 }
+
+window.krdFedFilter='all';
+window.krdFedSearch='';
+window.krdFedQuick=function(key){
+ const f=document.getElementById('krdFedForm');
+ if(!f)return;
+ const v=KRD_FED_PRESETS[key];
+ if(!v)return;
+ f.pts.value=v[0];
+ f.reason.value=v[1];
+ f.sanction.value=v[2];
+ if(f.cat&&v[3])f.cat.value=v[3];
+ const sel=f.querySelector('select[onchange*="applyPreset"]');
+ if(sel)sel.value=key;
+ f.scrollIntoView({behavior:'smooth',block:'center'});
+ if(window.toast)toast('Şablon forma dolduruldu, takım seçip yayınla.');
+};
+window.krdFedSaveAnnounce=async function(e){
+ e.preventDefault();
+ const inp=e.target.announce;
+ const txt=(inp&&inp.value||'').trim();
+ await act(()=>api('PUT','/api/admin/settings',{announce:txt}),txt?'Federasyon duyurusu yayınlandı':'Duyuru temizlendi');
+ return false;
+};
 
 function copyTable(){
  const rows=liveStandings().rows;
@@ -4948,6 +5009,34 @@ let c='';
     const rem=(S.matches||[]).filter(m=>!m.played&&(Number(m.home_id)===Number(t.id)||Number(m.away_id)===Number(t.id))).length;
     return `<option value="${t.id}">${esc(t.name)} (Kalan: ${rem} maç)</option>`;
   }).join('');
+  const fedNeg=list.filter(x=>Number(x.pts)<0).reduce((a,b)=>a+Number(b.pts),0);
+  const fedPos=list.filter(x=>Number(x.pts)>0).reduce((a,b)=>a+Number(b.pts),0);
+  const fedWarn=list.filter(x=>Number(x.pts)===0).length;
+  const teamStats=(S.teams||[]).map(t=>{
+    const tRecs=list.filter(x=>Number(x.team_id)===Number(t.id));
+    const net=tRecs.reduce((a,b)=>a+(Number(b.pts)||0),0);
+    const negCnt=tRecs.filter(x=>Number(x.pts)<0).length;
+    const status=tRecs.length===0?'Temiz':net<=-5||negCnt>=2?'Disiplinli':net<0?'Takipte':net>0?'Örnek':'Uyarılı';
+    const stCol=status==='Temiz'?'#4ade80':status==='Örnek'?'#38bdf8':status==='Disiplinli'?'#f87171':'#fbbf24';
+    return {t,cnt:tRecs.length,net,negCnt,status,stCol};
+  }).sort((a,b)=>a.net-b.net||b.cnt-a.cnt);
+  const cleanCnt=teamStats.filter(x=>x.negCnt===0).length;
+  const curFilter=window.krdFedFilter||'all';
+  const curSearch=(window.krdFedSearch||'').toLowerCase().trim();
+  const filteredList=list.filter(x=>{
+    const pts=Number(x.pts)||0;
+    const meta=krdFedCatMeta(x);
+    if(curFilter==='neg'&&pts>=0)return false;
+    if(curFilter==='warn'&&pts!==0)return false;
+    if(curFilter==='pos'&&pts<=0)return false;
+    if(curFilter==='hukmen'&&meta.k!=='hukmen')return false;
+    if(curSearch){
+      const tm=T(x.team_id)||{name:x.team||''};
+      const hay=`${tm.name} ${x.reason||''} ${x.sanction||''} ${x.decNo||''}`.toLowerCase();
+      if(!hay.includes(curSearch))return false;
+    }
+    return true;
+  });
   const _cezaExtras=`<div id="krdAdminMasterBox" class="card" style="border:1px solid rgba(244,63,94,0.45)!important;background:linear-gradient(135deg,rgba(136,19,55,0.22),rgba(15,23,42,0.96))!important;margin-top:12px;">
     <h3 style="margin:0 0 6px 0;color:#fda4af;">🚫 Tek Tuşla Ligden Çekme (Kalan Maçları 3-0 Hükmen Yap)</h3>
     <p class="mut" style="font-size:12.5px;margin:0 0 10px 0;">Takımı silmeden geçmiş maç ve gollerini korur; kalan tüm maçlarını rakiplerine otomatik <b>3-0 hükmen</b> yazar.</p>
@@ -4960,58 +5049,132 @@ let c='';
       <span class="mut" style="font-size:12px;">Takımlar, skorlar ve ayarlar tek dosyada iner.</span>
     </div>
   </div>`;
-  const fedNeg=list.filter(x=>Number(x.pts)<0).reduce((a,b)=>a+Number(b.pts),0);
-  const fedPos=list.filter(x=>Number(x.pts)>0).reduce((a,b)=>a+Number(b.pts),0);
-  const fedWarn=list.filter(x=>Number(x.pts)===0).length;
-  c=`<div class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;border:1px solid rgba(250,204,21,.35);background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,27,75,.65));">
-   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">TOPLAM KARAR</div><b style="font-size:17px;color:#fde047;">${list.length}</b></div>
-   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">CEZA PUANI</div><b style="font-size:17px;color:#f87171;">${fedNeg}</b></div>
-   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">UYARI / TEKRAR</div><b style="font-size:17px;color:#fbbf24;">${fedWarn}</b></div>
-   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">ÖDÜL PUANI</div><b style="font-size:17px;color:#4ade80;">+${fedPos}</b></div>
+  c=`<div class="card" style="display:grid;gap:10px;margin-bottom:10px;border:1px solid rgba(250,204,21,.4);background:linear-gradient(135deg,rgba(15,23,42,.97),rgba(30,27,75,.72));">
+   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div>
+     <div style="font-size:16px;font-weight:900;color:#fde047;">🏛️ KRD FEDERASYONU GENEL MERKEZİ</div>
+     <div class="mut" style="font-size:11.5px;">Disiplin Kurulu • Hükmen Karar Masası • Takım Sicil & Resmi Duyuru</div>
+    </div>
+    <span class="tag" style="background:rgba(250,204,21,.15);color:#fde047;border:1px solid rgba(250,204,21,.35);font-weight:800;">26 Hazır Şablon</span>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;">
+    <div style="padding:7px 8px;border-radius:8px;background:rgba(2,6,23,.58);text-align:center;"><div class="mut" style="font-size:10px;">TOPLAM KARAR</div><b style="font-size:17px;color:#fde047;">${list.length}</b></div>
+    <div style="padding:7px 8px;border-radius:8px;background:rgba(2,6,23,.58);text-align:center;"><div class="mut" style="font-size:10px;">CEZA PUANI</div><b style="font-size:17px;color:#f87171;">${fedNeg}</b></div>
+    <div style="padding:7px 8px;border-radius:8px;background:rgba(2,6,23,.58);text-align:center;"><div class="mut" style="font-size:10px;">UYARI / TEKRAR</div><b style="font-size:17px;color:#fbbf24;">${fedWarn}</b></div>
+    <div style="padding:7px 8px;border-radius:8px;background:rgba(2,6,23,.58);text-align:center;"><div class="mut" style="font-size:10px;">ÖDÜL PUANI</div><b style="font-size:17px;color:#4ade80;">+${fedPos}</b></div>
+    <div style="padding:7px 8px;border-radius:8px;background:rgba(2,6,23,.58);text-align:center;"><div class="mut" style="font-size:10px;">TEMİZ SİCİL</div><b style="font-size:17px;color:#38bdf8;">${cleanCnt}/${S.teams.length}</b></div>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <span class="mut" style="font-size:11px;font-weight:700;">Hızlı Şablon:</span>
+    <button type="button" class="xs" onclick="window.krdFedQuick('hukmen3')">🏳️ Hükmen 3-0</button>
+    <button type="button" class="xs" onclick="window.krdFedQuick('kufur')">🤬 Küfür -5</button>
+    <button type="button" class="xs" onclick="window.krdFedQuick('kol_ihlal')">📵 Kol İhlali -6</button>
+    <button type="button" class="xs" onclick="window.krdFedQuick('uyari')">🟨 Uyarı</button>
+    <button type="button" class="xs" onclick="window.krdFedQuick('mactekrar')">🔄 Maç Tekrarı</button>
+    <button type="button" class="xs" onclick="window.krdFedQuick('fairplay')">🤝 Fair-Play +2</button>
+   </div>
   </div>
-  <form class="card" style="display:grid;gap:10px" onsubmit="return addPenalty(event)">
-   <b>🏛️ KRD Federasyonu — Disiplin, Ceza & Karar Masası</b>
+  <form id="krdFedForm" class="card" style="display:grid;gap:10px" onsubmit="return addPenalty(event)">
+   <b>⚖️ Disiplin Kurulu — Yeni Karar / Ceza / Ödül Yayınla</b>
    <div class="row">
     <label>Takım<select aria-label="Secim listesi" name="team_id">${S.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
-    <label>Federasyon Karar Şablonu<select aria-label="Secim listesi" onchange="applyPreset(this)">
-     <option value="">-- Özel Karar --</option>
+    <label>Kategori<select aria-label="Secim listesi" name="cat">
+     <option value="ceza">⚖️ Disiplin / Ceza</option>
+     <option value="hukmen">🏳️ Hükmen Karar</option>
+     <option value="uyari">🟨 Resmi Uyarı</option>
+     <option value="tekrar">🔄 Maç Tekrarı</option>
+     <option value="odul">🏅 Ödül / Fair-Play</option>
+    </select></label>
+    <label style="max-width:110px">Hafta<input name="week" type="number" min="1" placeholder="Ops."></label>
+    <label style="max-width:120px">Puan (+/-)<input name="pts" type="number" value="-3" required></label>
+   </div>
+   <label>Federasyon Karar Şablonu (26 Hazır Karar)<select aria-label="Secim listesi" onchange="applyPreset(this)">
+    <option value="">-- Özel Karar Yaz --</option>
+    <optgroup label="🏳️ Maç & Hükmen Kararları">
      <option value="hukmen3">🏳️ Hükmen 3-0 Mağlubiyet (-3 Puan)</option>
      <option value="kacma">🏃 Maçtan Kaçma / Terk (-3 Puan)</option>
-     <option value="kufur">🤬 Küfür / Hakaret / Dalga (-5 Puan)</option>
-     <option value="hile3">🚨 Hile / Kural İhlali (-3 Puan)</option>
-     <option value="hile6">⛔ Ağır Hile / Şike (-6 Puan)</option>
-     <option value="ihrac">🚫 Ligden İhraç Kararı (-6 Puan)</option>
-     <option value="kirmizi">🟥 Kırmızı Kart / Ağır İhlal (-2 Puan)</option>
-     <option value="sportmen">😤 Vakit Geçirme / Sportmenlik (-2 Puan)</option>
-     <option value="gecikme">⏰ Maç Saatine Uymama (-1 Puan)</option>
-     <option value="uyari">🟨 Sarı Kart / Resmi Uyarı (0 Puan)</option>
+     <option value="gecgelme3">⛔ Tekrarlayan Maça Çıkmama (-3 Puan)</option>
+     <option value="ss_yok">📸 Skor / Ekran Görüntüsü Göndermeme (-1 Puan)</option>
+     <option value="hatali_skor">📝 Hatalı Skor Bildirimi (-2 Puan)</option>
+     <option value="gecikme">⏰ Maç Saatine Uymama 15+ Dk (-1 Puan)</option>
      <option value="mactekrar">🔄 Maç Tekrarı Kararı (0 Puan)</option>
+    </optgroup>
+    <optgroup label="⚖️ Disiplin & Davranış İhlalleri">
+     <option value="kufur">🤬 Küfür / Hakaret / Alay (-5 Puan)</option>
+     <option value="agir_hakaret">🚫 Aileye / Kişiliğe Ağır Hakaret (-6 Puan)</option>
+     <option value="tiktok_kiskirtma">💬 TikTok / Sohbet Kışkırtma (-2 Puan)</option>
+     <option value="itiraz">🗣️ Federasyon Kararına Uygunsuz İtiraz (-1 Puan)</option>
+     <option value="kirmizi">🟥 Kırmızı Kart / Kasıtlı Ağır Faul (-2 Puan)</option>
+     <option value="cift_sari">🟨 Çift Sarı Kart Birikimi (-1 Puan)</option>
+     <option value="sportmen">😤 Sportmenlik Dışı / Vakit Geçirme (-2 Puan)</option>
+     <option value="uyari">🟨 Sarı Kart / Resmi Uyarı (0 Puan)</option>
+     <option value="gozetim">👁️ Denetimli Gözetim Kararı (0 Puan)</option>
+    </optgroup>
+    <optgroup label="🛡️ Hile, Şike & Teknik Kurallar">
+     <option value="kol_ihlal">📵 Gamepad / Kol Kullanımı — Telefon Kuralı (-6 Puan)</option>
+     <option value="hile3">🚨 Hile / Kural İhlali (-3 Puan)</option>
+     <option value="hile6">⛔ Ağır Hile / Şike / Danışıklı Maç (-6 Puan)</option>
+     <option value="hesap_paylas">👥 Hesap Paylaşımı / Başkasını Oynatma (-5 Puan)</option>
+     <option value="lag_hile">📶 Kasıtlı Bağlantı Kesme / Lag Hilesi (-4 Puan)</option>
+     <option value="kadro_ihlal">📋 Kural Dışı Kadro / Yasaklı Oyuncu (-2 Puan)</option>
+     <option value="ihrac">🚫 Ligden İhraç Kararı (-6 Puan)</option>
+    </optgroup>
+    <optgroup label="🏅 Ödül, Fair-Play & Teşvik">
      <option value="fairplay">🤝 Fair-Play Ödülü (+2 Puan)</option>
+     <option value="centilmen">✨ Haftanın Centilmen Takımı (+1 Puan)</option>
      <option value="bonus">🌟 Özel Performans Bonusu (+3 Puan)</option>
-    </select></label>
-    <label style="max-width:130px">Puan (+/-)<input name="pts" type="number" value="-3" required></label>
-   </div>
+    </optgroup>
+   </select></label>
    <div class="row">
-    <label>Gerekçe / Açıklama<input name="reason" placeholder="Örn: Hükmen karar, küfür, maç tekrarı, fair-play..." required maxlength="120"></label>
-    <label>Ek Yaptırım (İsteğe bağlı)<input name="sanction" placeholder="Örn: Son uyarı, 1 maç gözetim..." maxlength="80"></label>
+    <label>Gerekçe / Karar Metni<input name="reason" placeholder="Örn: Hükmen karar, küfür, kol ihlali, maç tekrarı, fair-play..." required maxlength="140"></label>
+    <label>Ek Yaptırım / Not (İsteğe bağlı)<input name="sanction" placeholder="Örn: Son uyarı, 1 hafta gözetim..." maxlength="90"></label>
    </div>
    <button class="pri">🏛️ Kararı Yayınla ve Puan Durumuna Yansıt</button>
   </form>
-  <div class="sh"><h2>📋 Uygulanan Ceza & Ödül Geçmişi (${list.length})</h2></div>
-  <div style="display:grid;gap:8px">${list.length?list.map(x=>{
+  <form class="card" style="display:grid;gap:8px;margin-top:10px;border:1px solid rgba(56,189,248,.32);" onsubmit="return window.krdFedSaveAnnounce(event)">
+   <b>📢 Federasyon Resmi Duyurusu (Ana Sayfa Bandı)</b>
+   <div class="row">
+    <input name="announce" value="${esc((S.settings&&S.settings.announce)||'')}" placeholder="Örn: 4. sezon maçları Pazar 22:00 son tarih. Sadece telefon ile oynanır." style="flex:1;min-width:200px" maxlength="200">
+    <button class="sm pri">Yayınla</button>
+   </div>
+  </form>
+  <div class="sh"><h2>📊 Takım Disiplin & Sicil Tablosu</h2><span class="mut">${teamStats.length} takım</span></div>
+  <div class="card" style="overflow-x:auto;">
+   <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+    <thead><tr style="border-bottom:1px solid rgba(148,163,184,.2);text-align:left;"><th style="padding:6px;">Takım</th><th style="padding:6px;text-align:center;">Karar</th><th style="padding:6px;text-align:center;">Net Puan</th><th style="padding:6px;text-align:right;">Sicil Durumu</th></tr></thead>
+    <tbody>${teamStats.map(r=>`<tr style="border-bottom:1px solid rgba(148,163,184,.1);">
+     <td style="padding:6px;"><span style="display:inline-flex;align-items:center;gap:6px;">${badgePure(r.t,20)}<b>${esc(r.t.name)}</b></span></td>
+     <td style="padding:6px;text-align:center;">${r.cnt}</td>
+     <td style="padding:6px;text-align:center;font-weight:900;color:${r.net<0?'#f87171':r.net>0?'#4ade80':'#cbd5e1'}">${r.net>0?'+'+r.net:r.net}P</td>
+     <td style="padding:6px;text-align:right;"><span class="tag" style="color:${r.stCol};border-color:${r.stCol}55;font-weight:800;">${r.status}</span></td>
+    </tr>`).join('')}</tbody>
+   </table>
+  </div>
+  <div class="sh"><h2>📋 Uygulanan Karar Geçmişi (${filteredList.length}/${list.length})</h2></div>
+  <div class="card" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+   <button type="button" class="xs ${curFilter==='all'?'pri':''}" onclick="window.krdFedFilter='all';render()">Tümü (${list.length})</button>
+   <button type="button" class="xs ${curFilter==='neg'?'pri':''}" onclick="window.krdFedFilter='neg';render()">⚖️ Cezalar</button>
+   <button type="button" class="xs ${curFilter==='hukmen'?'pri':''}" onclick="window.krdFedFilter='hukmen';render()">🏳️ Hükmen</button>
+   <button type="button" class="xs ${curFilter==='warn'?'pri':''}" onclick="window.krdFedFilter='warn';render()">🟨 Uyarı / Tekrar</button>
+   <button type="button" class="xs ${curFilter==='pos'?'pri':''}" onclick="window.krdFedFilter='pos';render()">🏅 Ödüller</button>
+   <input value="${esc(window.krdFedSearch||'')}" oninput="window.krdFedSearch=this.value;render()" placeholder="Takım veya gerekçe ara..." style="flex:1;min-width:150px;padding:6px 10px;">
+  </div>
+  <div style="display:grid;gap:8px">${filteredList.length?filteredList.map(x=>{
    const tm=T(x.team_id)||{name:x.team||('Takım #'+(x.team_id||'?')),short:'?',color:'#64748b'},pts=Number(x.pts)||0;
-   const col=pts<0?'#f87171':pts>0?'#4ade80':'#fbbf24';
-   return `<div class="card row" style="justify-content:space-between">
+   const meta=krdFedCatMeta(x);
+   return `<div class="card row" style="justify-content:space-between;border-left:3px solid ${meta.col};">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+     <span class="tag" style="color:${meta.col};border-color:${meta.col}55;font-size:10.5px;">${meta.ico} ${meta.lbl}</span>
      ${badgePure(tm,24)}<b>${esc(tm.name)}</b>
-     <span style="font-weight:900;color:${col}">${pts>0?'+'+pts:pts}P</span>
+     <span style="font-weight:900;color:${meta.col}">${pts>0?'+'+pts:pts}P</span>
      <span>— ${esc(x.reason)}</span>
      ${x.sanction?`<span class="tag">${esc(x.sanction)}</span>`:''}
-     <span class="mut" style="font-size:11px">(${esc(x.date||'')})</span>
+     ${x.week?`<span class="tag">H${esc(x.week)}</span>`:''}
+     <span class="mut" style="font-size:11px">${x.decNo?`#${esc(x.decNo)} · `:''}(${esc(x.date||'')})</span>
     </div>
     <button type="button" class="xs dng" onclick="delPenalty(${x.id})">Geri Al / Sil</button>
    </div>`;
-  }).join(''):'<div class="card empty">Henüz ceza veya puan işlemi yapılmamış.</div>'}${_cezaExtras}</div>`;
+  }).join(''):'<div class="card empty">Bu filtreye uygun federasyon kararı bulunamadı.</div>'}${_cezaExtras}</div>`;
  }
  if(tab==='sampiyon'){
   const tbl = Array.isArray(S.table) && S.table.length ? S.table : [];
