@@ -9518,7 +9518,7 @@ window.adminClTab = function() {
     notifBtn.innerHTML = '🔔';
     notifBtn.onclick = openTopNotify;
 
-    dock.appendChild(chatBtn);
+    // Sohbet butonu kaldirildi
     dock.appendChild(notifBtn);
     bar.insertBefore(dock, bar.firstChild);
   }
@@ -9868,6 +9868,7 @@ window.adminClTab = function() {
       firstTabs.classList.add('adm-tabs-grid');
     }
 
+    if (!(window.ME && window.ME.admin)) { var _oldTopBar = document.getElementById('krdAdmTopStudioBar'); if (_oldTopBar) _oldTopBar.remove(); return; }
     if (!document.getElementById('krdAdmTopStudioBar')) {
       const bar = document.createElement('div');
       bar.id = 'krdAdmTopStudioBar';
@@ -14027,23 +14028,39 @@ window.adminClTab = function() {
                 '<input id="krdCleanMaintMsgInp" value="' + escAttr(curMsg) + '" placeholder="Bakım ekranı mesajı..." style="margin-top:4px;width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
               '</label>' +
               '<div style="padding:10px 12px;border-radius:12px;background:rgba(2,6,23,0.55);border:1px solid rgba(56,189,248,0.28);">' +
-                '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;cursor:pointer;">' +
+                '<label class="krd-chk-row" style="font-size:12.5px;font-weight:700;color:#7dd3fc;">' +
                   '<input type="checkbox" id="krdAdmAnnOnChk"' + (annOn ? ' checked' : '') + '> 📢 Ana Menü Üst Duyuru Bandını Göster' +
                 '</label>' +
                 '<input id="krdAdmAnnTextInp" value="' + escAttr(annText) + '" placeholder="Örn: Bu akşam 21:00 maçları canlı yayında!" style="margin-top:6px;width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
               '</div>' +
               '<div style="padding:10px 12px;border-radius:12px;background:rgba(2,6,23,0.55);border:1px solid rgba(250,204,21,0.3);">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-                  '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#fde047;cursor:pointer;">' +
+                  '<label class="krd-chk-row" style="font-size:12.5px;font-weight:700;color:#fde047;">' +
                     '<input type="checkbox" id="krdAdmRulesShowChk"' + (showRules ? ' checked' : '') + '> 📜 Kurallar Bölümünü En Üstte Göster' +
                   '</label>' +
                   '<button type="button" id="krdAdmLoadDefRulesBtn" style="border:1px solid rgba(250,204,21,0.45);border-radius:8px;padding:5px 10px;background:#1e293b;color:#fde047;font-size:11.5px;font-weight:700;cursor:pointer;">↺ Varsayılan Kuralları Yükle</button>' +
                 '</div>' +
                 '<textarea id="krdAdmRulesTxt" rows="7" placeholder="Her satıra bir kural yazın..." style="width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:9px 11px;color:#f8fafc;font-size:12.5px;line-height:1.45;resize:vertical;">' + escAttr(rulesText) + '</textarea>' +
               '</div>' +
-              '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:#e2e8f0;padding:4px 2px;">' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="krdAdmHideHeadlinesChk"' + (hideHeadlines ? ' checked' : '') + '> Manşet/Canlı Akışı Gizle</label>' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="krdAdmHideMuseumChk"' + (hideMuseum ? ' checked' : '') + '> Şampiyonlar Müzesini Gizle</label>' +
+              '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#e2e8f0;padding:6px 2px;align-items:center;">' +
+                '<label class="krd-chk-row"><input type="checkbox" id="krdAdmHideHeadlinesChk"' + (hideHeadlines ? ' checked' : '') + '> Manşet/Canlı Akışı Gizle</label>' +
+                '<label class="krd-chk-row"><input type="checkbox" id="krdAdmHideMuseumChk"' + (hideMuseum ? ' checked' : '') + '> Şampiyonlar Müzesini Gizle</label>' +
+              '</div>' +
+              '<div style="padding:11px 12px;border-radius:12px;background:rgba(127,29,29,0.22);border:1px solid rgba(248,113,113,0.4);">' +
+                '<div style="font-weight:800;font-size:13px;color:#fca5a5;margin-bottom:8px;">⛔ Kullanıcı / Takım Kısıtlama & Geçici Kapatma</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;">' +
+                  '<select id="krdResTeamSel" style="background:#020617;border:1px solid rgba(148,163,184,0.35);border-radius:9px;padding:7px 9px;color:#fff;font-size:12px;"></select>' +
+                  '<select id="krdResModeSel" style="background:#020617;border:1px solid rgba(148,163,184,0.35);border-radius:9px;padding:7px 9px;color:#fff;font-size:12px;">' +
+                    '<option value="suspend">⛔ Geçici Kapat (Askıya Al)</option>' +
+                    '<option value="restrict">⚠️ Kısıtla (Uyarı/İzleme)</option>' +
+                  '</select>' +
+                  '<input id="krdResUntilInp" type="date" style="background:#020617;border:1px solid rgba(148,163,184,0.35);border-radius:9px;padding:7px 9px;color:#fff;font-size:12px;" title="Bitiş tarihi (boş bırakılırsa süresiz)">' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                  '<input id="krdResReasonInp" placeholder="Sebep (örn: Maça çıkmama, disiplin cezası...)" style="flex:1;min-width:190px;background:#020617;border:1px solid rgba(148,163,184,0.35);border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;">' +
+                  '<button type="button" id="krdResAddBtn" style="border:none;border-radius:9px;padding:7px 13px;background:#dc2626;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">+ Kısıtlama Ekle</button>' +
+                '</div>' +
+                '<div id="krdResList" style="display:grid;gap:6px;font-size:12px;"></div>' +
               '</div>' +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
                 '<button type="button" id="krdCleanMaintSaveBtn" style="border:none;border-radius:10px;padding:9px 16px;background:#0284c7;color:#fff;font-weight:800;font-size:13px;cursor:pointer;">💾 Tüm Ayarları Kaydet</button>' +
@@ -14101,6 +14118,65 @@ window.adminClTab = function() {
             var ta = document.getElementById('krdAdmRulesTxt');
             if (ta) ta.value = defRules;
           };
+
+          // Kullanici / Takim kisitlama yonetimi
+          if (!Array.isArray(ex.restrictions)) ex.restrictions = [];
+          var resSel = document.getElementById('krdResTeamSel');
+          var teamsList = (window.S && Array.isArray(window.S.teams)) ? window.S.teams : [];
+          if (resSel) {
+            resSel.innerHTML = '<option value="">Takım / Kullanıcı seç...</option>' +
+              teamsList.map(function(t){ return '<option value="' + escAttr(String(t.id)) + '">' + escAttr(String(t.name)) + '</option>'; }).join('');
+          }
+          function renderResList(){
+            var listEl = document.getElementById('krdResList');
+            if (!listEl) return;
+            var arr = Array.isArray(ex.restrictions) ? ex.restrictions : [];
+            if (!arr.length) {
+              listEl.innerHTML = '<div style="color:#94a3b8;font-size:11.5px;">Şu an kısıtlı veya geçici kapatılmış takım/kullanıcı yok.</div>';
+              return;
+            }
+            listEl.innerHTML = arr.map(function(r, idx){
+              var badge = r.mode === 'suspend' ? '⛔ Geçici Kapatıldı' : '⚠️ Kısıtlı';
+              var untilTxt = r.until ? (' · Bitiş: ' + escAttr(r.until)) : ' · Süresiz';
+              var rsnTxt = r.reason ? (' — ' + escAttr(r.reason)) : '';
+              return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:rgba(2,6,23,0.72);border:1px solid rgba(248,113,113,0.35);">' +
+                '<span style="color:#f8fafc;"><b>' + escAttr(r.teamName || ('ID ' + r.teamId)) + '</b> · <span style="color:' + (r.mode === 'suspend' ? '#fca5a5' : '#fde047') + ';">' + badge + '</span>' + untilTxt + rsnTxt + '</span>' +
+                '<button type="button" class="krd-res-rm" data-idx="' + idx + '" style="border:1px solid rgba(148,163,184,0.35);border-radius:7px;padding:4px 9px;background:#1e293b;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;">Kaldır</button>' +
+              '</div>';
+            }).join('');
+            listEl.querySelectorAll('.krd-res-rm').forEach(function(rmBtn){
+              rmBtn.onclick = function(){
+                var i = Number(rmBtn.getAttribute('data-idx'));
+                if (!isNaN(i)) {
+                  ex.restrictions.splice(i, 1);
+                  renderResList();
+                  saveExtras(mOn);
+                }
+              };
+            });
+          }
+          renderResList();
+          var resAddBtn = document.getElementById('krdResAddBtn');
+          if (resAddBtn) resAddBtn.onclick = function(){
+            var tid = (document.getElementById('krdResTeamSel') || {}).value || '';
+            if (!tid) { if (typeof window.toast === 'function') window.toast('Önce takım/kullanıcı seçin', 1); return; }
+            var tmObj = teamsList.find(function(t){ return String(t.id) === String(tid); });
+            var mode = (document.getElementById('krdResModeSel') || {}).value || 'suspend';
+            var until = (document.getElementById('krdResUntilInp') || {}).value || '';
+            var reason = String((document.getElementById('krdResReasonInp') || {}).value || '').trim();
+            ex.restrictions = ex.restrictions.filter(function(r){ return String(r.teamId) !== String(tid); });
+            ex.restrictions.push({
+              teamId: String(tid),
+              teamName: tmObj ? String(tmObj.name) : ('ID ' + tid),
+              mode: mode,
+              until: until,
+              reason: reason,
+              at: new Date().toISOString()
+            });
+            var rInp = document.getElementById('krdResReasonInp'); if (rInp) rInp.value = '';
+            renderResList();
+            saveExtras(mOn);
+          };
         })
         .catch(function(err){
           box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Site ayarları yüklenemedi: ' + ((err && err.message) || 'Bağlantı hatası') + '</div>';
@@ -14115,6 +14191,11 @@ window.adminClTab = function() {
         ev.preventDefault();
         ev.stopPropagation();
         openCleanMaintPanel();
+        return;
+      }
+      if (btn.closest('.adm-tabs-grid') && !btn.closest('#krdQuickMaintBox')) {
+        var openBox = document.getElementById('krdQuickMaintBox');
+        if (openBox) openBox.remove();
       }
     }, true);
   } catch (e) {}
@@ -15409,6 +15490,158 @@ window.adminClTab = function() {
     document.body.classList.toggle('krd-hide-museum', Boolean((window.krdSiteExtras || {}).hideMuseum));
     loadFresh();
   }
+})();
+</script>
+<style id="krdFinalPolish2026">
+  /* Header Sohbet butonunu kesinlikle gizle */
+  #krdTopChatPill, #krdTopLeftDock #krdTopChatPill {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Sampiyonlar Muzesi & YouTube bolumu cakismasini engelle */
+  #app #krdChampionsMuseum,
+  #app #krdYoutubeShowcase,
+  #krdYoutubeShowcase {
+    position: relative !important;
+    z-index: 1 !important;
+    clear: both !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin-top: 22px !important;
+    margin-bottom: 22px !important;
+  }
+  #krdChampionsMuseum .krd-champion-card,
+  #krdChampionsMuseum .krd-champions-museum-grid {
+    position: relative !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Site Yonetim Merkezi checkbox / label hizalama */
+  #krdQuickMaintBox label.krd-chk-row {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+    line-height: 1.35 !important;
+  }
+  #krdQuickMaintBox input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 16px !important;
+    display: inline-block !important;
+    accent-color: #38bdf8;
+  }
+
+  /* Masaustunde mobil alt navigasyon barini kesin gizle */
+  @media (min-width: 900px) {
+    #krdBottomNavBar,
+    .krd-native-bottom-nav,
+    #krdNativeBottomNav,
+    #krdBottomNav,
+    .krd-bottom-nav {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    body.krd-has-bottom-nav {
+      padding-bottom: 28px !important;
+    }
+  }
+
+  /* Mobilde KRD AI butonu alt barin ustune binmesin */
+  @media (max-width: 899px) {
+    #krdAiFab {
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+      right: 10px !important;
+      z-index: 2147482900 !important;
+    }
+  }
+
+  /* Kisitli / gecici kapatilmis takim rozeti */
+  .krd-restricted-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    vertical-align: middle;
+    background: rgba(220, 38, 38, 0.22);
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    color: #fca5a5;
+  }
+  .krd-restricted-pill.warn {
+    background: rgba(202, 138, 4, 0.22);
+    border-color: rgba(250, 204, 21, 0.55);
+    color: #fde047;
+  }
+</style>
+<script id="krdFinalPolishJs2026">
+(function(){
+  // Admin rotasina gecince sayfayi en uste kaydir
+  window.addEventListener('hashchange', function(){
+    if (/^#\/(krd-kontrol|admin|login)/i.test(String(location.hash || ''))) {
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch(e){ window.scrollTo(0, 0); }
+    }
+    if (!(window.ME && window.ME.admin)) {
+      var topBar = document.getElementById('krdAdmTopStudioBar');
+      if (topBar) topBar.remove();
+    }
+  });
+
+  // Kisitli / gecici kapatilmis takimlari ana menude ve tabloda isaretle
+  function applyRestrictionBadges(){
+    try {
+      var ex = window.krdSiteExtras || (window._krdData && window._krdData.extras) || {};
+      var list = Array.isArray(ex.restrictions) ? ex.restrictions : [];
+      var nowDate = new Date().toISOString().slice(0, 10);
+      var active = list.filter(function(r){ return r && (!r.until || r.until >= nowDate); });
+      var map = {};
+      active.forEach(function(r){ map[String(r.teamName || '').toLowerCase()] = r; });
+
+      document.querySelectorAll('.krd-restricted-pill').forEach(function(el){ el.remove(); });
+      if (!active.length) return;
+
+      document.querySelectorAll('#app table tbody tr .tlink').forEach(function(el){
+        var txt = (el.textContent || '').trim().toLowerCase();
+        var matchKey = Object.keys(map).find(function(k){ return k && txt.indexOf(k) !== -1; });
+        if (!matchKey) return;
+        var r = map[matchKey];
+        var pill = document.createElement('span');
+        pill.className = 'krd-restricted-pill' + (r.mode === 'suspend' ? '' : ' warn');
+        pill.textContent = r.mode === 'suspend' ? '⛔ Askıda' : '⚠️ Kısıtlı';
+        pill.title = (r.reason ? r.reason : (r.mode === 'suspend' ? 'Geçici olarak kapatıldı' : 'Kısıtlı')) + (r.until ? (' (Bitiş: ' + r.until + ')') : '');
+        el.appendChild(pill);
+      });
+    } catch(e){}
+  }
+
+  var prevRender = window.render;
+  if (typeof prevRender === 'function') {
+    window.render = function(){
+      var out = prevRender.apply(this, arguments);
+      setTimeout(applyRestrictionBadges, 30);
+      return out;
+    };
+  }
+  setTimeout(applyRestrictionBadges, 600);
 })();
 </script>
 </body></html>
