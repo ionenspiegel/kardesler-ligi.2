@@ -10167,7 +10167,7 @@ window.adminClTab = function() {
   /* Ana ve yönetici görünümünde dinamik güncellemelerin tüm sayfayı kaydırmasını sınırla */
   #main-content { contain: layout style; }
   /* Mobil uygulama hissi: anında dokunma tepkisi ve sıfır gecikme */
-  html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+  html, body { -webkit-tap-highlight-color: transparent; }
   button, a, select, input, [role="button"], .krd-bnav-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:active:not(:disabled), .krd-bnav-item:active { transform: scale(0.97); transition: transform 0.08s ease; }
   /* Sohbet ogelerini tamamen gizle */
@@ -15529,11 +15529,22 @@ window.adminClTab = function() {
     pointer-events: none !important;
     visibility: hidden !important;
   }
-  html, body:not(.krd-modal-open) {
+  /* Cift scroll container olusmasin: sadece html dogal olarak kaysin */
+  html {
+    overflow-x: clip !important;
     overflow-y: auto !important;
-    overflow-x: hidden !important;
+    height: auto !important;
+  }
+  body {
+    overflow: visible !important;
+    overflow-x: clip !important;
+    height: auto !important;
     pointer-events: auto !important;
-    touch-action: pan-y pinch-zoom !important;
+    touch-action: auto !important;
+    overscroll-behavior-y: auto !important;
+  }
+  body.krd-modal-open {
+    overflow: hidden !important;
   }
 
   /* Sampiyonlar Muzesi & YouTube bolumu cakismasini engelle */
