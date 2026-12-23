@@ -3270,9 +3270,21 @@ const server = http.createServer(async (req, res) => {
         'Connection': 'keep-alive',
         'X-Accel-Buffering': 'no'
       });
-      res.write(': connected\n\n');
+      res.write('retry: 4000\n: connected\n\n');
       sseClients.add(res);
-      res.on('close', () => sseClients.delete(res));
+      const hb = setInterval(() => {
+        try { res.write(': ping\n\n'); } catch { clearInterval(hb); }
+      }, 20000);
+      const maxLife = setTimeout(() => {
+        clearInterval(hb);
+        sseClients.delete(res);
+        try { res.end(); } catch {}
+      }, 55000);
+      res.on('close', () => {
+        clearInterval(hb);
+        clearTimeout(maxLife);
+        sseClients.delete(res);
+      });
       return;
     }
 

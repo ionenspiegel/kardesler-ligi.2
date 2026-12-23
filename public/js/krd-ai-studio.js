@@ -68,10 +68,14 @@
         'html body #krdAiMsgs .krd-ai-msg { animation: krdMsgAppear 0.28s ease forwards !important; border-radius: 15px !important; line-height: 1.55 !important; font-size: 13px !important; }',
         'html body #krdAiMsgs .krd-ai-msg.user { background: linear-gradient(135deg, #1d4ed8, #2563eb) !important; color: #fff !important; border-bottom-right-radius: 4px !important; }',
         'html body #krdAiMsgs .krd-ai-msg.ai { background: linear-gradient(145deg, #0b132b, #0f1b3d) !important; border: 1px solid rgba(56,189,248,0.32) !important; color: #f1f5f9 !important; border-bottom-left-radius: 4px !important; }',
-        '.krd-msg-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.18); position: relative; z-index: 100; }',
-        '.krd-act-btn { background: #131f42; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.34); border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer; pointer-events: auto !important; }',
-        '.krd-act-btn:hover { background: #1e3268; border-color: #38bdf8; color: #fff; }',
-        '.krd-act-btn.gold { color: #fde047; border-color: rgba(250,204,21,0.48); }'
+        '.krd-msg-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(148,163,184,0.2); position: relative; z-index: 100; }',
+        '.krd-act-btn { background: linear-gradient(145deg,#132248,#0f172a); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.38); border-radius: 9px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; pointer-events: auto !important; transition: all 0.18s ease; }',
+        '.krd-act-btn:hover { background: linear-gradient(145deg,#1e3a8a,#1e3268); border-color: #38bdf8; color: #fff; transform: translateY(-1px); }',
+        '.krd-act-btn.gold { color: #fde047; border-color: rgba(250,204,21,0.52); }',
+        '#krdAdminGlassControlBox { background: linear-gradient(145deg,rgba(10,18,40,.96),rgba(17,24,52,.95)) !important; border: 1px solid rgba(99,102,241,.42) !important; box-shadow: 0 12px 32px rgba(2,6,23,.55), inset 0 1px 0 rgba(255,255,255,.06) !important; }',
+        '.krd-cmd-kpi { transition: transform 0.18s ease, border-color 0.18s ease !important; }',
+        '.krd-cmd-kpi:hover { transform: translateY(-2px) !important; border-color: rgba(56,189,248,.55) !important; }',
+        '#krdAiDrawer .krd-ai-msgs, #krdAdminChatStream { scrollbar-width: thin; scrollbar-color: rgba(56,189,248,.4) transparent; }'
       ].join('\n');
       document.head.appendChild(st);
     } else if (document.head.lastElementChild !== st) {
