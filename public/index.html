@@ -8009,19 +8009,39 @@ if(!events)startPolling();
 <script id="krdMobileOverlapFixJs">
 (function() {
   function syncModalState() {
-    const modals = document.querySelectorAll('.modal, .ov, [role="dialog"]');
+    const modals = document.querySelectorAll('.modal, .ov, [role="dialog"], #krdTeamModal, #krdNotificationPreferences');
     let hasOpen = false;
     modals.forEach(m => {
+      if (!m) return;
+      if ((m.id === 'krdTeamModal' || m.id === 'krdNotificationPreferences' || m.classList.contains('krd-notif-overlay')) && !m.classList.contains('open')) {
+        return;
+      }
       const st = window.getComputedStyle(m);
-      if (st.display !== 'none' && st.visibility !== 'hidden' && m.offsetHeight > 40) {
+      const op = parseFloat(st.opacity || '1');
+      if (st.display !== 'none' && st.visibility !== 'hidden' && st.pointerEvents !== 'none' && op > 0.1 && m.offsetHeight > 40) {
         hasOpen = true;
       }
     });
     if (hasOpen) document.body.classList.add('krd-modal-open');
-    else document.body.classList.remove('krd-modal-open');
+    else {
+      document.body.classList.remove('krd-modal-open');
+      if (document.body.style.overflow === 'hidden') document.body.style.overflow = '';
+      if (document.documentElement.style.overflow === 'hidden') document.documentElement.style.overflow = '';
+    }
   }
+  window.krdSyncModalState = syncModalState;
   window.krdOnAppMutation(syncModalState);
-  document.addEventListener('click', () => setTimeout(syncModalState, 50));
+  document.addEventListener('click', () => {
+    setTimeout(syncModalState, 60);
+    setTimeout(syncModalState, 320);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      setTimeout(syncModalState, 60);
+      setTimeout(syncModalState, 320);
+    }
+  });
+  window.addEventListener('hashchange', () => setTimeout(syncModalState, 60));
 })();
 </script>
 
@@ -15500,6 +15520,20 @@ window.adminClTab = function() {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+
+  /* Kapali modallarin veya overlay'lerin sayfayi dondurmesini engelle */
+  #krdTeamModal:not(.open),
+  #krdNotificationPreferences:not(.open),
+  .krd-notif-overlay:not(.open) {
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+  html, body:not(.krd-modal-open) {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    pointer-events: auto !important;
+    touch-action: pan-y pinch-zoom !important;
   }
 
   /* Sampiyonlar Muzesi & YouTube bolumu cakismasini engelle */
