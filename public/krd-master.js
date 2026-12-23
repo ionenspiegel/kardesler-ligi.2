@@ -715,7 +715,7 @@
     attachAppObserver();
     /* syncView disabled */
   });
-  setInterval(() => { if (!document.hidden) pullAll(); }, 25000);
+  setInterval(() => { if (!document.hidden) pullAll(); }, 180000);
   window.addEventListener('hashchange', () => setTimeout(() => { attachAppObserver(); /* syncView disabled */ }, 80));
   setTimeout(() => { attachAppObserver(); /* syncView disabled */ }, 450);
 })();
@@ -770,7 +770,7 @@
     } catch {} finally { maintenancePollInFlight = false; }
   }
 
-  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 20000);
+  window.__krdLiveMaintTimer = setInterval(pollMaintenanceStatus, 180000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) pollMaintenanceStatus();
   });
@@ -1204,7 +1204,7 @@
     fixButtonsAndContrast();
     // İlk yüklemeyi takiben verileri makul aralıklarla yokla.
     setTimeout(pollOnce, 1200);
-    setInterval(pollOnce, 20000);
+    setInterval(() => { if (!document.hidden) pollOnce(); }, 180000);
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -1340,7 +1340,7 @@
   }
 
   fetchTicker();
-  setInterval(fetchTicker, 20000);
+  setInterval(() => { if (!document.hidden) fetchTicker(); }, 180000);
   window.krdOnAppMutation(checkAdminUI);
   window.addEventListener('hashchange', checkAdminUI);
 })();
@@ -2250,7 +2250,7 @@
 
   refreshRecentMatchesForTicker();
   setInterval(function(){ if (!document.hidden) applyCombinedTicker(); }, 10000);
-  setInterval(refreshRecentMatchesForTicker, 30000);
+  setInterval(() => { if (!document.hidden) refreshRecentMatchesForTicker(); }, 180000);
 })();
 
 
