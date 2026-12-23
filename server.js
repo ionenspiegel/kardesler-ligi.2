@@ -1662,11 +1662,60 @@ Kurallar:
   }
 
   if (M === 'POST' && P === '/api/krd-extras') {
-    const b = await body(req);
+    const b = (await body(req)) || {};
+    let prev = {};
+    try {
+      const pr = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
+      if (pr.rows && pr.rows[0] && pr.rows[0].v) prev = JSON.parse(pr.rows[0].v) || {};
+    } catch {}
     await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
-    await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_extras_v2', JSON.stringify(b || {})]);
+    await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_extras_v2', JSON.stringify(b)]);
     if (typeof pushAudit === 'function') pushAudit('Ayarlar Güncellendi', 'Duyuru/Bakım/Kurallar kaydedildi.');
     if (typeof notifyClients === 'function') notifyClients();
+
+    // Değişen site ayarları için tüm abonelere arka plan (push) bildirimi gönder
+    try {
+      if (Boolean(b.maintenance) !== Boolean(prev.maintenance)) {
+        const msg = b.maintenance
+          ? (String(b.maintenanceMsg || b.maintNote || 'Site kısa süreli bakıma alındı.').slice(0, 180))
+          : 'Bakım tamamlandı, KRD Ligi tekrar yayında!';
+        sendPushAll({ title: b.maintenance ? '🛠️ Bakım Modu Açıldı — KRD Ligi' : '✅ Site Tekrar Yayında — KRD Ligi', body: msg, url: '/' });
+      }
+      if (Boolean(b.announcementOn) && String(b.announcementText || '').trim() && (!prev.announcementOn || String(b.announcementText || '').trim() !== String(prev.announcementText || '').trim())) {
+        sendPushAll({ title: '📢 Yeni Duyuru — KRD Ligi', body: String(b.announcementText).trim().slice(0, 180), url: '/' });
+      }
+      if (String(b.rulesText || '').trim() && String(b.rulesText || '').trim() !== String(prev.rulesText || '').trim()) {
+        sendPushAll({ title: '📜 Lig Kuralları Güncellendi — KRD Ligi', body: 'Kurallar bölümü yönetici tarafından güncellendi. Ana menüden kontrol edebilirsin.', url: '/' });
+      }
+      const prevRes = Array.isArray(prev.restrictions) ? prev.restrictions : [];
+      const nextRes = Array.isArray(b.restrictions) ? b.restrictions : [];
+      const prevMap = new Map(prevRes.map(r => [String(r.teamId), r]));
+      const nextMap = new Map(nextRes.map(r => [String(r.teamId), r]));
+      for (const [tid, r] of nextMap.entries()) {
+        const oldR = prevMap.get(tid);
+        if (!oldR || oldR.mode !== r.mode || oldR.reason !== r.reason || oldR.until !== r.until) {
+          const isSusp = r.mode === 'suspend';
+          const reasonPart = r.reason ? ` • ${String(r.reason).slice(0, 90)}` : '';
+          sendPushAll({
+            title: isSusp ? '⛔ Takım Geçici Kapatıldı — KRD Ligi' : '⚠️ Disiplin Kısıtlaması — KRD Ligi',
+            body: `${r.teamName || ('Takım #' + tid)}${reasonPart}${r.until ? ` (Bitiş: ${r.until})` : ''}`,
+            url: '/'
+          });
+        }
+      }
+      for (const [tid, oldR] of prevMap.entries()) {
+        if (!nextMap.has(tid)) {
+          sendPushAll({
+            title: '✅ Kısıtlama Kaldırıldı — KRD Ligi',
+            body: `${oldR.teamName || ('Takım #' + tid)} üzerindeki kısıtlama kaldırıldı.`,
+            url: '/'
+          });
+        }
+      }
+    } catch (pushErr) {
+      console.error('Extras push hatasi:', pushErr && pushErr.message);
+    }
+
     return send(res, 200, { ok: 1 });
   }
 
@@ -1812,10 +1861,26 @@ Kurallar:
   }
   if (kind === 'teams') {
     try {
-      if (M === 'POST') { const r = await run(`INSERT INTO ${TEAMS}(name,short,color) VALUES($1,$2,$3) RETURNING id`, ...teamData(b)); return send(res, 200, { id: Number(r.rows[0].id) }); }
+      if (M === 'POST') {
+        const td = teamData(b);
+        const r = await run(`INSERT INTO ${TEAMS}(name,short,color) VALUES($1,$2,$3) RETURNING id`, ...td);
+        sendPushAll({ title: '🛡️ Yeni Takım Katıldı — KRD Ligi', body: `${td[0]} lige eklendi!`, url: '/' });
+        return send(res, 200, { id: Number(r.rows[0].id) });
+      }
       if (M === 'PUT' || M === 'DELETE') if (!okId(id)) throw E(404, 'Takım yok');
-      if (M === 'PUT') { if (!(await one(`SELECT 1 x FROM ${TEAMS} WHERE id=$1`, id))) throw E(404, 'Takım yok'); await run(`UPDATE ${TEAMS} SET name=$1,short=$2,color=$3 WHERE id=$4`, ...teamData(b), id); return send(res, 200, { ok: 1 }); }
-      if (M === 'DELETE') { await run(`DELETE FROM ${TEAMS} WHERE id=$1`, id); return send(res, 200, { ok: 1 }); }
+      if (M === 'PUT') {
+        if (!(await one(`SELECT 1 x FROM ${TEAMS} WHERE id=$1`, id))) throw E(404, 'Takım yok');
+        const td = teamData(b);
+        await run(`UPDATE ${TEAMS} SET name=$1,short=$2,color=$3 WHERE id=$4`, ...td, id);
+        sendPushAll({ title: '✏️ Takım Güncellendi — KRD Ligi', body: `${td[0]} takım bilgileri güncellendi.`, url: '/' });
+        return send(res, 200, { ok: 1 });
+      }
+      if (M === 'DELETE') {
+        const oldT = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, id);
+        await run(`DELETE FROM ${TEAMS} WHERE id=$1`, id);
+        sendPushAll({ title: '🗑️ Takım Çıkarıldı — KRD Ligi', body: `${oldT ? oldT.name : 'Bir takım'} ligden çıkarıldı.`, url: '/' });
+        return send(res, 200, { ok: 1 });
+      }
     } catch (e) { if (e.code === '23505') throw E(409, 'Bu isimde takım var'); throw e; }
   }
   if (kind === 'matches') {
@@ -1831,7 +1896,9 @@ Kurallar:
         if (typeof sendAdminAuditEmail === 'function') sendAdminAuditEmail('Yönetici', `⚽ Maç Sonucu: ${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, '').catch(() => {});
         await checkMatchDrama(prevLeaderId, m);
       } else {
-        sendPushAll({ title: '📅 Yeni Maç Eklendi — KRD Ligi', body: `H${m.week} fikstürüne yeni bir karşılaşma eklendi.`, category: 'fixtures' });
+        const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
+        const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
+        sendPushAll({ title: '📅 Yeni Maç Eklendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       }
       return send(res, 200, { id: Number(r.rows[0].id) });
     }
@@ -1842,17 +1909,26 @@ Kurallar:
       const prevLeaderId = prevTbl.length ? prevTbl[0].id : null;
       const m = await matchData(b, old);
       await run(`UPDATE ${MATCHES} SET week=$1,home_id=$2,away_id=$3,hs=$4,aws=$5,played=$6,updated=$7,note=$8 WHERE id=$9`, m.week, m.home_id, m.away_id, m.hs, m.aws, m.played, new Date().toISOString(), m.note, id);
-      if (m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws)) {
-        const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
-        const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
+      const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
+      const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
+      const mLabel = `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`;
+      if (m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
+        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: m.note ? `${mLabel} • ${String(m.note).slice(0, 80)}` : mLabel, category: 'live' });
         await checkMatchDrama(prevLeaderId, m);
+      } else if (!m.played && old.played) {
+        sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
       } else if (!m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
-        sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `Bir karşılaşmanın haftası veya eşleşmesi değiştirildi (H${m.week}).`, category: 'fixtures' });
+        sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       }
       return send(res, 200, { ok: 1 });
     }
-    if (M === 'DELETE') { await run(`DELETE FROM ${MATCHES} WHERE id=$1`, id); return send(res, 200, { ok: 1 }); }
+    if (M === 'DELETE') {
+      const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, old.home_id);
+      const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, old.away_id);
+      await run(`DELETE FROM ${MATCHES} WHERE id=$1`, id);
+      sendPushAll({ title: '🗑️ Maç Kaldırıldı — KRD Ligi', body: `H${old.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
+      return send(res, 200, { ok: 1 });
+    }
   }
   if (kind === 'goals') {
     if (M === 'POST') {

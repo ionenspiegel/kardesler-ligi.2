@@ -102,7 +102,9 @@ self.addEventListener('push', event => {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: CACHE + '-' + Date.now(),
+      vibrate: [200, 100, 200],
+      silent: false,
+      tag: (data.tag || 'krd-push') + '-' + Date.now(),
       renotify: true,
       data: { url: data.url || '/' }
     })
