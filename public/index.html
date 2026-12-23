@@ -4471,7 +4471,7 @@ function home(){
  const st=liveStandings(),sb=scorerBoard(),ars=S.archives||[];
  const list=htab==='all'?S.matches:S.matches.filter(m=>m.week===htab);
  const mSec=weeks.length?(list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:'<div class="card empty">Bu seçimde maç yok.</div>'):'';
- return `${headlinesSection()}
+ return `${window.krdRenderAdminMaintBanner?window.krdRenderAdminMaintBanner():''}${window.krdRenderAnnouncementBanner?window.krdRenderAnnouncementBanner():''}${window.krdRenderRulesCard?window.krdRenderRulesCard():''}${window.krdIsHiddenSection&&window.krdIsHiddenSection('headlines')?'':headlinesSection()}
  <div class="sh"><h2>Puan Durumu</h2>${S.table.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="story={type:\'table\'};render()">📱 Hikâye Kartı</button><button class="sm" onclick="copyTable()">📋 Kopyala</button></div>':''}</div>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
  <div class="card tw" style="${st.rows.length?'':'min-height:420px;contain:layout style;'}">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:`<div class="empty" style="min-height:380px;display:flex;align-items:center;justify-content:center;">${krdLeagueLoaded?'Henüz takım yok.':'⏳ Lig verileri yükleniyor...'}</div>`}</div>
@@ -10147,6 +10147,21 @@ window.adminClTab = function() {
   html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
   button, a, select, input, [role="button"], .krd-bnav-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:active:not(:disabled), .krd-bnav-item:active { transform: scale(0.97); transition: transform 0.08s ease; }
+  /* Sohbet ogelerini tamamen gizle */
+  #krdStudioChatBtn, #krdChatFab, #krdChatWidget, #krdChatBox, #krdChatPanel, #krdTopChatStrip,
+  .krd-studio-pill.chat, .krd-chat-strip, .krd-chat-bar,
+  [id*="ChatStrip" i], [id*="TopChat" i], [id*="ChatFab" i], [id*="ChatWidget" i],
+  [id*="ChatBox" i], [id*="ChatPanel" i], [id*="chatBtn" i] { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+  /* Bakim modu ekrani (ziyaretciler) ve yonetici uyari bandi */
+  #krdMaintScreen { position: fixed; inset: 0; z-index: 2147483646; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 28px 20px; background: radial-gradient(circle at top, #1e293b 0%, #020617 70%); color: #f8fafc; backdrop-filter: blur(8px); }
+  #krdAdminMaintBanner { position: sticky; top: 0; z-index: 950; margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(135deg, rgba(185,28,28,0.95), rgba(124,45,18,0.95)); border: 1px solid rgba(251,191,36,0.75); color: #fef3c7; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; box-shadow: 0 10px 28px rgba(0,0,0,0.45); }
+  #krdAnnouncementBanner { margin: 0 0 12px; padding: 11px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(14,116,144,0.32), rgba(30,64,175,0.32)); border: 1px solid rgba(56,189,248,0.5); color: #e0f2fe; font-size: 13.5px; line-height: 1.45; }
+  #krdRulesTopCard { margin: 0 0 14px; border-radius: 16px; background: linear-gradient(165deg, rgba(15,23,42,0.96), rgba(8,13,26,0.96)); border: 1px solid rgba(250,204,21,0.42); overflow: hidden; }
+  #krdRulesTopCard > summary { list-style: none; cursor: pointer; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 15px; color: #fde047; }
+  #krdRulesTopCard > summary::-webkit-details-marker { display: none; }
+  #krdRulesTopCard .krd-rules-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 7px; border-top: 1px solid rgba(148,163,184,0.18); }
+  #krdRulesTopCard .krd-rule-row { padding: 8px 11px; border-radius: 10px; background: rgba(2,6,23,0.62); border: 1px solid rgba(250,204,21,0.2); color: #e2e8f0; font-size: 13px; line-height: 1.45; }
+  body.krd-hide-museum #krdChampionsMuseum { display: none !important; }
   /* Yonetici Kontrol Merkezi altindaki tum iceriklerin ve kartlarin gizlenmesini engelle */
   body.krd-admin-page .card,
   body.krd-admin-page .panel,
@@ -13236,7 +13251,7 @@ window.adminClTab = function() {
       '<div class="krd-gate-card">',
       '  <div class="krd-gate-badge">🛡️ KRD LİGİ GÜVENLİ ERİŞİM KAPISI</div>',
       '  <h2 class="krd-gate-title">Kulüp & Misafir Girişi</h2>',
-      '  <p class="krd-gate-sub">Lig verilerine, canlı fikstüre ve sohbete erişmek için takım şifrenizi veya tek kullanımlık ziyaretçi kodunuzu girin.</p>',
+      '  <p class="krd-gate-sub">Lig verilerine, canlı fikstüre ve istatistiklere erişmek için takım şifrenizi veya tek kullanımlık ziyaretçi kodunuzu girin.</p>',
       '  <div class="krd-gate-tabs">',
       '    <button type="button" class="krd-gate-tab active" data-mode="team">🛡️ Takım Girişi</button>',
       '    <button type="button" class="krd-gate-tab" data-mode="guest">🎟️ Ziyaretçi Kodu</button>',
@@ -13992,21 +14007,60 @@ window.adminClTab = function() {
         .then(function(d){
           var ex = (d && d.extras) ? Object.assign({}, d.extras) : {};
           var mOn = Boolean(ex.maintenance);
-          var curMsg = String(ex.maintenanceMsg || 'Sistem bakımda, kısa süre içinde tekrar yayındayız!');
+          var curMsg = String(ex.maintenanceMsg || ex.maintNote || 'Sistem bakımda, kısa süre içinde tekrar yayındayız!');
+          var annOn = Boolean(ex.announcementOn);
+          var annText = String(ex.announcementText || '');
+          var showRules = ex.showRules !== false;
+          var defRules = String(window.KRD_DEFAULT_RULES || '');
+          var rulesText = (typeof ex.rulesText === 'string' && ex.rulesText.trim()) ? ex.rulesText : defRules;
+          var hideHeadlines = Boolean(ex.hideHeadlines);
+          var hideMuseum = Boolean(ex.hideMuseum);
+          var escAttr = function(s){ return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+
           box.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
-              '<div><div style="font-weight:800;font-size:15px;color:#fbbf24;">🛠️ Bakım Modu & Duyuru Ayarları</div><div style="font-size:11.5px;color:#94a3b8;">Bakım modu açıldığında ziyaretçiler bakım ekranını görür, yöneticiler erişmeye devam eder.</div></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+              '<div><div style="font-weight:800;font-size:15.5px;color:#fbbf24;">🛠️ Site Yönetim Merkezi (Bakım • Duyuru • Kurallar • Görünüm)</div><div style="font-size:11.5px;color:#94a3b8;">Değişiklikler tüm ziyaretçilere ve ana menüye anında yansır.</div></div>' +
               '<button type="button" id="krdCleanMaintToggleBtn" style="border:none;border-radius:10px;padding:9px 14px;font-weight:800;font-size:12.5px;cursor:pointer;color:#fff;background:' + (mOn ? '#dc2626' : '#059669') + ';">' + (mOn ? '🔴 Bakım Modu: AÇIK (Kapat)' : '🟢 Bakım Modu: KAPALI (Aç)') + '</button>' +
             '</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<input id="krdCleanMaintMsgInp" value="' + curMsg.replace(/"/g, '&quot;') + '" placeholder="Bakım ekranı mesajı..." style="flex:1;min-width:200px;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
-              '<button type="button" id="krdCleanMaintSaveBtn" style="border:none;border-radius:10px;padding:8px 14px;background:#0284c7;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Mesajı Kaydet</button>' +
-            '</div>' +
-            '<div id="krdCleanMaintStatus" style="margin-top:8px;font-size:12px;color:' + (mOn ? '#fca5a5' : '#86efac') + ';">Durum: ' + (mOn ? 'Bakım Modu AKTİF' : 'Site Yayında (Kapalı)') + '</div>';
+            '<div style="display:grid;gap:10px;">' +
+              '<label style="display:block;font-size:12px;color:#cbd5e1;">Bakım Ekranı Mesajı' +
+                '<input id="krdCleanMaintMsgInp" value="' + escAttr(curMsg) + '" placeholder="Bakım ekranı mesajı..." style="margin-top:4px;width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
+              '</label>' +
+              '<div style="padding:10px 12px;border-radius:12px;background:rgba(2,6,23,0.55);border:1px solid rgba(56,189,248,0.28);">' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;cursor:pointer;">' +
+                  '<input type="checkbox" id="krdAdmAnnOnChk"' + (annOn ? ' checked' : '') + '> 📢 Ana Menü Üst Duyuru Bandını Göster' +
+                '</label>' +
+                '<input id="krdAdmAnnTextInp" value="' + escAttr(annText) + '" placeholder="Örn: Bu akşam 21:00 maçları canlı yayında!" style="margin-top:6px;width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:8px 12px;color:#fff;font-size:12.5px;">' +
+              '</div>' +
+              '<div style="padding:10px 12px;border-radius:12px;background:rgba(2,6,23,0.55);border:1px solid rgba(250,204,21,0.3);">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+                  '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#fde047;cursor:pointer;">' +
+                    '<input type="checkbox" id="krdAdmRulesShowChk"' + (showRules ? ' checked' : '') + '> 📜 Kurallar Bölümünü En Üstte Göster' +
+                  '</label>' +
+                  '<button type="button" id="krdAdmLoadDefRulesBtn" style="border:1px solid rgba(250,204,21,0.45);border-radius:8px;padding:5px 10px;background:#1e293b;color:#fde047;font-size:11.5px;font-weight:700;cursor:pointer;">↺ Varsayılan Kuralları Yükle</button>' +
+                '</div>' +
+                '<textarea id="krdAdmRulesTxt" rows="7" placeholder="Her satıra bir kural yazın..." style="width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:9px 11px;color:#f8fafc;font-size:12.5px;line-height:1.45;resize:vertical;">' + escAttr(rulesText) + '</textarea>' +
+              '</div>' +
+              '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:#e2e8f0;padding:4px 2px;">' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="krdAdmHideHeadlinesChk"' + (hideHeadlines ? ' checked' : '') + '> Manşet/Canlı Akışı Gizle</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="krdAdmHideMuseumChk"' + (hideMuseum ? ' checked' : '') + '> Şampiyonlar Müzesini Gizle</label>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                '<button type="button" id="krdCleanMaintSaveBtn" style="border:none;border-radius:10px;padding:9px 16px;background:#0284c7;color:#fff;font-weight:800;font-size:13px;cursor:pointer;">💾 Tüm Ayarları Kaydet</button>' +
+                '<span id="krdCleanMaintStatus" style="font-size:12px;color:' + (mOn ? '#fca5a5' : '#86efac') + ';">Durum: ' + (mOn ? 'Bakım Modu AKTİF' : 'Site Yayında (Kapalı)') + '</span>' +
+              '</div>' +
+            '</div>';
 
-          function saveMaint(nextState) {
-            ex.maintenance = nextState;
+          function saveExtras(nextMaint) {
+            ex.maintenance = nextMaint;
             ex.maintenanceMsg = (document.getElementById('krdCleanMaintMsgInp') || {}).value || curMsg;
+            ex.maintNote = ex.maintenanceMsg;
+            ex.announcementOn = Boolean((document.getElementById('krdAdmAnnOnChk') || {}).checked);
+            ex.announcementText = String((document.getElementById('krdAdmAnnTextInp') || {}).value || '').trim();
+            ex.showRules = Boolean((document.getElementById('krdAdmRulesShowChk') || {}).checked);
+            ex.rulesText = String((document.getElementById('krdAdmRulesTxt') || {}).value || '');
+            ex.hideHeadlines = Boolean((document.getElementById('krdAdmHideHeadlinesChk') || {}).checked);
+            ex.hideMuseum = Boolean((document.getElementById('krdAdmHideMuseumChk') || {}).checked);
             var postFn = (typeof window.api === 'function')
               ? window.api('POST', '/api/krd-extras', ex)
               : fetch('/api/krd-extras', {
@@ -14017,6 +14071,7 @@ window.adminClTab = function() {
                 }).then(function(r){ return r.json(); });
             postFn.then(function(){
               mOn = Boolean(ex.maintenance);
+              if (typeof window.krdApplySiteExtras === 'function') window.krdApplySiteExtras(ex);
               var tBtn = document.getElementById('krdCleanMaintToggleBtn');
               var stEl = document.getElementById('krdCleanMaintStatus');
               if (tBtn) {
@@ -14027,7 +14082,7 @@ window.adminClTab = function() {
                 stEl.style.color = mOn ? '#fca5a5' : '#86efac';
                 stEl.textContent = 'Durum: ' + (mOn ? 'Bakım Modu AKTİF — Kaydedildi!' : 'Site Yayında (Kapalı) — Kaydedildi!');
               }
-              if (typeof window.toast === 'function') window.toast('Bakım ayarı kaydedildi');
+              if (typeof window.toast === 'function') window.toast('Site ayarları kaydedildi');
             }).catch(function(err){
               var stEl = document.getElementById('krdCleanMaintStatus');
               if (stEl) {
@@ -14039,11 +14094,16 @@ window.adminClTab = function() {
 
           var tBtn = document.getElementById('krdCleanMaintToggleBtn');
           var sBtn = document.getElementById('krdCleanMaintSaveBtn');
-          if (tBtn) tBtn.onclick = function(){ saveMaint(!mOn); };
-          if (sBtn) sBtn.onclick = function(){ saveMaint(mOn); };
+          var defBtn = document.getElementById('krdAdmLoadDefRulesBtn');
+          if (tBtn) tBtn.onclick = function(){ saveExtras(!mOn); };
+          if (sBtn) sBtn.onclick = function(){ saveExtras(mOn); };
+          if (defBtn) defBtn.onclick = function(){
+            var ta = document.getElementById('krdAdmRulesTxt');
+            if (ta) ta.value = defRules;
+          };
         })
         .catch(function(err){
-          box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Bakım ayarı yüklenemedi: ' + ((err && err.message) || 'Bağlantı hatası') + '</div>';
+          box.innerHTML = '<div style="color:#fca5a5;font-size:12px;">⚠️ Site ayarları yüklenemedi: ' + ((err && err.message) || 'Bağlantı hatası') + '</div>';
         });
     }
 
@@ -15211,6 +15271,115 @@ window.adminClTab = function() {
 <style id="krdKaydirmaFix">
   body { overflow: visible !important; }
 </style>
+<script id="krdSiteExtrasAndRulesJs">
+(function(){
+  window.KRD_DEFAULT_RULES = [
+    '1. Adil Oyun & Saygı: Tüm maçlarda sportmenliğe uygun davranılır; hakaret, kışkırtma veya bilerek vakit geçirme yasaktır.',
+    '2. Maç Süresi & Ayarlar: Aksi duyurulmadıkça maçlar lig standart ayarlarında (normal süre, eşit güç/takım kuralı) oynanır.',
+    '3. Maça Çıkmama (Hükmen): Geçerli mazeret bildirmeden maç saatinde hazır olmayan taraf 3-0 hükmen mağlup sayılır.',
+    '4. Skor Bildirimi: Maç bitiminde skor ve gol/asist bilgileri ekran görüntüsü ile yöneticiye iletilir.',
+    '5. Bağlantı Kopması: Bağlantı koparsa kalan dakika kadar yeni maç açılır ve önceki skor korunarak tamamlanır.',
+    '6. Puan & Sıralama: Galibiyet 3, beraberlik 1, mağlubiyet 0 puandır. Eşitlikte sırasıyla Averaj ve Atılan Gol baz alınır.',
+    '7. Şikayet & İtiraz: Kural ihlali veya itirazlar yalnızca yöneticiye bildirilir; nihai karar yönetime aittir.'
+  ].join('\n');
+
+  var CACHE_KEY = 'krd_site_extras_v1';
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function isAdmNow(){
+    try { return Boolean(window.ME && window.ME.admin); } catch(e){ return false; }
+  }
+  function readCached(){
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e){ return {}; }
+  }
+  window.krdSiteExtras = readCached();
+
+  window.krdIsHiddenSection = function(name){
+    var ex = window.krdSiteExtras || {};
+    if (name === 'headlines') return Boolean(ex.hideHeadlines);
+    if (name === 'museum') return Boolean(ex.hideMuseum);
+    return false;
+  };
+
+  window.krdRenderAdminMaintBanner = function(){
+    var ex = window.krdSiteExtras || {};
+    if (!ex.maintenance || !isAdmNow()) return '';
+    var msg = ex.maintenanceMsg || ex.maintNote || 'Sistem bakımda.';
+    return '<div id="krdAdminMaintBanner"><span>🛠️ <b>Bakım Modu AKTİF</b> — Ziyaretçiler şu an bakım ekranını görüyor: “' + escHtml(msg) + '”</span><a href="#/krd-kontrol" style="color:#fde047;text-decoration:underline;font-weight:800;">Yönetici Paneli →</a></div>';
+  };
+
+  window.krdRenderAnnouncementBanner = function(){
+    var ex = window.krdSiteExtras || {};
+    if (!ex.announcementOn || !String(ex.announcementText || '').trim()) return '';
+    return '<div id="krdAnnouncementBanner">📢 <b>Duyuru:</b> ' + escHtml(String(ex.announcementText).trim()) + '</div>';
+  };
+
+  window.krdRenderRulesCard = function(){
+    var ex = window.krdSiteExtras || {};
+    if (ex.showRules === false) return '';
+    var raw = (typeof ex.rulesText === 'string' && ex.rulesText.trim()) ? ex.rulesText : window.KRD_DEFAULT_RULES;
+    var lines = String(raw).split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if (!lines.length) return '';
+    return '<details id="krdRulesTopCard"><summary><span>📜 Lig Kuralları (' + lines.length + ' Madde)</span><span style="font-size:12px;color:#cbd5e1;font-weight:600;">Aç / Kapat ▾</span></summary><div class="krd-rules-body">' +
+      lines.map(function(l){ return '<div class="krd-rule-row">' + escHtml(l) + '</div>'; }).join('') +
+      '</div></details>';
+  };
+
+  function syncMaintOverlay(ex){
+    var existing = document.getElementById('krdMaintScreen');
+    if (ex.maintenance && !isAdmNow()) {
+      if (!existing) {
+        existing = document.createElement('div');
+        existing.id = 'krdMaintScreen';
+        document.body.appendChild(existing);
+      }
+      var mMsg = ex.maintenanceMsg || ex.maintNote || 'Fikstür ve puan durumu güncelleniyor. Kısa süre sonra tekrar açılacaktır.';
+      existing.innerHTML = '<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:440px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">' + escHtml(mMsg) + '</p><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button>';
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  window.krdApplySiteExtras = function(ex){
+    var next = Object.assign({}, ex || {});
+    window.krdSiteExtras = next;
+    if (window._krdData) window._krdData.extras = next;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(next)); } catch(e){}
+    document.body.classList.toggle('krd-hide-museum', Boolean(next.hideMuseum));
+    syncMaintOverlay(next);
+    if (typeof window.render === 'function') {
+      try { window.render(); } catch(e){}
+    }
+  };
+
+  function loadFresh(){
+    fetch('/api/krd-extras', { credentials: 'same-origin' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (d && d.extras && typeof d.extras === 'object') {
+          window.krdApplySiteExtras(d.extras);
+        }
+      })
+      .catch(function(){});
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){
+      syncMaintOverlay(window.krdSiteExtras || {});
+      document.body.classList.toggle('krd-hide-museum', Boolean((window.krdSiteExtras || {}).hideMuseum));
+      loadFresh();
+    });
+  } else {
+    syncMaintOverlay(window.krdSiteExtras || {});
+    document.body.classList.toggle('krd-hide-museum', Boolean((window.krdSiteExtras || {}).hideMuseum));
+    loadFresh();
+  }
+})();
+</script>
 </body></html>
 
 

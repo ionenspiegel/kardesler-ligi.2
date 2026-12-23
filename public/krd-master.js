@@ -401,7 +401,8 @@
         maint = document.createElement('div'); maint.id = 'krdMaintScreen';
         document.body.appendChild(maint);
       }
-      maint.innerHTML = `<div style="font-size:44px;margin-bottom:10px;">🛠️</div><h2 style="margin:0 0 8px;color:#facc15;">KRD LİGİ BAKIMDA</h2><p style="max-width:380px;opacity:.85;font-size:14px;">${esc(ex.maintNote || 'Fikstür ve puan durumu güncelleniyor. Kısa süre sonra tekrar açılacaktır.')}</p>`;
+      const mMsg = ex.maintenanceMsg || ex.maintNote || 'Fikstür ve puan durumu güncelleniyor. Kısa süre sonra tekrar açılacaktır.';
+      maint.innerHTML = `<div style="font-size:48px;margin-bottom:12px;">🛠️</div><h2 style="margin:0 0 10px;color:#facc15;font-size:24px;font-weight:900;">KRD LİGİ BAKIMDA</h2><p style="max-width:420px;opacity:.92;font-size:15px;line-height:1.6;margin:0 0 18px;">${esc(mMsg)}</p><button type="button" onclick="location.reload()" style="border:none;border-radius:10px;padding:10px 18px;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🔄 Tekrar Kontrol Et</button>`;
       return;
     } else if (maint) maint.remove();
 
