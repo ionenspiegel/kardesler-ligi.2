@@ -803,22 +803,8 @@
       const admInp = document.getElementById('krdAdminTickerInp');
       if (admInp && force) admInp.value = text;
       let bar = document.getElementById('krdGlobalCommissionerTicker');
-      if (!text) { if (bar) bar.style.display = 'none'; return; }
-      if (!document.getElementById('krdCommissionerTickerCss')) {
-        const st = document.createElement('style');
-        st.id = 'krdCommissionerTickerCss';
-        st.textContent = '@keyframes krdTickerMarquee{0%{transform:translateX(0%)}100%{transform:translateX(-50%)}} html body #krdGlobalCommissionerTicker{position:relative!important;z-index:9990!important;display:flex!important;align-items:center!important;gap:10px!important;background:linear-gradient(90deg,#090d24 0%,#1e1b4b 50%,#090d24 100%)!important;border-top:1px solid rgba(250,204,21,.45)!important;border-bottom:1px solid rgba(56,189,248,.5)!important;padding:7px 12px!important;overflow:hidden!important} html body .krd-ticker-badge{flex-shrink:0!important;background:linear-gradient(135deg,#dc2626,#f59e0b)!important;color:#fff!important;font-size:10.5px!important;font-weight:900!important;padding:3px 9px!important;border-radius:999px!important} html body .krd-ticker-track-wrap{flex:1!important;overflow:hidden!important;white-space:nowrap!important} html body .krd-ticker-track{display:inline-block!important;white-space:nowrap!important;animation:krdTickerMarquee 26s linear infinite!important;font-size:12.5px!important;font-weight:800!important;color:#fde047!important}';
-        document.head.appendChild(st);
-      }
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'krdGlobalCommissionerTicker';
-        const anchor = document.querySelector('header, nav, .topbar, .container') || document.body.firstElementChild;
-        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor); else document.body.prepend(bar);
-      }
-      bar.style.display = 'flex';
-      const safe = esc(text);
-      bar.innerHTML = '<span class="krd-ticker-badge">🚨 KOMİSER DUYURUSU</span><div class="krd-ticker-track-wrap"><div class="krd-ticker-track">' + safe + ' &nbsp;&nbsp;&nbsp; ✦ &nbsp;&nbsp;&nbsp; ' + safe + ' &nbsp;&nbsp;&nbsp; ✦ &nbsp;&nbsp;&nbsp; </div></div>';
+      if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
+      return;
     } catch (_) {}
   };
 

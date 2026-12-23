@@ -3511,7 +3511,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     try {
       var st = await (await origFetch('/api/state')).json();
       if (act.type === 'set_komiser') {
-        await origFetch('/api/admin/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: 'KOMİSER DUYURUSU', text: act.text }) });
+        await origFetch('/api/admin/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: 'KRD FEDERASYONU', text: act.text }) });
         localStorage.setItem(LAST_KOMISER_KEY, act.text);
       } else if (act.type === 'set_ticker') {
         await origFetch('/api/admin/ticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: act.text }) });
@@ -3841,11 +3841,20 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
   </div>
 </div><!-- /krdStaticKuralarWrapper -->
 
+<style id="krdSeason4PolishCss">
+  #krdLiveTickerBar{display:flex!important;align-items:center!important;gap:0!important;margin:10px auto!important;max-width:100%!important;border-radius:14px!important;overflow:hidden!important;background:linear-gradient(90deg,rgba(15,23,42,.96),rgba(17,24,39,.92))!important;border:1px solid rgba(56,189,248,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.32)!important;}
+  #krdLiveTickerBar .krd-ticker-label{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:6px!important;padding:9px 13px!important;background:linear-gradient(135deg,#dc2626,#ef4444)!important;color:#fff!important;font-size:10.5px!important;font-weight:900!important;letter-spacing:.6px!important;white-space:nowrap!important;}
+  #krdLiveTickerBar .krd-ticker-viewport{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);}
+  #krdLiveTickerBar .krd-ticker-track{display:inline-flex!important;align-items:center!important;gap:14px!important;white-space:nowrap!important;padding:8px 0!important;font-size:12.5px!important;font-weight:700!important;color:#e2e8f0!important;animation-duration:28s!important;}
+  #krdLiveTickerBar .krd-tick-sep{color:#facc15!important;opacity:.75!important;}
+  .krd-champ-stars-top{display:block;font-size:8.5px!important;line-height:1!important;letter-spacing:1.2px!important;color:#facc15!important;text-shadow:0 0 6px rgba(250,204,21,.55)!important;margin-bottom:2px!important;}
+  .krd-weeks-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+</style>
 <div id="krdLiveTickerBar" aria-label="Canlı Maç Akışı">
   <div class="krd-ticker-label"><span class="krd-pulse-dot"></span>CANLI AKIŞ</div>
   <div class="krd-ticker-viewport">
     <div class="krd-ticker-track">
-      <span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ • KRD 2026 • 2. SEZON CANLI YAYIN AKIŞI YÜKLENİYOR...</span>
+      <span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD LİGİ • 4. SEZON CANLI YAYIN AKIŞI YÜKLENİYOR...</span>
     </div>
   </div>
 </div><div class="wrap" id="app"></div><div id="toast"></div>
@@ -3907,11 +3916,12 @@ function load(options){
 }
 function liveRenderSignature(){return JSON.stringify([S,ME])}
 const T=id=>S.teams.find(t=>t.id===id)||{name:'?',color:'#888'};
+function krdTrophyIcon(){try{const c=getPlayoffCfg();return (c&&c.trophy_icon)?String(c.trophy_icon):'🏆';}catch{return '🏆';}}
 function champStars(name){
   const n=String(name||'').trim().toLowerCase();
   if(!n)return '';
   const cnt=(S.archives||[]).filter(a=>String(a.champion||'').replace(/^🌟\s*/,'').trim().toLowerCase()===n).length;
-  return cnt>0?' <span title="'+cnt+' Kez Lig Şampiyonu" style="color:#facc15;letter-spacing:1px;font-size:12px;">'+'⭐'.repeat(Math.min(cnt,5))+'</span>':'';
+  return cnt>0?'<span class="krd-champ-stars-top" title="'+cnt+' Kez Lig Şampiyonu" style="display:block;font-size:8.5px;line-height:1;letter-spacing:1px;color:#facc15;margin-bottom:1px;white-space:nowrap;">'+'★'.repeat(Math.min(cnt,5))+'</span>':'';
 }
 const badge=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};${sz?`min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin-right:6px`:''}">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
 const badgePure=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin:0">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
@@ -4003,7 +4013,7 @@ function disciplineSection(){
    <div class="mut" style="font-size:11px">${esc(x.date||'')}</div>
   </div>`;
  }).join('');
- return `<div class="sh"><h2>⚖️ Disiplin Kurulu & Puan İşlemleri</h2><span class="mut">${list.length} kayıt</span></div><div class="card"><div class="disc-grid">${cards}</div></div>`;
+ return `<div class="sh"><h2>🏛️ KRD Federasyonu • Disiplin Kurulu</h2><span class="mut">${list.length} karar</span></div><div class="card"><div class="disc-grid">${cards}</div></div>`;
 }
 
 async function addPenalty(e){
@@ -4030,11 +4040,17 @@ async function delPenalty(id){
 function applyPreset(sel){
  const f=sel.form;
  const map={
+  hukmen3:[-3,'Hükmen 3-0 Mağlubiyet (Mazeretsiz Maça Çıkmama)','3-0 Hükmen Tescil'],
   hile3:[-3,'Hile / Kural İhlali',''],
-  hile6:[-6,'Ağır Hile / Şike Girişimi','1 Hafta Turnuva Gözetimi'],
-  kacma:[-3,'Maçtan Kaçma / Sebepsiz Çıkış',''],
-  sportmen:[-2,'Sportmenlik Dışı Davranış',''],
-  uyari:[0,'Resmi Uyarı / Sarı Kart','Tekrarında -3 Puan'],
+  hile6:[-6,'Ağır Hile / Şike Girişimi','1 Sezon Turnuva Gözetimi'],
+  kacma:[-3,'Maçtan Kaçma / Sebepsiz Çıkış','3-0 Hükmen Tescil'],
+  kufur:[-5,'Küfür / Hakaret / Alay Etme','Son Uyarı - Tekrarında İhraç'],
+  gecikme:[-1,'Maç Saatine Uymama (15+ Dk Gecikme)','Resmi Sicil Kaydı'],
+  kirmizi:[-2,'Kırmızı Kart / Ağır Disiplin İhlali','1 Hafta Gözetim'],
+  sportmen:[-2,'Sportmenlik Dışı Davranış / Vakit Geçirme',''],
+  ihrac:[-6,'Ligden İhraç Kararı','Kalan Maçlar 3-0 Hükmen'],
+  uyari:[0,'Resmi Uyarı / Sarı Kart','Tekrarında -2 Puan'],
+  mactekrar:[0,'Maç Tekrarı Kararı (Bağlantı / Teknik)','Kalan Dakika Oynanır'],
   fairplay:[2,'Fair-Play & Örnek Davranış Ödülü',''],
   bonus:[3,'Özel Turnuva / Performans Bonusu','']
  };
@@ -4198,6 +4214,7 @@ function savePlayoffForm(){
     hide_news:!document.getElementById('po_show_news')?.checked,
     hide_pred_board:!document.getElementById('po_show_pred')?.checked,
     no_confetti:!document.getElementById('po_show_conf')?.checked,
+    trophy_icon:g('po_trophy_icon')||'🏆',
     mode:g('po_mode')||'auto',
     sf1_h:g('po_sf1_h'),sf1_a:g('po_sf1_a'),sf1_hs:g('po_sf1_hs'),sf1_aws:g('po_sf1_aws'),
     sf2_h:g('po_sf2_h'),sf2_a:g('po_sf2_a'),sf2_hs:g('po_sf2_hs'),sf2_aws:g('po_sf2_aws'),
@@ -4242,14 +4259,25 @@ function adminExtrasTab(){
   const preds=allPredictions();
   const users=[...new Set(Object.values(preds).flatMap(m=>Object.keys(m||{})))];
   const teamOpts=(sel,emptyLbl)=>'<option value="">'+emptyLbl+'</option>'+S.teams.map(t=>'<option value="'+t.id+'" '+(String(sel)===String(t.id)?'selected':'')+'>'+esc(t.name)+'</option>').join('');
+  const curTrophy=cfg.trophy_icon||'🏆';
   return '<div class="card"><h3>🎨 Eklemeler ve Görüntü Ayarları</h3>'
     +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px">'
     +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_news" '+(!cfg.hide_news?'checked':'')+'> 📰 Spor Gazetesi Manşetleri</label>'
-    
-    +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_po" '+(!cfg.hidden?'checked':'')+'> 🏆 Kupa / Play-Off Ağacı</label>'
+    +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_po" '+(!cfg.hidden?'checked':'')+'> '+curTrophy+' Kupa / Play-Off Ağacı</label>'
     +'<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)"><input type="checkbox" id="po_show_conf" '+(!cfg.no_confetti?'checked':'')+'> 🎉 Gol / Maç Sonu Konfetisi</label>'
     +'</div>'
-    +'<h4 style="margin:12px 0 8px">🏆 Kupa / Play-Off Modu (Otomatik & Manuel)</h4>'
+    +'<h4 style="margin:12px 0 8px">'+curTrophy+' Kupa Değiştirme (Aktif Lig Kupası)</h4>'
+    +'<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+    +'<select aria-label="Kupa stili" id="po_trophy_icon" style="flex:1;min-width:210px;">'
+    +'<option value="🏆" '+(curTrophy==='🏆'?'selected':'')+'>🏆 Altın Kupa (Klasik)</option>'
+    +'<option value="🥇" '+(curTrophy==='🥇'?'selected':'')+'>🥇 Şampiyonluk Madalyası</option>'
+    +'<option value="👑" '+(curTrophy==='👑'?'selected':'')+'>👑 İmparatorluk Tacı</option>'
+    +'<option value="🏅" '+(curTrophy==='🏅'?'selected':'')+'>🏅 Devler Ligi Kupası</option>'
+    +'<option value="💎" '+(curTrophy==='💎'?'selected':'')+'>💎 Elmas Kupa</option>'
+    +'<option value="⭐" '+(curTrophy==='⭐'?'selected':'')+'>⭐ Yıldızlı Zafer Kupası</option>'
+    +'</select>'
+    +'</div>'
+    +'<h4 style="margin:12px 0 8px">'+curTrophy+' Kupa / Play-Off Modu (Otomatik & Manuel)</h4>'
     +'<div style="margin-bottom:12px">'
     +'<select aria-label="Secim listesi" id="po_mode"><option value="auto" '+(cfg.mode==='auto'?'selected':'')+'>Otomatik (Puan Durumu İlk 4)</option><option value="manual" '+(cfg.mode==='manual'?'selected':'')+'>Manuel (Yönetici Seçimi)</option></select>'
     +'</div>'
@@ -4283,7 +4311,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 
 function mcard(m,adm){const h=T(m.home_id),a=T(m.away_id),live=!m.played&&(m.hs||m.aws),b=bump===m.id;
  const mg=(S.goals||[]).filter(x=>x.match_id===m.id);
- return `<div class="m" data-week="${m.week}">${!adm?`<button class="pbtn" title="Hikâye Kartı" onclick="story={type:'match',id:${m.id}};render()">📱</button>`:''}<div class="t">${badge(h)}${esc(h.name)}</div><div class="sc ${b?'pop':''}"><span>${m.hs} - ${m.aws}</span><small>${m.played?'Bitti · H'+m.week:live?'<span class="tag live">CANLI</span> · H'+m.week:'Hafta '+m.week}</small></div><div class="t">${badge(a)}${esc(a.name)}</div>
+ return `<div class="m" data-week="${m.week}">${!adm?`<button class="pbtn" title="Hikâye Kartı" onclick="story={type:'match',id:${m.id}};render()">📱</button>`:''}<div class="t">${badge(h)}${esc(h.name)}</div><div class="sc ${b?'pop':''}"><span>${m.played||live?(m.hs+' - '+m.aws):'VS'}</span><small>${m.played?'✅ Bitti · H'+m.week:live?'<span class="tag live">CANLI</span> · H'+m.week:'⏳ Kalan · H'+m.week}</small></div><div class="t">${badge(a)}${esc(a.name)}</div>
  ${m.note?`<div class="mnote">📝 ${esc(m.note)}</div>`:''}
  ${mg.length?`<div class="mglist">${mg.map(x=>`<span class="mgpill">⚽ ${esc(x.player)}${x.goals>1?' x'+x.goals:''}${x.assists?' ('+x.assists+'A)':''}</span>`).join('')}</div>`:''}
  ${adm?`<div class="mc"><div class="ctr"><button class="gb" onclick="g(${m.id},'hs',-1)">−</button><button class="gb plus" onclick="g(${m.id},'hs',1)">+</button></div><button class="sm" onclick="fin(${m.id},${m.played?0:1})">${m.played?'↩ Aç':'✔ Bitir'}</button><button class="sm" onclick="goalMatch=${m.id};render()">⚽ Gol (${mg.length})</button><button class="sm dng" onclick="delM(${m.id})">🗑</button><div class="ctr"><button class="gb" onclick="g(${m.id},'aws',-1)">−</button><button class="gb plus" onclick="g(${m.id},'aws',1)">+</button></div></div><div class="mc" style="background:rgba(15,23,42,0.75);padding:7px 9px;border-radius:10px;border:1px solid rgba(59,130,246,0.35);gap:6px;flex-wrap:wrap;justify-content:center;"><input id="krd_hs_${m.id}" type="number" min="0" max="99" inputmode="numeric" value="${m.hs}" title="Ev Sahibi Skor" onkeydown="if(event.key==='Enter'){event.preventDefault();setDirectScore(${m.id});}" style="width:52px;height:32px;text-align:center;font-weight:900;font-size:16px;padding:2px 4px;border-radius:8px;border:1px solid #3b82f6;background:#090d16;color:#fff;"><select aria-label="Ev Skor Seç" onchange="document.getElementById('krd_hs_${m.id}').value=this.value;setDirectScore(${m.id});" style="width:54px;height:32px;padding:2px 4px;font-size:12px;font-weight:700;border-radius:8px;">${krdScoreOpts(m.hs)}</select><span style="font-weight:900;color:#94a3b8;">-</span><input id="krd_aws_${m.id}" type="number" min="0" max="99" inputmode="numeric" value="${m.aws}" title="Deplasman Skor" onkeydown="if(event.key==='Enter'){event.preventDefault();setDirectScore(${m.id});}" style="width:52px;height:32px;text-align:center;font-weight:900;font-size:16px;padding:2px 4px;border-radius:8px;border:1px solid #10b981;background:#090d16;color:#fff;"><select aria-label="Deplasman Skor Seç" onchange="document.getElementById('krd_aws_${m.id}').value=this.value;setDirectScore(${m.id});" style="width:54px;height:32px;padding:2px 4px;font-size:12px;font-weight:700;border-radius:8px;">${krdScoreOpts(m.aws)}</select><button type="button" class="sm pri" onclick="setDirectScore(${m.id})" style="height:32px;padding:0 10px;font-weight:800;">⚡ Skoru Uygula</button></div>
@@ -4467,23 +4495,26 @@ function teamModal(){
 
 function home(){
  const weeks=[...new Set(S.matches.map(m=>m.week))].sort((a,b)=>a-b);
- if(htab==='ozet'&&weeks.length)htab=weeks[0];
+ if(htab==='ozet'&&weeks.length)htab='all';
  const st=liveStandings(),sb=scorerBoard(),ars=S.archives||[];
+ const trIcon=krdTrophyIcon();
+ const playedMatches=S.matches.filter(m=>m.played).sort((a,b)=>a.week-b.week||a.id-b.id);
  const remMatches=S.matches.filter(m=>!m.played).sort((a,b)=>a.week-b.week||a.id-b.id);
- const list=htab==='all'?S.matches:(htab==='remaining'?remMatches:S.matches.filter(m=>m.week===htab));
- const mSec=weeks.length?(list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:`<div class="card empty">${htab==='remaining'?'🎉 Tüm maçlar oynandı, kalan maç yok.':'Bu seçimde maç yok.'}</div>`):'';
+ const allSorted=[...remMatches,...playedMatches];
+ const list=htab==='all'?allSorted:(htab==='remaining'?remMatches:(htab==='played'?playedMatches:S.matches.filter(m=>m.week===htab)));
+ const mSec=weeks.length?(list.length?`<div class="grid">${list.map(m=>mcard(m)).join('')}</div>`:`<div class="card empty">${htab==='remaining'?'🎉 Tüm maçlar oynandı, kalan maç yok.':(htab==='played'?'Henüz oynanmış maç yok.':'Bu seçimde maç yok.')}</div>`):'';
  return `${window.krdRenderAdminMaintBanner?window.krdRenderAdminMaintBanner():''}${window.krdRenderAnnouncementBanner?window.krdRenderAnnouncementBanner():''}${window.krdRenderRulesCard?window.krdRenderRulesCard():''}${window.krdIsHiddenSection&&window.krdIsHiddenSection('headlines')?'':headlinesSection()}
  <div class="sh"><h2>Puan Durumu</h2>${S.table.length?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="story={type:\'table\'};render()">📱 Hikâye Kartı</button><button class="sm" onclick="copyTable()">📋 Kopyala</button></div>':''}</div>
  ${st.hasLive?'<div class="live-banner"><span class="tag live">CANLI</span> Devam eden maçların anlık skoruna göre canlı puan durumu gösteriliyor.</div>':''}
- <div class="card tw" style="${st.rows.length?'':'min-height:420px;contain:layout style;'}">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}${esc(t.name)}${champStars(t.name)}</span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:`<div class="empty" style="min-height:380px;display:flex;align-items:center;justify-content:center;">${krdLeagueLoaded?'Henüz takım yok.':'⏳ Lig verileri yükleniyor...'}</div>`}</div>
+ <div class="card tw" style="${st.rows.length?'':'min-height:420px;contain:layout style;'}">${st.rows.length?`<table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P<th>Son 5</tr></thead><tbody>${st.rows.map((t,i)=>{const fm=formOf(t.id),mv=t.diff>0?`<span class="mv up">▲${t.diff}</span>`:t.diff<0?`<span class="mv dn">▼${Math.abs(t.diff)}</span>`:'';return `<tr style="animation-delay:${i*60}ms"><td><span class="pos">${i+1}</span>${mv}<td class="n"><span class="tlink" style="display:inline-flex;align-items:center;" onclick="event.stopPropagation();if(window.openKrdTeamProfile){window.openKrdTeamProfile(${t.id});}else{selTeam=${t.id};render();}">${badge(t)}<span style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0;">${champStars(t.name)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${esc(t.name)}</span></span></span><td>${t.p}<td>${t.w}<td>${t.d}<td>${t.l}<td>${t.gf}<td>${t.ga}<td>${t.gd>0?'+':''}${t.gd}<td class="pts">${t.pts}<td><span class="form">${fm.length?fm.map(x=>`<span class="fb ${x}">${x}</span>`).join(''):'<span class="mut">—</span>'}</span></tr>`}).join('')}</tbody></table>`:`<div class="empty" style="min-height:380px;display:flex;align-items:center;justify-content:center;">${krdLeagueLoaded?'Henüz takım yok.':'⏳ Lig verileri yükleniyor...'}</div>`}</div>
  ${sb.length?`<div class="sh"><h2>Gol & Asist Krallığı</h2></div><div class="card tw"><table><thead><tr><th>#<th class="n">Oyuncu<th class="n">Takım<th>Gol<th>Asist<th>Katkı</tr></thead><tbody>${sb.map((x,i)=>{const tm=T(x.team_id);return `<tr><td><span class="pos">${i+1}</span><td class="n"><b>${esc(x.player)}</b><td class="n">${badge(tm,24)}${esc(tm.name)}<td class="pts">${x.goals}<td>${x.assists}<td><b>${x.goals+x.assists}</b></tr>`}).join('')}</tbody></table></div>`:''}
  ${playoffSection()}
- 
- ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2></div><div class="krd-weeks-bar"><button type="button" data-week="remaining" class="krd-wk-btn ${htab==='remaining'?'on':''}" onclick="event.stopPropagation();htab='remaining';window.__krdLastHtab='remaining';render()">⏳ Kalan (${remMatches.length})</button>${weeks.map(w=>`<button type="button" data-week="${w}" class="krd-wk-btn ${htab===w?'on':''}" onclick="event.stopPropagation();htab=${w};window.__krdLastHtab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
+ ${disciplineSection()}
+ ${weeks.length?`<div class="sh"><h2>Maçlar & Fikstür</h2><span class="mut" style="font-size:11.5px;">Oynanan: ${playedMatches.length} • Kalan: ${remMatches.length}</span></div><div class="krd-weeks-bar"><button type="button" data-week="all" class="krd-wk-btn ${htab==='all'?'on':''}" onclick="event.stopPropagation();htab='all';window.__krdLastHtab='all';render()">📋 Tümü (${allSorted.length})</button><button type="button" data-week="remaining" class="krd-wk-btn ${htab==='remaining'?'on':''}" onclick="event.stopPropagation();htab='remaining';window.__krdLastHtab='remaining';render()">⏳ Kalan (${remMatches.length})</button><button type="button" data-week="played" class="krd-wk-btn ${htab==='played'?'on':''}" onclick="event.stopPropagation();htab='played';window.__krdLastHtab='played';render()">✅ Oynanan (${playedMatches.length})</button>${weeks.map(w=>`<button type="button" data-week="${w}" class="krd-wk-btn ${htab===w?'on':''}" onclick="event.stopPropagation();htab=${w};window.__krdLastHtab=${w};render()">H${w}</button>`).join('')}</div>${mSec}`:''}
  <section id="krdChampionsMuseum" class="krd-champions-museum">
-  <div id="krdChampionsMuseumSec" class="sh"><h2>🏆 Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>
+  <div id="krdChampionsMuseumSec" class="sh"><h2>${trIcon} Şampiyonlar Müzesi & Onur Geçmişi (${ars.length})</h2></div>
   ${ars.length?`<div class="krd-champions-museum-grid">${ars.map(a=>{const details=archiveCardDetails(a);return `<article class="champ krd-champion-card" onclick="archView=${a.id};render()">
-   <div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">🥇 ${esc(a.champion)}</b>${details.length?`<div class="krd-champion-details">${details.map(esc).join(' · ')}</div>`:''}</div>
+   <div><div class="mut">${esc(a.season)} ŞAMPİYONU</div><b style="font-size:18px;color:var(--y)">${trIcon} ${esc(a.champion)}</b>${details.length?`<div class="krd-champion-details">${details.map(esc).join(' · ')}</div>`:''}</div>
    <span class="tag">Tabloyu Gör →</span>
   </article>`}).join('')}</div>`:`<div class="card mut krd-champion-empty" style="min-height:92px;display:flex;align-items:center;">${krdLeagueLoaded?'👑 Henüz tamamlanmış sezon şampiyonu kaydedilmedi. Sezon bittiğinde tüm şampiyonlar ve yıldızları burada sergilenecek!':'⏳ Şampiyonlar arşivi yükleniyor...'}</div>`}
  </section>
@@ -4903,7 +4934,7 @@ function adminSecurityTab(){
 }
 
 function panel(){const weeks=[...new Set(S.matches.map(m=>m.week))].sort((a,b)=>a-b);if(!wk||!weeks.includes(wk))wk=+S.settings.week&&weeks.includes(+S.settings.week)?+S.settings.week:weeks[0]||1;
-const allTabs=[['m','⚽ Maçlar'],['cl','🌟 Şampiyonlar Ligi'],['t','👕 Takımlar'],['c','⚖️ Ceza & Puan'],['f','📅 Fikstür'],['sampiyon','🏆 Ligi Bitir & Şampiyonlar'],['s','⚙ Ayarlar'],['kupa','✨ Eklemeler ve Görüntü'],['canli','🔴 Canlı (1-4)'],['bildirim','🔔 Bildirim'],['yetki','🛡️ Yetki & Log']];
+const allTabs=[['m','⚽ Maçlar'],['cl','🌟 Şampiyonlar Ligi'],['t','👕 Takımlar'],['c','🏛️ KRD Federasyonu'],['f','📅 Fikstür'],['sampiyon','🏆 Ligi Bitir & Şampiyonlar'],['s','⚙ Ayarlar'],['kupa','✨ Kupa & Görüntü'],['canli','🔴 Canlı (1-4)'],['bildirim','🔔 Bildirim'],['yetki','🛡️ Yetki & Log']];
 const allowedSet = (ME && ME.isPrimary === false && Array.isArray(ME.perms)) ? new Set(ME.perms) : null;
 const tabs = (allowedSet ? allTabs.filter(([k]) => allowedSet.has(k)) : allTabs).filter(([k], idx, arr) => arr.findIndex(x => x[0] === k) === idx);
 if (tabs.length && !tabs.some(([k]) => k === tab)) { tab = tabs[0][0]; }
@@ -4929,27 +4960,42 @@ let c='';
       <span class="mut" style="font-size:12px;">Takımlar, skorlar ve ayarlar tek dosyada iner.</span>
     </div>
   </div>`;
-  c=`<form class="card" style="display:grid;gap:10px" onsubmit="return addPenalty(event)">
-   <b>⚖️ Puan Silme / Ekleme & Disiplin İşlemi</b>
+  const fedNeg=list.filter(x=>Number(x.pts)<0).reduce((a,b)=>a+Number(b.pts),0);
+  const fedPos=list.filter(x=>Number(x.pts)>0).reduce((a,b)=>a+Number(b.pts),0);
+  const fedWarn=list.filter(x=>Number(x.pts)===0).length;
+  c=`<div class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;border:1px solid rgba(250,204,21,.35);background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,27,75,.65));">
+   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">TOPLAM KARAR</div><b style="font-size:17px;color:#fde047;">${list.length}</b></div>
+   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">CEZA PUANI</div><b style="font-size:17px;color:#f87171;">${fedNeg}</b></div>
+   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">UYARI / TEKRAR</div><b style="font-size:17px;color:#fbbf24;">${fedWarn}</b></div>
+   <div style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,.55);text-align:center;"><div class="mut" style="font-size:10px;">ÖDÜL PUANI</div><b style="font-size:17px;color:#4ade80;">+${fedPos}</b></div>
+  </div>
+  <form class="card" style="display:grid;gap:10px" onsubmit="return addPenalty(event)">
+   <b>🏛️ KRD Federasyonu — Disiplin, Ceza & Karar Masası</b>
    <div class="row">
     <label>Takım<select aria-label="Secim listesi" name="team_id">${S.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
-    <label>Hazır Şablon<select aria-label="Secim listesi" onchange="applyPreset(this)">
-     <option value="">-- Özel Giriş --</option>
+    <label>Federasyon Karar Şablonu<select aria-label="Secim listesi" onchange="applyPreset(this)">
+     <option value="">-- Özel Karar --</option>
+     <option value="hukmen3">🏳️ Hükmen 3-0 Mağlubiyet (-3 Puan)</option>
+     <option value="kacma">🏃 Maçtan Kaçma / Terk (-3 Puan)</option>
+     <option value="kufur">🤬 Küfür / Hakaret / Dalga (-5 Puan)</option>
      <option value="hile3">🚨 Hile / Kural İhlali (-3 Puan)</option>
      <option value="hile6">⛔ Ağır Hile / Şike (-6 Puan)</option>
-     <option value="kacma">🏃 Maçtan Kaçma (-3 Puan)</option>
-     <option value="sportmen">🤬 Sportmenlik Dışı Hareket (-2 Puan)</option>
-     <option value="uyari">🟨 Resmi Uyarı / Sicil Kaydı (0 Puan)</option>
+     <option value="ihrac">🚫 Ligden İhraç Kararı (-6 Puan)</option>
+     <option value="kirmizi">🟥 Kırmızı Kart / Ağır İhlal (-2 Puan)</option>
+     <option value="sportmen">😤 Vakit Geçirme / Sportmenlik (-2 Puan)</option>
+     <option value="gecikme">⏰ Maç Saatine Uymama (-1 Puan)</option>
+     <option value="uyari">🟨 Sarı Kart / Resmi Uyarı (0 Puan)</option>
+     <option value="mactekrar">🔄 Maç Tekrarı Kararı (0 Puan)</option>
      <option value="fairplay">🤝 Fair-Play Ödülü (+2 Puan)</option>
      <option value="bonus">🌟 Özel Performans Bonusu (+3 Puan)</option>
     </select></label>
     <label style="max-width:130px">Puan (+/-)<input name="pts" type="number" value="-3" required></label>
    </div>
    <div class="row">
-    <label>Gerekçe / Açıklama<input name="reason" placeholder="Örn: Hile tespiti, maçtan çıkma, fair-play..." required maxlength="120"></label>
-    <label>Ek Yaptırım (İsteğe bağlı)<input name="sanction" placeholder="Örn: Deplasman cezası, son uyarı..." maxlength="80"></label>
+    <label>Gerekçe / Açıklama<input name="reason" placeholder="Örn: Hükmen karar, küfür, maç tekrarı, fair-play..." required maxlength="120"></label>
+    <label>Ek Yaptırım (İsteğe bağlı)<input name="sanction" placeholder="Örn: Son uyarı, 1 maç gözetim..." maxlength="80"></label>
    </div>
-   <button class="pri">İşlemi Uygula ve Puan Durumuna Yansıt</button>
+   <button class="pri">🏛️ Kararı Yayınla ve Puan Durumuna Yansıt</button>
   </form>
   <div class="sh"><h2>📋 Uygulanan Ceza & Ödül Geçmişi (${list.length})</h2></div>
   <div style="display:grid;gap:8px">${list.length?list.map(x=>{
