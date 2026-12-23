@@ -3896,20 +3896,51 @@ let loadInFlight=null;
 function load(options){
  if(loadInFlight)return loadInFlight;
  const request=(async()=>{
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),10000);
  const externalSignal=options&&options.signal;
- const abort=()=>controller.abort();
- if(externalSignal){if(externalSignal.aborted)abort();else externalSignal.addEventListener('abort',abort,{once:true})}
+ const maxAttempts=externalSignal?1:2;
+ let lastErr=null;
+ let wakeTimer=null;
+ if(!krdLeagueLoaded){
+  wakeTimer=setTimeout(()=>{
+   if(!document.getElementById('krdWakeBanner')){
+    const b=document.createElement('div');
+    b.id='krdWakeBanner';
+    b.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,.96);color:#fde047;border:1px solid rgba(250,204,21,.45);padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.45);white-space:nowrap;';
+    b.textContent='⏳ Sunucu uyanıyor, veriler yükleniyor...';
+    document.body.appendChild(b);
+   }
+  },3500);
+ }
  try{
-  const [league,me]=await Promise.all([api('GET','/api/league',undefined,{signal:controller.signal}),api('GET','/api/me',undefined,{signal:controller.signal})]);
-  if(!league||typeof league!=='object'||!Array.isArray(league.teams)||!Array.isArray(league.matches)||!me||typeof me!=='object'||typeof me.admin!=='boolean')throw new Error('Sunucudan geçersiz lig veya oturum verisi alındı');
-  S={...league,settings:league.settings&&typeof league.settings==='object'?league.settings:{},teams:league.teams||[],matches:league.matches||[],table:Array.isArray(league.table)?league.table:[],goals:Array.isArray(league.goals)?league.goals:[],archives:Array.isArray(league.archives)?league.archives:[]};
-  ME=me;window.S=S;krdLeagueLoaded=true;try{localStorage.setItem('krd_league_cache_v1',JSON.stringify(S))}catch(_){}
+  for(let attempt=0;attempt<maxAttempts;attempt++){
+   const controller=new AbortController();
+   let timedOut=false;
+   const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+   const abort=()=>controller.abort();
+   if(externalSignal){if(externalSignal.aborted)abort();else externalSignal.addEventListener('abort',abort,{once:true})}
+   try{
+    const [league,me]=await Promise.all([api('GET','/api/league',undefined,{signal:controller.signal}),api('GET','/api/me',undefined,{signal:controller.signal})]);
+    if(!league||typeof league!=='object'||!Array.isArray(league.teams)||!Array.isArray(league.matches)||!me||typeof me!=='object'||typeof me.admin!=='boolean')throw new Error('Sunucudan geçersiz lig veya oturum verisi alındı');
+    S={...league,settings:league.settings&&typeof league.settings==='object'?league.settings:{},teams:league.teams||[],matches:league.matches||[],table:Array.isArray(league.table)?league.table:[],goals:Array.isArray(league.goals)?league.goals:[],archives:Array.isArray(league.archives)?league.archives:[]};
+    ME=me;window.S=S;krdLeagueLoaded=true;try{localStorage.setItem('krd_league_cache_v1',JSON.stringify(S))}catch(_){}
+    if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`;
+    return;
+   }catch(error){
+    const isAbort=timedOut||(error&&(error.name==='AbortError'||/abort/i.test(String(error.message||''))));
+    lastErr=isAbort?new Error('Sunucu uyanırken zaman aşımına uğradı. Lütfen tekrar dene.'):error;
+    if(externalSignal&&externalSignal.aborted)throw lastErr;
+    if(attempt===maxAttempts-1)throw lastErr;
+    await new Promise(r=>setTimeout(r,800));
+   }finally{
+    clearTimeout(timeout);
+    if(externalSignal)externalSignal.removeEventListener('abort',abort);
+   }
+  }
+  throw lastErr||new Error('Sunucuya ulaşılamadı');
+ }finally{
+  clearTimeout(wakeTimer);
   clearWakeBanner();
-  if(S.settings?.name)document.title=`${S.settings.name} — ${S.settings.season||''}`;
- }catch(error){clearWakeBanner();throw error}
- finally{clearTimeout(timeout);if(externalSignal)externalSignal.removeEventListener('abort',abort)}
+ }
  })();
  loadInFlight=request;
  return request.finally(()=>{if(loadInFlight===request)loadInFlight=null});
@@ -5428,8 +5459,21 @@ const pw=e=>{const x=f(e);act(()=>api('POST','/api/admin/password',{current:x.c.
 const boot = () => load().then(render).catch(e => {
   console.error(e);
   clearWakeBanner();
+  try{
+    const raw=localStorage.getItem('krd_league_cache_v1');
+    const cached=raw?JSON.parse(raw):null;
+    if(cached&&Array.isArray(cached.teams)&&Array.isArray(cached.matches)&&cached.teams.length){
+      S={...cached,settings:cached.settings&&typeof cached.settings==='object'?cached.settings:{},table:Array.isArray(cached.table)?cached.table:[],goals:Array.isArray(cached.goals)?cached.goals:[],archives:Array.isArray(cached.archives)?cached.archives:[]};
+      window.S=S;
+      render();
+      toast('Canlı bağlantı kurulamadı, son kayıtlı veriler gösteriliyor.',1);
+      return;
+    }
+  }catch(_){}
   lastPublicRenderMarkup=null;
-  document.getElementById('app').innerHTML = '<div class="card" style="max-width:460px;margin:15vh auto;text-align:center"><h3>Bağlantı veya Yükleme Hatası</h3><p class="mut">' + esc(e.message || 'Sunucuya ulaşılamadı') + '</p><button class="pri" onclick="boot()">Tekrar Dene</button></div>';
+  const rawMsg=String(e&&e.message||'');
+  const msg=(!rawMsg||/abort/i.test(rawMsg))?'Sunucu uyanırken zaman aşımına uğradı. Lütfen tekrar dene.':rawMsg;
+  document.getElementById('app').innerHTML = '<div class="card" style="max-width:460px;margin:15vh auto;text-align:center"><h3>Bağlantı veya Yükleme Hatası</h3><p class="mut">' + esc(msg) + '</p><button class="pri" onclick="boot()">Tekrar Dene</button></div>';
 });
 addEventListener('hashchange', boot);
 boot();
