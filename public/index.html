@@ -9590,7 +9590,8 @@ window.adminClTab = function() {
         app.parentElement.insertBefore(header, app);
       }
 
-      document.getElementById('krdStudioChatBtn').onclick = function() {
+      const _oldChatBtn = document.getElementById('krdStudioChatBtn');
+      if (_oldChatBtn) _oldChatBtn.onclick = function() {
         const cb = document.getElementById('krdChatBox');
         if (cb) {
           cb.style.display = 'block';
@@ -9598,7 +9599,8 @@ window.adminClTab = function() {
         }
       };
 
-      document.getElementById('krdStudioBellBtn').onclick = function() {
+      const _bellBtn = document.getElementById('krdStudioBellBtn');
+      if (_bellBtn) _bellBtn.onclick = function() {
         const pushBtn = document.getElementById('krdPushBtn');
         if (pushBtn) pushBtn.click();
         else if (typeof toast === 'function') toast('🔔 Anlık maç bildirimleri aktif!');
