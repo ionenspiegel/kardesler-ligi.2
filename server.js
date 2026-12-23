@@ -1655,12 +1655,13 @@ Kurallar:
   }
 
 
-  if (req.url && req.url.split('?')[0] === '/api/ai-logs') {
-    const _m = String(req.method || 'GET').toUpperCase();
+  if (P === '/api/ai-logs') {
+    const _m = String(M || req.method || 'GET').toUpperCase();
     const ensureLogsTbl = () => pool.query(`CREATE TABLE IF NOT EXISTS krd_ai_logs (id SERIAL PRIMARY KEY, team TEXT, mode TEXT, question TEXT, reply TEXT, cached BOOLEAN DEFAULT FALSE, ip TEXT, created_at TIMESTAMPTZ DEFAULT NOW())`).catch(() => {});
     if (_m === 'GET') {
-      if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+      if (!(await getAdminSessionInfo(req))) return send(res, 401, { ok: false, error: 'Yetkisiz — Yönetici girişi yapın' });
       let merged = [];
+      let dbErr = '';
       try {
         await ensureLogsTbl();
         const r1 = await pool.query('SELECT id, team, mode, question, reply, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 120');
@@ -1676,7 +1677,7 @@ Kurallar:
             answer: row.reply || ''
           });
         });
-      } catch (_) {}
+      } catch (e) { dbErr = String((e && e.message) || e); }
       try {
         const r2 = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
         if (r2.rows && r2.rows[0] && r2.rows[0].v) {
@@ -1684,65 +1685,63 @@ Kurallar:
           if (Array.isArray(extra)) extra.forEach(x => merged.push(Object.assign({ source: 'manual' }, x)));
         }
       } catch (_) {}
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, logs: merged }));
+      if (!merged.length && dbErr) return send(res, 500, { ok: false, error: 'Veritabanı hatası: ' + dbErr });
+      return send(res, 200, { ok: true, logs: merged }, { 'Cache-Control': 'no-store' });
     }
-    let raw = ''; req.on('data', c => { raw += c; if (raw.length > 65536) raw = raw.slice(0, 65536); });
-    req.on('end', async () => {
-      try {
-        const b = JSON.parse(raw || '{}');
-        if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Yönetici girişi gerekli"}'); }
-        await ensureLogsTbl();
-        if (_m === 'POST' && !b.action) {
-          const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
-          if (!q) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Soru metni boş olamaz"}'); }
-          const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
-          const ins = await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
-          const newId = ins.rows && ins.rows[0] ? ('db_' + ins.rows[0].id) : '';
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ ok: true, id: newId }));
+    try {
+      const b = await body(req) || {};
+      if (!(await getAdminSessionInfo(req))) return send(res, 401, { ok: false, error: 'Yönetici girişi gerekli' });
+      await ensureLogsTbl();
+      if (_m === 'POST' && !b.action) {
+        const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
+        if (!q) return send(res, 400, { ok: false, error: 'Soru metni boş olamaz' });
+        const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
+        const ins = await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
+        const newId = ins.rows && ins.rows[0] ? ('db_' + ins.rows[0].id) : '';
+        return send(res, 200, { ok: true, id: newId });
+      }
+      const id = String(b.id || '');
+      if (_m === 'PUT' || (_m === 'POST' && b.action === 'edit')) {
+        if (!id) return send(res, 400, { ok: false, error: 'Kayıt ID eksik' });
+        if (id.startsWith('db_')) {
+          const numId = parseInt(id.slice(3), 10);
+          if (!numId) return send(res, 400, { ok: false, error: 'Geçersiz kayıt ID' });
+          const upd = await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim().slice(0, 800), String(b.answer || '').trim().slice(0, 2500), numId]);
+          if (!upd.rowCount) return send(res, 404, { ok: false, error: 'Kayıt bulunamadı' });
+        } else {
+          let logs = [];
+          try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
+          const idx = logs.findIndex(x => String(x.id) === id);
+          if (idx === -1) return send(res, 404, { ok: false, error: 'Kayıt bulunamadı' });
+          logs[idx].question = String(b.question || '').trim().slice(0, 800);
+          logs[idx].answer = String(b.answer || '').trim().slice(0, 2500);
+          logs[idx].edited = true;
+          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
+          await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
         }
-        const id = String(b.id || '');
-        if (_m === 'PUT' || (_m === 'POST' && b.action === 'edit')) {
-          if (!id) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt ID eksik"}'); }
-          if (id.startsWith('db_')) {
-            const numId = parseInt(id.slice(3), 10);
-            if (!numId) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz kayıt ID"}'); }
-            const upd = await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim().slice(0, 800), String(b.answer || '').trim().slice(0, 2500), numId]);
-            if (!upd.rowCount) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt bulunamadı"}'); }
-          } else {
-            let logs = [];
-            try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
-            const idx = logs.findIndex(x => String(x.id) === id);
-            if (idx === -1) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt bulunamadı"}'); }
-            logs[idx].question = String(b.question || '').trim().slice(0, 800);
-            logs[idx].answer = String(b.answer || '').trim().slice(0, 2500);
-            logs[idx].edited = true;
-            await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-            await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
-          }
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":true}');
+        return send(res, 200, { ok: true });
+      }
+      if (_m === 'DELETE' || (_m === 'POST' && b.action === 'delete')) {
+        if (id === 'ALL') {
+          await pool.query('DELETE FROM krd_ai_logs').catch(() => {});
+          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']).catch(() => {});
+        } else if (id.startsWith('db_')) {
+          const numId = parseInt(id.slice(3), 10);
+          if (!numId) return send(res, 400, { ok: false, error: 'Geçersiz kayıt ID' });
+          await pool.query('DELETE FROM krd_ai_logs WHERE id=$1', [numId]);
+        } else {
+          let logs = [];
+          try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
+          logs = logs.filter(x => String(x.id) !== id);
+          await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
+          await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
         }
-        if (_m === 'DELETE' || (_m === 'POST' && b.action === 'delete')) {
-          if (id === 'ALL') {
-            await pool.query('DELETE FROM krd_ai_logs').catch(() => {});
-            await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']).catch(() => {});
-          } else if (id.startsWith('db_')) {
-            const numId = parseInt(id.slice(3), 10);
-            if (!numId) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz kayıt ID"}'); }
-            await pool.query('DELETE FROM krd_ai_logs WHERE id=$1', [numId]);
-          } else {
-            let logs = [];
-            try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
-            logs = logs.filter(x => String(x.id) !== id);
-            await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
-            await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
-          }
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":true}');
-        }
-        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz işlem"}');
-      } catch (e) { res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ ok: false, error: e.message })); }
-    });
-    return;
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 400, { ok: false, error: 'Geçersiz işlem' });
+    } catch (e) {
+      return send(res, 500, { ok: false, error: String((e && e.message) || e) });
+    }
   }
   // === KRD_HARD_AUTH_GUARD ===
   if ((M !== 'GET' && P === '/api/krd-extras') || P.startsWith('/api/admin/')) {
