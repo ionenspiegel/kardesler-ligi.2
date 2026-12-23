@@ -984,14 +984,31 @@ Kullanıcı Sorusu: "${question}"
 Not: Kullanıcı "benim maçım", "kaç gol yedim", "averajım", "rakibim kim" gibi birinci tekil şahıs sorusu soruyorsa ve Seçili Takımı belirtilmişse doğrudan o takımın verilerini söyle; seçili takımı yoksa ve sorudan da anlaşılmıyorsa kısaca hangi takımı yönettiğini sor.`;
       }
 
-      const systemPrompt = `Sen "Kardeşler Ligi" resmi yapay zeka spor analisti ve asistanısın.
-Kurallar:
-- Sadece aşağıdaki gerçek lig verilerine dayan; ASLA skor, maç veya istatistik uydurma.
-- Türkçe, samimi, akıcı ve net spor yorumcusu diliyle kısa ve öz yanıt ver (en fazla 5-6 cümle).
-- Sadece Kardeşler Ligi, takımlar, fikstür, puan durumu ve futbol istatistikleri hakkında konuş; konu dışı soruları nazikçe lige yönlendir.
+      const topScorerMap = new Map();
+      goals.forEach(g => {
+        const key = `${String(g.player || '').trim()}|${teamMap.get(Number(g.team_id)) || ''}`;
+        if (!key || key.startsWith('|')) return;
+        const cur = topScorerMap.get(key) || { p: String(g.player || '').trim(), t: teamMap.get(Number(g.team_id)) || '', g: 0, a: 0 };
+        cur.g += Number(g.goals || 0);
+        cur.a += Number(g.assists || 0);
+        topScorerMap.set(key, cur);
+      });
+      const scorerLines = [...topScorerMap.values()].filter(x => x.g > 0).sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 10)
+        .map((x, i) => `${i + 1}. ${x.p} (${x.t}): ${x.g} Gol, ${x.a} Asist`).join('\n');
 
-${aiCfg.personaStyle === 'spiker' ? '[ÜSLUP: Heyecanlı, esprili ve akıcı futbol spikeri diliyle konuş]\n' : (aiCfg.personaStyle === 'kisa' ? '[ÜSLUP: Çok kısa, madde işaretli ve net istatistik odaklı yanıt ver]\n' : '')}${aiCfg.publicRules ? '[LİG AI KURALLARI]\n' + aiCfg.publicRules + '\n\n' : ''}${aiCfg.customNote ? '[YÖNETİCİ ÖZEL TALİMATI]\n' + aiCfg.customNote + '\n\n' : ''}[CANLI PUAN DURUMU]
+      const systemPrompt = `Sen "KRD PES Ligi" (Kardeşler Ligi) resmi yapay zeka spor analisti ve yorumcususun.
+Konuşma tarzın ve kurallar:
+- Robotik veya kalıp cümleler kurma; doğal, akıcı, zeki ve sıcak bir Türkçe spor yorumcusu gibi konuş.
+- Sadece aşağıdaki gerçek lig verilerine dayan; ASLA skor, maç, oyuncu veya istatistik uydurma.
+- Kısa, net ve okunaklı yanıtlar ver (soru detay istiyorsa düzenli maddeler kullan, sohbet sorusuysa akıcı 3-5 cümle yaz).
+- Ligin temel kuralı: maç süresi 12-13 dakikadır ve sadece eksi (-) ceza puanı uygulanır (artı bonus puan yoktur).
+- Sadece KRD Ligi, takımlar, fikstür, puan durumu, gol/asist krallığı ve futbol istatistikleri hakkında konuş; konu dışı soruları nazikçe ve doğal bir dille lige yönlendir.
+
+${aiCfg.personaStyle === 'spiker' ? '[ÜSLUP: Enerjik, samimi, hafif esprili ve akıcı futbol spikeri diliyle konuş]\n' : (aiCfg.personaStyle === 'kisa' ? '[ÜSLUP: Çok net, madde işaretli ve istatistik odaklı kısa yanıt ver]\n' : '[ÜSLUP: Profesyonel, güven veren, akıcı spor analisti diliyle konuş]\n')}${aiCfg.publicRules ? '[LİG AI KURALLARI]\n' + aiCfg.publicRules + '\n\n' : ''}${aiCfg.customNote ? '[YÖNETİCİ ÖZEL TALİMATI]\n' + aiCfg.customNote + '\n\n' : ''}[CANLI PUAN DURUMU]
 ${tableLines || 'Henüz puan tablosu yok'}
+
+[GOL & ASİST KRALLIĞI]
+${scorerLines || 'Henüz gol kaydı yok'}
 
 [SON OYNANAN MAÇLAR]
 ${recentLines || 'Henüz oynanan maç yok'}
@@ -1001,6 +1018,15 @@ ${upcomingLines || 'Oynanmamış maç yok'}
 
 [TAKIM BAZLI KALAN MAÇ ÖZETİ]
 ${allUpcomingByTeam}`;
+
+      const rawHist = Array.isArray(b && b.history) ? b.history.slice(-6) : [];
+      const convContents = [];
+      for (const h of rawHist) {
+        const txt = String((h && (h.text || h.content)) || '').trim().slice(0, 450);
+        if (!txt) continue;
+        convContents.push({ role: h.role === 'ai' || h.role === 'model' ? 'model' : 'user', parts: [{ text: txt }] });
+      }
+      convContents.push({ role: 'user', parts: [{ text: userTask }] });
 
       const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
       let finalReply = '';
@@ -1013,8 +1039,8 @@ ${allUpcomingByTeam}`;
             signal: AbortSignal.timeout(12000),
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ role: 'user', parts: [{ text: userTask }] }],
-              generationConfig: { temperature: 0.45, maxOutputTokens: 420 }
+              contents: convContents,
+              generationConfig: { temperature: 0.55, maxOutputTokens: 600 }
             })
           });
           const data = await resp.json();
@@ -1343,10 +1369,13 @@ ${allUpcomingByTeam}`;
         ].join('\n');
 
         const sysPrompt = 'Sen KRD PES Ligi platformunun Baş Teknik Mimarı ve Lig Komiseri Yapay Zekâ Danışmanısın.\n' +
-          'Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Somut rakamlar, takım isimleri ve net karar önerileri ver.\n' +
-          'KRİTİK KURAL: "GerçekOynanan" takımın sahada gerçekten oynadığı maçtır. "HükmenG" ligden çıkan rakiplerden otomatik gelen 3-0 hükmen galibiyetlerdir.\n' +
-          'GerçekOynanan sayısı 0 ise (örneğin Çorum Spor gibi), takım SAHADA HİÇ MAÇ OYNAMAMIŞTIR. Asla "zaten oynadı" deme; "Sahada 0 maç oynadı, tüm galibiyetleri hükmen" de.\n' +
-          '[ZATEN LİGDEN ÇIKMIŞ/PASİF] takımlar zaten çekilmiş/düşürülmüştür; yönetici "ligden kimi atayım?" dediğinde hâlâ aktif görünüp GerçekOynanan: 0 veya düşük olanları öner.\n' +
+          'Şu an yalnızca site yöneticisi (Admin) ile konuşuyorsun. Doğal, akıcı, zeki, net Türkçe kullan; robotik kalıp cümleler yerine somut rakamlar, takım isimleri ve uygulanabilir karar önerileri ver.\n' +
+          'KRİTİK KURALLAR:\n' +
+          '1) "GerçekOynanan" takımın sahada gerçekten oynadığı maçtır. "HükmenG" ligden çıkan rakiplerden otomatik gelen 3-0 hükmen galibiyetlerdir.\n' +
+          '2) Eğer lig genelinde maxPlayed === 0 ise (sezon henüz yeni başlamış ve hiç maç oynanmamışsa), takımları ASLA "ihraç riski" veya "pasif" diye suçlama; açıkça "Sezon henüz başlamadı, disiplin veya ihraç riski yok" de.\n' +
+          '3) maxPlayed > 0 iken GerçekOynanan sayısı 0 ise takım sahada hiç maç oynamamıştır; asla "zaten oynadı" deme.\n' +
+          '4) Resmi lig kuralı: Maç süresi 12-13 dakikadır ve sadece eksi (-) ceza puanı uygulanır (artı bonus puan yoktur).\n' +
+          '5) [ZATEN LİGDEN ÇIKMIŞ/PASİF] takımlar zaten çekilmiştir; yönetici "ligden kimi atayım?" dediğinde hâlâ aktif görünüp GerçekOynanan: 0 veya çok düşük olanları öner.\n' +
           'SİTE TEKNİK DURUMU:\n' + techContext + '\n' +
           'GÜNCEL TAKIM & GERÇEK AKTİVİTE TABLOSU:\n' + (teamSummaryLines || 'Takım verisi bulunamadı.');
 
@@ -1362,7 +1391,7 @@ ${allUpcomingByTeam}`;
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: sysPrompt }] },
                 contents: [{ role: 'user', parts: [{ text: adminQ }] }],
-                generationConfig: { temperature: 0.35, maxOutputTokens: 1200 }
+                generationConfig: { temperature: 0.45, maxOutputTokens: 1400 }
               })
             });
             const data = await resp.json();
@@ -1628,11 +1657,13 @@ Kurallar:
 
   if (req.url && req.url.split('?')[0] === '/api/ai-logs') {
     const _m = String(req.method || 'GET').toUpperCase();
+    const ensureLogsTbl = () => pool.query(`CREATE TABLE IF NOT EXISTS krd_ai_logs (id SERIAL PRIMARY KEY, team TEXT, mode TEXT, question TEXT, reply TEXT, cached BOOLEAN DEFAULT FALSE, ip TEXT, created_at TIMESTAMPTZ DEFAULT NOW())`).catch(() => {});
     if (_m === 'GET') {
-      if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
+      if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
       let merged = [];
       try {
-        const r1 = await pool.query('SELECT id, team, mode, question, reply, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 100');
+        await ensureLogsTbl();
+        const r1 = await pool.query('SELECT id, team, mode, question, reply, ip, created_at FROM krd_ai_logs ORDER BY id DESC LIMIT 120');
         (r1.rows || []).forEach(row => {
           merged.push({
             id: 'db_' + row.id,
@@ -1660,30 +1691,36 @@ Kurallar:
     req.on('end', async () => {
       try {
         const b = JSON.parse(raw || '{}');
+        if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Yönetici girişi gerekli"}'); }
+        await ensureLogsTbl();
         if (_m === 'POST' && !b.action) {
           const q = String(b.question || '').trim().slice(0, 800), a = String(b.answer || '').trim().slice(0, 2500);
-          if (q && (await getAdminSessionInfo(req))) {
-            const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
-            await pool.query(`CREATE TABLE IF NOT EXISTS krd_ai_logs (id SERIAL PRIMARY KEY, team TEXT, mode TEXT, question TEXT, reply TEXT, cached BOOLEAN DEFAULT FALSE, ip TEXT, created_at TIMESTAMPTZ DEFAULT NOW())`).catch(()=>{});
-            await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6)', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
-          }
-          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+          if (!q) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Soru metni boş olamaz"}'); }
+          const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace(/(\.\d+)$/, '.***') || 'Yönetici';
+          const ins = await pool.query('INSERT INTO krd_ai_logs (team, mode, question, reply, cached, ip) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', ['Manuel Kayıt', String(b.tier || 'admin'), q, a, false, ip]);
+          const newId = ins.rows && ins.rows[0] ? ('db_' + ins.rows[0].id) : '';
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ ok: true, id: newId }));
         }
-        if (!(await getAdminSessionInfo(req))) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"Yetkisiz"}'); }
         const id = String(b.id || '');
         if (_m === 'PUT' || (_m === 'POST' && b.action === 'edit')) {
+          if (!id) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt ID eksik"}'); }
           if (id.startsWith('db_')) {
             const numId = parseInt(id.slice(3), 10);
-            if (numId) await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim(), String(b.answer || '').trim(), numId]);
+            if (!numId) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz kayıt ID"}'); }
+            const upd = await pool.query('UPDATE krd_ai_logs SET question=$1, reply=$2 WHERE id=$3', [String(b.question || '').trim().slice(0, 800), String(b.answer || '').trim().slice(0, 2500), numId]);
+            if (!upd.rowCount) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt bulunamadı"}'); }
           } else {
             let logs = [];
             try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
             const idx = logs.findIndex(x => String(x.id) === id);
-            if (idx !== -1) { logs[idx].question = String(b.question || '').trim(); logs[idx].answer = String(b.answer || '').trim(); logs[idx].edited = true; }
+            if (idx === -1) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Kayıt bulunamadı"}'); }
+            logs[idx].question = String(b.question || '').trim().slice(0, 800);
+            logs[idx].answer = String(b.answer || '').trim().slice(0, 2500);
+            logs[idx].edited = true;
             await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
             await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
           }
-          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":true}');
         }
         if (_m === 'DELETE' || (_m === 'POST' && b.action === 'delete')) {
           if (id === 'ALL') {
@@ -1691,7 +1728,8 @@ Kurallar:
             await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']).catch(() => {});
           } else if (id.startsWith('db_')) {
             const numId = parseInt(id.slice(3), 10);
-            if (numId) await pool.query('DELETE FROM krd_ai_logs WHERE id=$1', [numId]);
+            if (!numId) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz kayıt ID"}'); }
+            await pool.query('DELETE FROM krd_ai_logs WHERE id=$1', [numId]);
           } else {
             let logs = [];
             try { const r = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']); if (r.rows[0]) logs = JSON.parse(r.rows[0].v); } catch (_) {}
@@ -1699,9 +1737,10 @@ Kurallar:
             await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_public_ai_logs']);
             await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_public_ai_logs', JSON.stringify(logs)]);
           }
-          res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":true}');
         }
-      } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: e.message })); }
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end('{"ok":false,"error":"Geçersiz işlem"}');
+      } catch (e) { res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ ok: false, error: e.message })); }
     });
     return;
   }

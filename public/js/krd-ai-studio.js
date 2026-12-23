@@ -480,7 +480,8 @@
         }
       });
 
-      const zeroMatchTeams = activeTeams.filter(function (t) { return (realCountByTeam[t.name] || 0) === 0; });
+      const seasonNotStarted = (realPlayedMatches === 0 && forfeitMatches === 0);
+      const zeroMatchTeams = seasonNotStarted ? [] : activeTeams.filter(function (t) { return (realCountByTeam[t.name] || 0) === 0; });
       const leader = activeTeams[0];
 
       if (kpiBox) {
@@ -493,7 +494,7 @@
           '<div class="krd-cmd-kpi">' +
             '<div class="krd-cmd-kpi-lbl">🚨 İhraç / Uyarı Riski</div>' +
             '<div class="krd-cmd-kpi-val" style="color:' + (zeroMatchTeams.length ? '#f87171' : '#4ade80') + ';">' + zeroMatchTeams.length + ' Takım</div>' +
-            '<div class="krd-cmd-kpi-sub">' + (zeroMatchTeams.length ? zeroMatchTeams.map(function (x) { return x.name; }).slice(0, 2).join(', ') : 'Tüm aktifler sahada') + '</div>' +
+            '<div class="krd-cmd-kpi-sub">' + (seasonNotStarted ? 'Sezon henüz başlamadı' : (zeroMatchTeams.length ? zeroMatchTeams.map(function (x) { return x.name; }).slice(0, 2).join(', ') : 'Tüm aktifler sahada')) + '</div>' +
           '</div>' +
           '<div class="krd-cmd-kpi">' +
             '<div class="krd-cmd-kpi-lbl">⏳ Kalan Fikstür</div>' +
@@ -508,14 +509,14 @@
       }
 
       if (autoBulletinType === 'discipline') {
-        const listStr = zeroMatchTeams.length
-          ? zeroMatchTeams.map(function (t) { return '• ' + t.name + ' (Sahada 0 gerçek maç, ' + t.pts + ' puan)'; }).join('\n')
-          : '• Tüm aktif takımlar sahaya çıkmıştır.';
-        const msg =
-          '🚨 KRD PES LİGİ DİSİPLİN & AKTİVİTE DUYURUSU\n\n' +
-          'Lig yönetimi tarafından yapılan canlı veritabanı denetiminde sahada hiç gerçek maç oynamayan takımlar tespit edilmiştir:\n\n' +
-          listStr + '\n\n' +
-          '📌 Komiser Kararı: İlgili takımlara 48 saat ek süre tanınmıştır. Süre sonunda maça çıkmayan kulüpler pasif statüye alınacaktır.';
+        const msg = seasonNotStarted
+          ? 'ℹ️ KRD PES LİGİ DİSİPLİN & AKTİVİTE DURUMU\n\nHenüz ligde oynanmış maç bulunmuyor (0 Gerçek / 0 Hükmen). Bu nedenle herhangi bir takımda pasiflik veya ihraç riski tespit edilmedi.\n\n📌 Maçlar başladıkça gerçek/hükmen ayrımı ve aktivite takibi otomatik güncellenecektir.'
+          : ('🚨 KRD PES LİGİ DİSİPLİN & AKTİVİTE DUYURUSU\n\n' +
+            'Lig yönetimi tarafından yapılan canlı veritabanı denetiminde sahada hiç gerçek maç oynamayan takımlar:\n\n' +
+            (zeroMatchTeams.length
+              ? zeroMatchTeams.map(function (t) { return '• ' + t.name + ' (Sahada 0 gerçek maç, ' + t.pts + ' puan)'; }).join('\n')
+              : '• Tüm aktif takımlar sahaya çıkmıştır.') +
+            '\n\n📌 Komiser Kararı: İlgili takımlara 48 saat ek süre tanınmıştır. Süre sonunda maça çıkmayan kulüpler pasif statüye alınacaktır.');
         window.__krdAdminChatHistory.push({ role: 'ai', text: msg, tier: 'zero-token' });
         saveAdminChat();
         renderAdminCommandChat();
@@ -827,16 +828,22 @@
   function renderAdminLogsDrawer() {
     const slot = document.getElementById('krdAdminAiLogsDrawer');
     if (!slot) return;
-    const logs = window.__krdCachedAiLogs || [];
-    const totalLogTokens = logs.reduce((acc, x) => acc + estTok(x.question) + estTok(x.answer), 0);
+    const allLogs = window.__krdCachedAiLogs || [];
+    const qFilter = String(window.__krdAiLogsFilter || '').trim().toLocaleLowerCase('tr-TR');
+    const logs = qFilter
+      ? allLogs.filter(x => (String(x.question || '') + ' ' + String(x.answer || '') + ' ' + String(x.ip || '')).toLocaleLowerCase('tr-TR').includes(qFilter))
+      : allLogs;
+    const totalLogTokens = allLogs.reduce((acc, x) => acc + estTok(x.question) + estTok(x.answer), 0);
     let html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(56,189,248,.25);">' +
-      '<div><span style="font-weight:900;color:#7dd3fc;font-size:12.5px;">📜 Ana Menü AI Kayıtları (' + logs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
+      '<div><span style="font-weight:900;color:#7dd3fc;font-size:12.5px;">📜 Ana Menü AI Kayıtları (' + logs.length + '/' + allLogs.length + ')</span> <span style="font-size:10.5px;color:#fde047;background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ ~' + totalLogTokens.toLocaleString('tr-TR') + ' Token</span></div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button type="button" class="krd-act-btn gold" onclick="window.krdToggleAdminNewLogForm()">➕ Ekle</button>' +
         '<button type="button" class="krd-act-btn" onclick="window.krdLoadPublicAiLogsPanel()">🔄 Yenile</button>' +
-        (logs.length ? '<button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'ALL\')">🗑️ Tümünü Sil</button>' : '') +
+        (allLogs.length ? '<button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'ALL\')">🗑️ Tümünü Sil</button>' : '') +
         '<button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdminAiLogsDrawer\').style.display=\'none\'">✕</button>' +
       '</div></div>' +
+      '<input type="text" id="krdAdmLogSearchInp" value="' + esc(window.__krdAiLogsFilter || '') + '" placeholder="🔎 Kayıtlarda ara (soru, yanıt, takım)..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid rgba(56,189,248,.32);border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:8px;" />' +
+      '<div id="krdAdmLogMsg" style="display:none;font-size:11.5px;margin-bottom:6px;padding:5px 8px;border-radius:7px;"></div>' +
       '<div id="krdAdmNewLogBox" style="display:none;background:#04091a;border:1px solid rgba(250,204,21,.4);border-radius:10px;padding:9px;margin-bottom:8px;">' +
         '<div style="display:flex;flex-direction:column;gap:6px;">' +
           '<input type="text" id="krdAdmNewLogQ" placeholder="Soru metni..." style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px;" />' +
@@ -845,19 +852,41 @@
         '</div>' +
       '</div>';
 
-    if (!logs.length) { slot.innerHTML = html + '<div style="color:#94a3b8;font-size:12px;padding:10px;text-align:center;">Henüz ana menüdeki KRD AI sohbetine yazılmış kayıt yok.</div>'; return; }
-    html += '<div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">';
-    logs.forEach(item => {
-      const dt = item.ts ? new Date(item.ts).toLocaleString('tr-TR') : '';
-      const rowTok = estTok(item.question) + estTok(item.answer);
-      html += '<div style="background:#060c1f;border:1px solid rgba(56,189,248,.28);border-radius:10px;padding:9px 11px;font-size:12px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;color:#94a3b8;font-size:10.5px;"><span>👤 <b>' + esc(item.ip || 'Misafir') + '</b> • ' + esc(dt) + (item.edited ? ' • <em style="color:#fde047;">(Düzenlendi)</em>' : '') + '</span><span style="background:#0f172a;padding:2px 7px;border-radius:6px;color:#38bdf8;font-weight:800;">' + esc((item.tier || 'lite').toUpperCase()) + ' • ' + rowTok + ' tok</span></div>' +
-        '<div style="color:#fde047;font-weight:800;margin-bottom:4px;">❓ Soru: <span style="color:#fff;font-weight:600;">' + esc(item.question) + '</span></div>' +
-        '<div style="color:#cbd5e1;white-space:pre-wrap;line-height:1.45;background:rgba(15,23,42,.75);padding:7px 9px;border-radius:8px;">🤖 ' + esc(item.answer || '') + '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;"><button type="button" class="krd-act-btn gold" onclick="window.krdOpenEditPublicAiLog(\'' + esc(item.id) + '\')">✏️ Düzenle</button><button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'' + esc(item.id) + '\')">🗑️ Sil</button></div>' +
-        '<div id="krdLogEditBox_' + esc(item.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,.3);"></div></div>';
-    });
-    slot.innerHTML = html + '</div>';
+    if (!logs.length) {
+      slot.innerHTML = html + '<div style="color:#94a3b8;font-size:12px;padding:10px;text-align:center;">' + (qFilter ? 'Aramayla eşleşen kayıt yok.' : 'Henüz ana menüdeki KRD AI sohbetine yazılmış kayıt yok.') + '</div>';
+    } else {
+      html += '<div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">';
+      logs.forEach(item => {
+        const dt = item.ts ? new Date(item.ts).toLocaleString('tr-TR') : '';
+        const rowTok = estTok(item.question) + estTok(item.answer);
+        const srcTag = item.source === 'db' ? 'DB' : 'MANUEL';
+        html += '<div style="background:#060c1f;border:1px solid rgba(56,189,248,.28);border-radius:10px;padding:9px 11px;font-size:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;color:#94a3b8;font-size:10.5px;flex-wrap:wrap;"><span>👤 <b>' + esc(item.ip || 'Misafir') + '</b> • ' + esc(dt) + (item.edited ? ' • <em style="color:#fde047;">(Düzenlendi)</em>' : '') + '</span><span style="background:#0f172a;padding:2px 7px;border-radius:6px;color:#38bdf8;font-weight:800;">' + srcTag + ' • ' + esc((item.tier || 'lite').toUpperCase()) + ' • ' + rowTok + ' tok</span></div>' +
+          '<div style="color:#fde047;font-weight:800;margin-bottom:4px;">❓ Soru: <span style="color:#fff;font-weight:600;">' + esc(item.question) + '</span></div>' +
+          '<div style="color:#cbd5e1;white-space:pre-wrap;line-height:1.45;background:rgba(15,23,42,.75);padding:7px 9px;border-radius:8px;">🤖 ' + esc(item.answer || '') + '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;"><button type="button" class="krd-act-btn gold" onclick="window.krdOpenEditPublicAiLog(\'' + esc(item.id) + '\')">✏️ Düzenle</button><button type="button" class="krd-act-btn" style="color:#fca5a5;border-color:rgba(248,113,113,.45);" onclick="window.krdDeletePublicAiLog(\'' + esc(item.id) + '\')">🗑️ Sil</button></div>' +
+          '<div id="krdLogEditBox_' + esc(item.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,.3);"></div></div>';
+      });
+      slot.innerHTML = html + '</div>';
+    }
+    const sInp = document.getElementById('krdAdmLogSearchInp');
+    if (sInp) {
+      sInp.oninput = function () {
+        window.__krdAiLogsFilter = sInp.value || '';
+        renderAdminLogsDrawer();
+        const nf = document.getElementById('krdAdmLogSearchInp');
+        if (nf) { nf.focus(); try { nf.setSelectionRange(nf.value.length, nf.value.length); } catch (_) {} }
+      };
+    }
+  }
+
+  function showLogStatus(msg, isOk) {
+    const el = document.getElementById('krdAdmLogMsg');
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.background = isOk ? 'rgba(20,83,45,.45)' : 'rgba(127,29,29,.45)';
+    el.style.color = isOk ? '#86efac' : '#fca5a5';
+    el.textContent = msg;
   }
 
   window.krdToggleAdminNewLogForm = () => { const b = document.getElementById('krdAdmNewLogBox'); if (b) b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
@@ -866,15 +895,16 @@
     const aEl = document.getElementById('krdAdmNewLogA');
     const q = (qEl && qEl.value) ? qEl.value.trim() : '';
     const a = (aEl && aEl.value) ? aEl.value.trim() : '';
-    if (!q) { alert('Lütfen soru veya başlık metni yazın.'); return; }
+    if (!q) { showLogStatus('⚠️ Lütfen soru veya başlık metni yazın.', false); return; }
     try {
       const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ question: q, answer: a, tier: 'admin' }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.ok === false) { alert('Eklenemedi: ' + (d.error || r.status)); return; }
+      if (!r.ok || d.ok === false) { showLogStatus('⚠️ Eklenemedi: ' + (d.error || r.status), false); return; }
       if (qEl) qEl.value = '';
       if (aEl) aEl.value = '';
-      window.krdLoadPublicAiLogsPanel();
-    } catch (e) { alert('Hata: ' + e.message); }
+      await window.krdLoadPublicAiLogsPanel();
+      showLogStatus('✅ Yeni kayıt eklendi.', true);
+    } catch (e) { showLogStatus('⚠️ Hata: ' + e.message, false); }
   };
   window.krdOpenEditPublicAiLog = function (id) {
     const item = (window.__krdCachedAiLogs || []).find(x => String(x.id) === String(id));
@@ -882,20 +912,106 @@
     if (!item || !box) return;
     if (box.style.display === 'block') { box.style.display = 'none'; return; }
     box.style.display = 'block';
-    box.innerHTML = '<div style="display:flex;flex-direction:column;gap:6px;"><textarea id="krdEditQInp_' + esc(id) + '" rows="2" style="width:100%;background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;font-size:12px;">' + esc(item.question) + '</textarea><textarea id="krdEditAInp_' + esc(id) + '" rows="3" style="width:100%;background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;font-size:12px;">' + esc(item.answer || '') + '</textarea><div style="display:flex;gap:6px;"><button type="button" class="krd-act-btn gold" onclick="window.krdSaveEditPublicAiLog(\'' + esc(id) + '\')">💾 Kaydet</button><button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdLogEditBox_' + esc(id) + '\').style.display=\'none\'">İptal</button></div></div>';
+    box.innerHTML = '<div style="display:flex;flex-direction:column;gap:6px;"><textarea id="krdEditQInp_' + esc(id) + '" rows="2" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;font-size:12px;">' + esc(item.question) + '</textarea><textarea id="krdEditAInp_' + esc(id) + '" rows="3" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;font-size:12px;">' + esc(item.answer || '') + '</textarea><div style="display:flex;gap:6px;"><button type="button" class="krd-act-btn gold" onclick="window.krdSaveEditPublicAiLog(\'' + esc(id) + '\')">💾 Kaydet</button><button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdLogEditBox_' + esc(id) + '\').style.display=\'none\'">İptal</button></div></div>';
   };
   window.krdSaveEditPublicAiLog = async function (id) {
     const qEl = document.getElementById('krdEditQInp_' + id), aEl = document.getElementById('krdEditAInp_' + id);
     if (!qEl || !aEl) return;
-    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'edit', id, question: qEl.value, answer: aEl.value }) });
-    const d = await r.json();
-    if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
+    try {
+      const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'edit', id, question: qEl.value, answer: aEl.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { showLogStatus('⚠️ Güncellenemedi: ' + (d.error || r.status), false); return; }
+      await window.krdLoadPublicAiLogsPanel();
+      showLogStatus('✅ Kayıt güncellendi.', true);
+    } catch (e) { showLogStatus('⚠️ Hata: ' + e.message, false); }
   };
   window.krdDeletePublicAiLog = async function (id) {
-    
-    const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'delete', id }) });
-    const d = await r.json();
-    if (r.ok && d.ok) { window.krdLoadPublicAiLogsPanel(); }
+    if (id === 'ALL' && !confirm('Tüm AI kayıtları silinsin mi?')) return;
+    try {
+      const r = await fetch('/api/ai-logs', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify({ action: 'delete', id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { showLogStatus('⚠️ Silinemedi: ' + (d.error || r.status), false); return; }
+      await window.krdLoadPublicAiLogsPanel();
+      showLogStatus('✅ Kayıt silindi.', true);
+    } catch (e) { showLogStatus('⚠️ Hata: ' + e.message, false); }
+  };
+
+  // --- B2. YONETICI EKRANI: KRD AI AYARLARI CEKMECESI (/api/admin/krd-ai-control) ---
+  window.krdLoadCmdAiSettingsDrawer = async function () {
+    const slot = document.getElementById('krdAdminAiSettingsDrawer');
+    if (!slot) return;
+    if (slot.style.display === 'block' && !slot.dataset.forceReload) {
+      slot.style.display = 'none';
+      return;
+    }
+    delete slot.dataset.forceReload;
+    slot.style.display = 'block';
+    slot.innerHTML = '<div style="color:#93c5fd;font-size:12px;padding:8px;">⏳ AI ayarları yükleniyor...</div>';
+    try {
+      const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { credentials: 'include', cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Ayarlar alınamadı: ' + esc((d && d.error) || r.status) + '</div>';
+        return;
+      }
+      slot.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(167,139,250,.3);">' +
+          '<span style="font-weight:900;color:#c4b5fd;font-size:12.5px;">⚙️ KRD AI Ayarları & Üslup Kontrolü</span>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<span style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:' + (d.hasKey ? 'rgba(20,83,45,.5)' : 'rgba(127,29,29,.5)') + ';color:' + (d.hasKey ? '#86efac' : '#fca5a5') + ';">' + (d.hasKey ? '🔑 Gemini Anahtarı Aktif' : '🔑 Anahtar Eksik') + '</span>' +
+            '<button type="button" class="krd-act-btn" onclick="document.getElementById(\'krdAdminAiSettingsDrawer\').style.display=\'none\'">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin-bottom:8px;font-size:12px;">' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetEnabled" ' + (d.enabled ? 'checked' : '') + ' /><span>🟢 AI Sistemi Açık</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetHideFab" ' + (d.hideChatFab ? 'checked' : '') + ' /><span>🙈 Sohbet Balonunu Gizle</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetMatchBtn" ' + (d.allowMatchAnalysis !== false ? 'checked' : '') + ' /><span>🔮 Maç Önü AI Analiz</span></label>' +
+          '<label style="display:flex;align-items:center;gap:7px;background:#04091a;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;cursor:pointer;"><input type="checkbox" id="krdCmdSetAdmOnly" ' + (d.adminOnly ? 'checked' : '') + ' /><span>🔐 Sadece Yönetici Modu</span></label>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px;font-size:12px;">' +
+          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>⏱️ Dakikalık Soru Limiti</span><input type="number" id="krdCmdSetRate" min="1" max="60" value="' + Number(d.rateLimitPerMin || 6) + '" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-weight:800;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;color:#cbd5e1;"><span>🎙️ Yorumcu Üslubu</span><select id="krdCmdSetStyle" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-weight:700;">' +
+            '<option value="analist" ' + ((d.personaStyle || 'analist') === 'analist' ? 'selected' : '') + '>📊 Resmi Spor Analisti</option>' +
+            '<option value="spiker" ' + (d.personaStyle === 'spiker' ? 'selected' : '') + '>🔥 Esprili Spor Spikeri</option>' +
+            '<option value="kisa" ' + (d.personaStyle === 'kisa' ? 'selected' : '') + '>⚡ Kısa & İstatistik Odaklı</option>' +
+          '</select></label>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:12px;">' +
+          '<label style="color:#93c5fd;font-weight:700;">📋 Herkese Görünür AI Kuralları</label>' +
+          '<textarea id="krdCmdSetRules" rows="2" maxlength="1200" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;">' + esc(d.publicRules || '') + '</textarea>' +
+          '<label style="color:#c4b5fd;font-weight:700;">🧠 Arka Plan Özel Talimatı (Gizli)</label>' +
+          '<input type="text" id="krdCmdSetNote" maxlength="500" value="' + esc(d.customNote || '') + '" placeholder="Örn: Averaj farkını ve disiplin kurallarını vurgula..." style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;" />' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+          '<button type="button" class="krd-act-btn gold" onclick="window.krdSaveCmdAiSettingsDrawer(false)">💾 Ayarları Kaydet</button>' +
+          '<button type="button" class="krd-act-btn" onclick="window.krdSaveCmdAiSettingsDrawer(true)">🧹 Önbelleği Sıfırla</button>' +
+          '<span id="krdCmdSetFeedback" style="font-size:11.5px;color:#cbd5e1;"></span>' +
+        '</div>';
+    } catch (e) {
+      slot.innerHTML = '<div style="color:#fca5a5;font-size:12px;padding:8px;">⚠️ Hata: ' + esc(e.message) + '</div>';
+    }
+  };
+  window.krdSaveCmdAiSettingsDrawer = async function (clearOnly) {
+    const fb = document.getElementById('krdCmdSetFeedback');
+    if (fb) { fb.style.color = '#93c5fd'; fb.textContent = '⏳ Kaydediliyor...'; }
+    const payload = clearOnly ? { clearCache: true } : {
+      enabled: Boolean((document.getElementById('krdCmdSetEnabled') || {}).checked),
+      hideChatFab: Boolean((document.getElementById('krdCmdSetHideFab') || {}).checked),
+      allowMatchAnalysis: Boolean((document.getElementById('krdCmdSetMatchBtn') || {}).checked),
+      adminOnly: Boolean((document.getElementById('krdCmdSetAdmOnly') || {}).checked),
+      rateLimitPerMin: Number((document.getElementById('krdCmdSetRate') || {}).value || 6),
+      personaStyle: String((document.getElementById('krdCmdSetStyle') || {}).value || 'analist'),
+      publicRules: String((document.getElementById('krdCmdSetRules') || {}).value || ''),
+      customNote: String((document.getElementById('krdCmdSetNote') || {}).value || '')
+    };
+    try {
+      const r = await fetch('/api/admin/krd-ai-control', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-kl': '1' }, body: JSON.stringify(payload) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { if (fb) { fb.style.color = '#fca5a5'; fb.textContent = '⚠️ ' + (d.error || r.status); } return; }
+      if (fb) { fb.style.color = '#86efac'; fb.textContent = clearOnly ? '✅ Önbellek sıfırlandı!' : '✅ Ayarlar kaydedildi!'; }
+    } catch (e) {
+      if (fb) { fb.style.color = '#fca5a5'; fb.textContent = '⚠️ ' + e.message; }
+    }
   };
 
   // --- C. YONETICI ONAYLI ISLEM YETKISI ---
@@ -965,6 +1081,7 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
           '<span id="krdAdmTokBadge" style="font-size:11px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);border:1px solid rgba(56,189,248,.3);padding:3px 9px;border-radius:999px;">📊 Token: 0 oturum / 0 toplam</span>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            '<button type="button" id="krdAdminOpenSettingsBtn" class="krd-act-btn gold" style="background:linear-gradient(135deg,#4c1d95,#6d28d9);border-color:rgba(196,181,253,.55);color:#fff;">⚙️ AI Ayarları</button>' +
             '<button type="button" id="krdAdminOpenLogsBtn" class="krd-act-btn" style="background:linear-gradient(135deg,#0f172a,#1e293b);border-color:rgba(56,189,248,.5);color:#7dd3fc;">📜 Ana Menü AI Kayıtları (Ekle / Düzenle / Sil)</button>' +
           '</div>' +
         '</div>' +
@@ -974,11 +1091,13 @@
           '<button type="button" id="krdAdminTickerPubBtn" class="krd-act-btn gold" style="padding:4px 10px;">🚀 Yayınla</button>' +
           '<button type="button" id="krdAdminTickerClrBtn" class="krd-act-btn" style="padding:4px 9px;">🗑️ Kaldır</button>' +
         '</div>' +
+        '<div id="krdAdminAiSettingsDrawer" style="display:none;background:rgba(10,12,32,.97);border:1px solid rgba(167,139,250,.45);border-radius:11px;padding:10px;"></div>' +
         '<div id="krdAdminAiLogsDrawer" style="display:none;background:rgba(5,10,26,.96);border:1px solid rgba(56,189,248,.38);border-radius:11px;padding:10px;"></div>';
       kpiGrid.parentNode.insertBefore(box, kpiGrid);
       document.getElementById('krdAdminTickerPubBtn').onclick = function () { window.krdPublishLiveTicker(document.getElementById('krdAdminTickerInp').value, this); };
       document.getElementById('krdAdminTickerClrBtn').onclick = function () { window.krdClearLiveTicker(this); };
       document.getElementById('krdAdminOpenLogsBtn').onclick = function () { window.krdLoadPublicAiLogsPanel(); };
+      document.getElementById('krdAdminOpenSettingsBtn').onclick = function () { window.krdLoadCmdAiSettingsDrawer(); };
       fetch('/api/ticker?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { const el = document.getElementById('krdAdminTickerInp'); if (el && d && d.text) el.value = d.text; }).catch(() => {});
       updateAdminTokenBadge();
     }
