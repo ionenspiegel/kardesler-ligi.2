@@ -2367,10 +2367,7 @@ async function sendPushAll(payload) {
       }
     }));
     if (alive.length !== subs.length) {
-      await tx(async t => {
-        await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`);
-        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(alive));
-      });
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
     }
   } catch (e) {
     console.error('Push gonderim hatasi:', e.message);
@@ -2648,10 +2645,7 @@ const server = http.createServer(async (req, res) => {
     }
     const cleanSubs = Array.from(uniqueMap.values());
     if (cleanSubs.length !== subs.length) {
-      await tx(async t => {
-        await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`);
-        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(cleanSubs));
-      });
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(cleanSubs));
     }
     const androidCount = cleanSubs.filter(s => { const sub = pushSubscriptionOf(s); return sub && /fcm\.googleapis\.com/i.test(sub.endpoint); }).length;
     const appleCount = cleanSubs.filter(s => { const sub = pushSubscriptionOf(s); return sub && /push\.apple\.com/i.test(sub.endpoint); }).length;
@@ -3110,21 +3104,22 @@ const server = http.createServer(async (req, res) => {
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
       const sub = (b && b.subscription) ? b.subscription : b;
       if (!sub || !sub.endpoint || !sub.keys) throw E(400, 'Geçersiz abonelik');
-      const s = await settings();
-      let subs = [];
-      try { subs = JSON.parse(s.push_subs || '[]'); } catch { subs = []; }
-      if (!Array.isArray(subs)) subs = [];
-      const previous = subs.find(x => pushSubscriptionOf(x) && pushSubscriptionOf(x).endpoint === sub.endpoint);
-      const hasPreferences = b && b.preferences && typeof b.preferences === 'object';
-      const preferences = normalizePushPreferences(hasPreferences ? b.preferences : (previous && previous.preferences));
-      subs = subs.filter(x => !pushSubscriptionOf(x) || pushSubscriptionOf(x).endpoint !== sub.endpoint);
-      subs.push({ subscription: sub, preferences });
-      if (subs.length > 200) subs = subs.slice(-200);
-      await tx(async t => {
-        await t.run(`DELETE FROM ${SETTINGS} WHERE k='push_subs'`);
-        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1)`, JSON.stringify(subs));
+      const subCount = await tx(async t => {
+        await t.run('SELECT pg_advisory_xact_lock(724120)');
+        const row = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+        let subs = [];
+        try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
+        if (!Array.isArray(subs)) subs = [];
+        const previous = subs.find(x => pushSubscriptionOf(x) && pushSubscriptionOf(x).endpoint === sub.endpoint);
+        const hasPreferences = b && b.preferences && typeof b.preferences === 'object';
+        const preferences = normalizePushPreferences(hasPreferences ? b.preferences : (previous && previous.preferences));
+        subs = subs.filter(x => !pushSubscriptionOf(x) || pushSubscriptionOf(x).endpoint !== sub.endpoint);
+        subs.push({ subscription: sub, preferences });
+        if (subs.length > 200) subs = subs.slice(-200);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(subs));
+        return subs.length;
       });
-      return send(res, 200, { ok: 1, count: subs.length });
+      return send(res, 200, { ok: 1, count: subCount });
     }
 
     if (u.pathname === '/api/chat' && req.method === 'GET') {
