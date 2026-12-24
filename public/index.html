@@ -4621,14 +4621,14 @@ function home(){
  </section>
  <p class="mut" style="text-align:center;margin-top:30px"></p>${teamModal()}${storyModal()}${archiveModal()}`}
 
-function login(){if(ME.needsSetup)return `<div class="login"><form class="card" onsubmit="return setup(event)"><h2 style="margin:0">🔐 İlk Kurulum</h2><p class="mut">Sunucu konsolunda yazan kurulum kodunu gir ve Yusuf için şifre belirle.</p><label>Kurulum kodu<input name="c" required autocomplete="off"></label><label>Yusuf'un şifresi (en az 8)<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><button class="pri">Yönetici hesabını oluştur</button><a class="mut" href="#/">← Lige dön</a></form></div>`;
+function login(){if(ME.needsSetup)return `<div class="login"><form class="card" onsubmit="return setup(event)"><h2 style="margin:0">🔐 İlk Kurulum</h2><p class="mut">Sunucu konsolunda yazan kurulum kodunu gir ve ana yönetici için şifre belirle.</p><label>Kurulum kodu<input name="c" required autocomplete="off"></label><label>Yönetici şifresi (en az 8)<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><button class="pri">Yönetici hesabını oluştur</button><a class="mut" href="#/">← Lige dön</a></form></div>`;
  return `<div class="login"><form class="card" onsubmit="return doLogin(event)"><h2 style="margin:0">🔐 Yönetici Girişi</h2><label>Kullanıcı adı<input name="u" required autocomplete="username"></label><label>Şifre<input name="p" type="password" required autocomplete="current-password"></label><button class="pri">Giriş yap</button><a class="mut" href="#/">← Lige dön</a></form></div>`}
 const setup=e=>{e.preventDefault();const f=e.target;act(()=>api('POST','/api/admin/setup',{code:f.c.value,password:f.p.value}),'Hesap oluşturuldu');return false};
 const doLogin=e=>{
  e.preventDefault();const f=e.target;
  api('POST','/api/admin/login',{username:f.u.value,password:f.p.value}).then(result=>{
   ME={...(ME||{}),admin:true,username:result.username||f.u.value,isPrimary:!!result.isPrimary,perms:Array.isArray(ME&&ME.perms)?ME.perms:[]};
-  render();toast('Hoş geldin Yusuf');
+  render();toast('Hoş geldin '+(ME&&ME.username?ME.username:'Yönetici'));
   load().then(()=>render()).catch(error=>{clearWakeBanner();console.error('Giriş sonrası veriler yenilenemedi:',error);toast('Giriş başarılı; veriler güncellenemedi. Yenile ile tekrar deneyin.',1)});
  }).catch(error=>toast(error.message,1));
  return false;
@@ -5261,7 +5261,7 @@ if(tab==='f')c=`<div class="card" style="display:grid;gap:10px"><b>Otomatik Fiks
  if(tab==='s'){const s=S.settings;c=`<form class="card" style="display:grid;gap:10px" onsubmit="return sv(event)"><div class="row"><label>Lig adı<input name="name" value="${esc(s.name)}" required></label><label>Sezon<input name="season" value="${esc(s.season)}" required></label><label>Güncel hafta<input name="week" type="number" min="1" value="${esc(s.week)}"></label></div><div class="row"><label>Galibiyet puanı<input name="win" type="number" min="0" value="${esc(s.win)}"></label><label>Beraberlik puanı<input name="draw" type="number" min="0" value="${esc(s.draw)}"></label><label>Mağlubiyet puanı<input name="loss" type="number" min="0" value="${esc(s.loss)}"></label></div><button class="pri">Kaydet</button></form>
  <div class="sh"><h2>Şifre Değiştir</h2></div><form class="card row" onsubmit="return pw(event)"><input name="c" type="password" placeholder="Mevcut şifre" required autocomplete="current-password"><input name="n" type="password" placeholder="Yeni şifre (en az 8)" minlength="8" required autocomplete="new-password"><button class="pri">Değiştir</button></form>
  <div class="sh"><h2>Yedek & Geri Yükle</h2></div><div class="card row" style="flex-wrap:wrap;gap:8px"><a href="/api/admin/backup" style="flex:0 0 auto"><button type="button">⬇ JSON yedeği indir</button></a><button type="button" onclick="window.krdDownloadSeasonCsv&&window.krdDownloadSeasonCsv()">📊 Sezon özeti (CSV) indir</button><button type="button" onclick="$('#impFile').click()">⬆ JSON yedeği yükle</button><input id="impFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreJson(this)"></div>`}
- return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yusuf')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div id="krdAdmMainTabs" class="tabs krd-admin-12tabs" style="display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;">${tabs.map(([k,l])=>`<button type="button" class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}`}
+ return `<div class="top"><h2 style="margin:0">🛡 Yönetici Paneli — ${esc((ME && ME.username) || 'Yönetici')}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm pri" id="pwaBtn" style="${deferredInstall?'':'display:none'}" onclick="installApp()">📲 Uygulamayı Yükle</button><button class="sm" onclick="toggleSfx()">${sfxOn?'🔊 Ses Açık':'🔇 Ses Kapalı'}</button><a href="#/"><button class="sm">Lig</button></a><button class="sm" onclick="out()">Çıkış</button></div></div><div id="krdAdmMainTabs" class="tabs krd-admin-12tabs" style="display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;">${tabs.map(([k,l])=>`<button type="button" class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>${c}`}
 
 function restoreJson(inp){
  const file=inp.files?.[0];if(!file)return;
@@ -7752,7 +7752,7 @@ if(!events)startPolling();
 
   function askName(force) {
     if (!force && myName) return true;
-    const n = prompt('Sohbette görünecek ismin (örn: Yusuf, Mamutabi):', myName || '');
+    const n = prompt('Sohbette görünecek ismin (örn: Oyuncu, Takım):', myName || '');
     if (n && n.trim()) {
       myName = n.trim().slice(0, 24);
       localStorage.setItem('krd_chat_name', myName);
@@ -13673,9 +13673,8 @@ window.adminClTab = function() {
       '  </div>',
       '  <button type="button" id="krdGateSubmitBtn" class="krd-gate-btn">Sisteme Giriş Yap →</button>',
       '  <div id="krdGateErrBox" class="krd-gate-err"></div>',
-      '  <div class="krd-gate-footer">',
+      '  <div class="krd-gate-footer" style="justify-content:center;">',
       '    <span>🔒 256-Bit Korumalı Oturum</span>',
-      '    <a class="krd-gate-adm-link" id="krdGateAdmJump">Yönetici Girişi</a>',
       '  </div>',
       '</div>'
     ].join('');
@@ -13707,7 +13706,8 @@ window.adminClTab = function() {
     document.getElementById('krdGateTeamPwd').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
     document.getElementById('krdGateGuestCode').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitGateLogin(); });
 
-    document.getElementById('krdGateAdmJump').addEventListener('click', function() {
+    var admJumpBtn = document.getElementById('krdGateAdmJump');
+    if (admJumpBtn) admJumpBtn.addEventListener('click', function() {
       unlockGateDom();
       var slug = (window.S && window.S.settings && window.S.settings.admin_slug) ? window.S.settings.admin_slug : 'krd-kontrol';
       window.location.hash = '#/' + slug;
