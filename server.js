@@ -90,9 +90,10 @@ const DB_URL = process.env.DATABASE_URL;
 if (!DB_URL) { console.error('HATA: DATABASE_URL tanımlı değil. Yerelde: node --env-file=.env.local server.js — Render\'da: Environment bölümüne ekleyin.'); process.exit(1); }
 const pool = global.__pgPool || (global.__pgPool = new Pool({
   connectionString: DB_URL,
-  max: 1,
-  idleTimeoutMillis: 10000,
-  connectionTimeoutMillis: 10000,
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000,
+  allowExitOnIdle: true,
   ssl: { rejectUnauthorized: false }
 }));
 pool.on('error', e => console.error('PG havuz hatası:', e.message));
@@ -110,6 +111,11 @@ const DEF = { name: 'KRD Ligi', season: '2026', win: '3', draw: '1', loss: '0', 
 let dbInitialized = false;
 async function init() {
   if (dbInitialized) return;
+  try {
+    await q(`SELECT 1 FROM ${SETTINGS} LIMIT 1`);
+    dbInitialized = true;
+    return;
+  } catch (_) {}
   await tx(async t => {
     await t.run('SELECT pg_advisory_xact_lock(724119)');
     for (const s of DDL) await t.run(s);
