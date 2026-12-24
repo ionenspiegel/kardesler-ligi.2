@@ -181,6 +181,22 @@ async function requireAdminPermission(req, permission) {
 
 const needsSetup = async () => !(await one(`SELECT 1 x FROM ${ADMIN}`));
 let setupCode = null;
+async function getOrCreateSetupCode() {
+  const envCode = String(process.env.ADMIN_SETUP_CODE || '').trim();
+  if (envCode) { setupCode = envCode; return envCode; }
+  try {
+    const row = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, '__setup_code');
+    if (row && row.v) { setupCode = String(row.v).trim(); return setupCode; }
+    const fresh = krdCrypto.randomBytes(5).toString('hex');
+    await run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT (k) DO NOTHING`, '__setup_code', fresh);
+    const saved = await one(`SELECT v FROM ${SETTINGS} WHERE k=$1`, '__setup_code');
+    setupCode = saved && saved.v ? String(saved.v).trim() : fresh;
+    return setupCode;
+  } catch (_) {
+    if (!setupCode) setupCode = krdCrypto.randomBytes(5).toString('hex');
+    return setupCode;
+  }
+}
 const fails = new Map();
 const limited = ip => { const f = fails.get(ip); return f && f.n >= 8 && Date.now() - f.t < 15 * 6e4; };
 const fail = ip => { const f = fails.get(ip) || { n: 0 }; fails.set(ip, { n: f.n + 1, t: Date.now() }); };
@@ -1615,11 +1631,18 @@ Kurallar:
   if (M !== 'GET' && req.headers['x-kl'] !== '1') throw E(403, 'Geçersiz istek');
 
   if (M === 'POST' && P === '/api/admin/setup') {
-    const b = await body(req); if (!(await needsSetup()) || !setupCode) throw E(409, 'Yönetici zaten oluşturulmuş');
-    if (limited(ip)) throw E(429, 'Çok fazla deneme'); if (!eq(String(b.code || '').trim(), setupCode)) { fail(ip); throw E(403, 'Kurulum kodu yanlış'); }
+    const b = await body(req);
+    if (!(await needsSetup())) throw E(409, 'Yönetici zaten oluşturulmuş');
+    const expectedCode = await getOrCreateSetupCode();
+    if (!expectedCode) throw E(500, 'Kurulum kodu üretilemedi');
+    if (limited(ip)) throw E(429, 'Çok fazla deneme');
+    if (!eq(String(b.code || '').trim(), expectedCode)) { fail(ip); throw E(403, 'Kurulum kodu yanlış'); }
     if (!pwOk(b.password)) throw E(400, 'Şifre en az 8 karakter olmalı');
-    const salt = krdCrypto.randomBytes(16).toString('hex'); await run(`INSERT INTO ${ADMIN}(id,username,salt,hash) VALUES(1,$1,$2,$3)`, 'yusuf', salt, hashPw(b.password, salt)); setupCode = null;
-    return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken(), 43200) });
+    const salt = krdCrypto.randomBytes(16).toString('hex');
+    await run(`INSERT INTO ${ADMIN}(id,username,salt,hash) VALUES(1,$1,$2,$3)`, 'yusuf', salt, hashPw(b.password, salt));
+    await run(`DELETE FROM ${SETTINGS} WHERE k=$1`, '__setup_code').catch(() => {});
+    setupCode = null;
+    return send(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(mkToken('yusuf'), 43200) });
   }
 
       if (req.method === 'POST' && u.pathname === '/api/admin/login') {
@@ -3429,7 +3452,10 @@ const server = http.createServer(async (req, res) => {
 (async () => {
   try {
     await init(); SECRET = await loadSecret(); await initPush();
-    if (await needsSetup()) { setupCode = krdCrypto.randomBytes(5).toString('hex'); console.log(`\n>>> YÖNETİCİ KURULUM KODU (yalnızca bu oturum için): ${setupCode}\n>>> Sitenin /#/yonetici adresinde bu kodla Yusuf'un şifresini belirle.\n`); }
+    if (await needsSetup()) {
+      const code = await getOrCreateSetupCode();
+      console.log(`\n>>> YÖNETİCİ KURULUM KODU (sabit): ${code}\n>>> Gizli yönetici adresinde bu kodla ana yönetici şifresini belirle.\n`);
+    }
   } catch (e) { console.error('Veritabanı başlatılamadı:', e.message); }
   
 // krdMapGc2026: Bellek Map temizligi (10 dakikada bir)
@@ -3450,7 +3476,10 @@ setInterval(() => {
   } catch (_) {}
 }, 600000).unref();
 
-server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => console.log(`KRD Ligi: http://localhost:${PORT}`));
+}
 })();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(); pool.end().finally(() => process.exit(0)); });
+module.exports = server;
 
