@@ -8823,7 +8823,7 @@ var isAdm = window.isAdm;
     try {
       const res = await _fetch.apply(this, arguments);
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (!res.ok && url.includes('/api/') && !url.includes('/api/me')) {
+      if (!res.ok && url.includes('/api/') && !url.includes('/api/me') && !url.includes('/api/admin/login') && !url.includes('/api/admin/setup')) {
         let reason = 'İşlem tamamlanamadı (Hata kodu: ' + res.status + ')';
         try {
           const clone = res.clone();
