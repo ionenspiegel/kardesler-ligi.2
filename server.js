@@ -2342,14 +2342,17 @@ async function initPush() { if (!webpush) return;
 
 async function sendPushAll(payload) {
   try {
-    if (!webpush || !VAPID_PUBLIC) return;
+    if (!webpush) { console.error('Push atlandi: web-push paketi yuklenmedi'); return { ok: 0, failed: 0, total: 0 }; }
+    if (!VAPID_PUBLIC) { await initPush().catch(e => console.error('initPush hatasi:', e && e.message)); }
+    if (!VAPID_PUBLIC) { console.error('Push atlandi: VAPID_PUBLIC bos'); return { ok: 0, failed: 0, total: 0 }; }
     const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
     let subs = [];
     try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-    if (!Array.isArray(subs) || !subs.length) return;
+    if (!Array.isArray(subs) || !subs.length) { console.log('Push atlandi: kayitli abone yok'); return { ok: 0, failed: 0, total: 0 }; }
     const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
     const category = String(payload && payload.category || '');
     const alive = [];
+    let okCount = 0, failCount = 0;
     await Promise.all(subs.map(async entry => {
       const sub = pushSubscriptionOf(entry);
       if (!sub || !sub.endpoint) return;
@@ -2360,17 +2363,23 @@ async function sendPushAll(payload) {
       }
       try {
         await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
+        okCount++;
         alive.push(entry);
       } catch (err) {
+        failCount++;
+        console.error('Push gonderilemedi:', err && err.statusCode, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
         if (err && (err.statusCode === 404 || err.statusCode === 410)) return;
         alive.push(entry);
       }
     }));
+    console.log('Push sonuc:', { total: subs.length, ok: okCount, failed: failCount });
     if (alive.length !== subs.length) {
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
     }
+    return { ok: okCount, failed: failCount, total: subs.length };
   } catch (e) {
     console.error('Push gonderim hatasi:', e.message);
+    return { ok: 0, failed: 0, total: 0, error: e.message };
   }
 }
 
@@ -3084,12 +3093,13 @@ const server = http.createServer(async (req, res) => {
       let subs = [];
       try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt }));
-      await sendPushAll({ title, body: bodyTxt });
+      const pushRes = await sendPushAll({ title, body: bodyTxt });
       if (typeof notifyClients === 'function') notifyClients();
-      return send(res, 200, { ok: 1, count: subs.length });
+      return send(res, 200, { ok: 1, count: subs.length, sent: pushRes.ok, failed: pushRes.failed });
     }
 
     if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {
+      if (!VAPID_PUBLIC) await initPush().catch(() => {});
       return send(res, 200, { publicKey: VAPID_PUBLIC });
     }
 
