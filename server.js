@@ -90,9 +90,10 @@ const DB_URL = process.env.DATABASE_URL;
 if (!DB_URL) { console.error('HATA: DATABASE_URL tanımlı değil. Yerelde: node --env-file=.env.local server.js — Render\'da: Environment bölümüne ekleyin.'); process.exit(1); }
 const pool = global.__pgPool || (global.__pgPool = new Pool({
   connectionString: DB_URL,
-  max: 5,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
+  max: Number(process.env.PG_MAX_POOL || 2),
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
+  keepAlive: true,
   allowExitOnIdle: true,
   ssl: { rejectUnauthorized: false }
 }));
@@ -230,10 +231,10 @@ const clean = s => String(s ?? '').replace(/\u0000/g, '').trim();
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const settings = async () => Object.fromEntries((await q(`SELECT k,v FROM ${SETTINGS}`)).map(r => [r.k, r.v]));
 
-async function standings() {
-  const s = await settings(), W = +s.win, D = +s.draw, L = +s.loss, T = {};
-  for (const t of await q(`SELECT * FROM ${TEAMS}`)) T[t.id] = { id: t.id, name: t.name, short: t.short, color: t.color, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
-  for (const m of await q(`SELECT * FROM ${MATCHES} WHERE played=1`)) {
+function computeStandings(s, teams, playedMatches) {
+  const W = +s.win, D = +s.draw, L = +s.loss, T = {};
+  for (const t of teams) T[t.id] = { id: t.id, name: t.name, short: t.short, color: t.color, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
+  for (const m of playedMatches) {
     const h = T[m.home_id], a = T[m.away_id]; if (!h || !a) continue;
     h.p++; a.p++; h.gf += m.hs; h.ga += m.aws; a.gf += m.aws; a.ga += m.hs;
     if (m.hs > m.aws) { h.w++; a.l++; h.pts += W; a.pts += L; } else if (m.hs < m.aws) { a.w++; h.l++; a.pts += W; h.pts += L; } else { h.d++; a.d++; h.pts += D; a.pts += D; }
@@ -247,14 +248,32 @@ async function standings() {
   return Object.values(T).map(t => ({ ...t, gd: t.gf - t.ga })).sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.name.localeCompare(b.name, 'tr'));
 }
 
-const league = async () => ({
-  settings: await settings(),
-  teams: await q(`SELECT * FROM ${TEAMS} ORDER BY name`),
-  matches: await q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
-  table: await standings(),
-  goals: await q(`SELECT * FROM ${GOALS} ORDER BY id`),
-  archives: await q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
-});
+async function standings() {
+  const [s, teams, playedMatches] = await Promise.all([
+    settings(),
+    q(`SELECT * FROM ${TEAMS}`),
+    q(`SELECT * FROM ${MATCHES} WHERE played=1`)
+  ]);
+  return computeStandings(s, teams, playedMatches);
+}
+
+async function league() {
+  const [s, teams, matches, goals, archives] = await Promise.all([
+    settings(),
+    q(`SELECT * FROM ${TEAMS} ORDER BY name`),
+    q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
+    q(`SELECT * FROM ${GOALS} ORDER BY id`),
+    q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
+  ]);
+  return {
+    settings: s,
+    teams,
+    matches,
+    table: computeStandings(s, teams, matches.filter(m => m.played)),
+    goals,
+    archives
+  };
+}
 
 async function insertMatches(t, rows) {
   for (let i = 0; i < rows.length; i += 500) {
