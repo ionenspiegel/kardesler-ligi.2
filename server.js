@@ -2682,7 +2682,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const _rawPath = String(req.url || '').split('?')[0].replace(/\/+$/, '') || '/';
     const _rawMethod = String(req.method || 'GET').toUpperCase();
-    const _openLoginPaths = ['/api/login', '/api/admin/login', '/api/auth', '/api/admin/auth'];
+    const _openLoginPaths = ['/api/login', '/api/admin/login', '/api/admin/setup', '/api/auth', '/api/admin/auth'];
     if (!_openLoginPaths.includes(_rawPath)) {
       if ((_rawPath === '/api/krd-extras' && _rawMethod !== 'GET') || _rawPath.startsWith('/api/admin/')) {
         if (!isAdmin(req)) {
