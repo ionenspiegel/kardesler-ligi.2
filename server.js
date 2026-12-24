@@ -2178,13 +2178,13 @@ Kurallar:
       if (m.played) {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
+        await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
         if (typeof sendAdminAuditEmail === 'function') sendAdminAuditEmail('Yönetici', `⚽ Maç Sonucu: ${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, '').catch(() => {});
         await checkMatchDrama(prevLeaderId, m);
       } else {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        sendPushAll({ title: '📅 Yeni Maç Eklendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
+        await sendPushAll({ title: '📅 Yeni Maç Eklendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       }
       return send(res, 200, { id: Number(r.rows[0].id) });
     }
@@ -2199,12 +2199,12 @@ Kurallar:
       const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
       const mLabel = `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`;
       if (m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
-        sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: m.note ? `${mLabel} • ${String(m.note).slice(0, 80)}` : mLabel, category: 'live' });
+        await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: m.note ? `${mLabel} • ${String(m.note).slice(0, 80)}` : mLabel, category: 'live' });
         await checkMatchDrama(prevLeaderId, m);
       } else if (!m.played && old.played) {
-        sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
+        await sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
       } else if (!m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
-        sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
+        await sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       }
       return send(res, 200, { ok: 1 });
     }
@@ -2212,7 +2212,7 @@ Kurallar:
       const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, old.home_id);
       const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, old.away_id);
       await run(`DELETE FROM ${MATCHES} WHERE id=$1`, id);
-      sendPushAll({ title: '🗑️ Maç Kaldırıldı — KRD Ligi', body: `H${old.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
+      await sendPushAll({ title: '🗑️ Maç Kaldırıldı — KRD Ligi', body: `H${old.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       return send(res, 200, { ok: 1 });
     }
   }
@@ -2227,7 +2227,7 @@ Kurallar:
       const r = await run(`INSERT INTO ${GOALS}(match_id,team_id,player,goals,assists) VALUES($1,$2,$3,$4,$5) RETURNING id`, mid, tid, player, goals, assists);
       const team = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, tid);
       const goalNote = [goals ? `${goals} gol` : '', assists ? `${assists} asist` : ''].filter(Boolean).join(' • ');
-      sendPushAll({ title: '⚽ Gol / Asist — KRD Ligi', body: `${player} (${team ? team.name : 'Takım'}) • ${goalNote}`, category: 'goals' });
+      await sendPushAll({ title: '⚽ Gol / Asist — KRD Ligi', body: `${player} (${team ? team.name : 'Takım'}) • ${goalNote}`, category: 'goals' });
       return send(res, 200, { id: Number(r.rows[0].id) });
     }
     if (M === 'DELETE') { if (!okId(id)) throw E(404, 'Kayıt yok'); await run(`DELETE FROM ${GOALS} WHERE id=$1`, id); return send(res, 200, { ok: 1 }); }
@@ -2240,7 +2240,7 @@ Kurallar:
   if (kind === 'fixture' && M === 'POST') {
     const wCnt = await fixture(!!b.double);
     if (typeof notifyClients === 'function') notifyClients();
-    sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!', category: 'fixtures' });
+    await sendPushAll({ title: '📅 Yeni Fikstür Yayında! — KRD Ligi', body: wCnt + ' haftalık yeni fikstür oluşturuldu. Maçlarını kontrol et!', category: 'fixtures' });
     return send(res, 200, { weeks: wCnt });
   }
   if (M === 'POST' && P === '/api/admin/archive-champion') {
@@ -2373,12 +2373,14 @@ async function sendPushAll(payload) {
       }
     }));
     console.log('Push sonuc:', { total: subs.length, ok: okCount, failed: failCount });
+    if (failCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${failCount}/${subs.length} cihaza bildirim gönderilemedi`, 'sendPushAll').catch(() => {});
     if (alive.length !== subs.length) {
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
     }
     return { ok: okCount, failed: failCount, total: subs.length };
   } catch (e) {
     console.error('Push gonderim hatasi:', e.message);
+    sendSiteErrorEmail('Bildirim (Push)', e.message, 'sendPushAll').catch(() => {});
     return { ok: 0, failed: 0, total: 0, error: e.message };
   }
 }
@@ -2460,6 +2462,29 @@ async function setSettingJson(key, val) {
     await t.run(`DELETE FROM ${SETTINGS} WHERE k=$1`, key);
     await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, key, JSON.stringify(val));
   });
+}
+
+const __krdErrMailMap = new Map();
+let __krdErrMailHour = [];
+async function sendSiteErrorEmail(source, message, context = '') {
+  try {
+    const key = `${source}:${String(message || '').slice(0, 80)}`;
+    const now = Date.now();
+    const last = __krdErrMailMap.get(key) || 0;
+    if (now - last < 10 * 60 * 1000) return { ok: false, reason: 'cooldown' };
+    __krdErrMailHour = __krdErrMailHour.filter(t => now - t < 60 * 60 * 1000);
+    if (__krdErrMailHour.length >= 6) return { ok: false, reason: 'hourly_limit' };
+    __krdErrMailMap.set(key, now);
+    __krdErrMailHour.push(now);
+    const detail = [
+      String(message || 'Bilinmeyen hata').slice(0, 400),
+      context ? `Kaynak: ${String(context).slice(0, 160)}` : ''
+    ].filter(Boolean).join(' | ');
+    return await sendAdminAuditEmail('Hata İzleyici', `⚠️ Hatalı Durum [${source}]: ${detail}`, context || 'server');
+  } catch (e) {
+    console.error('Hata e-postasi gonderilemedi:', e && e.message);
+    return { ok: false, reason: 'send_failed' };
+  }
 }
 
 async function sendAdminAuditEmail(user, action, ip, forceTest = false) {
@@ -2665,6 +2690,23 @@ const server = http.createServer(async (req, res) => {
   if (req.url && req.url.split('?')[0] === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));
+  }
+  if (req.url && req.url.split('?')[0] === '/api/krd-client-error' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', ch => { if (raw.length < 8192) raw += ch; });
+    req.on('end', async () => {
+      try {
+        let b = {};
+        try { b = JSON.parse(raw || '{}'); } catch {}
+        const msg = String((b && (b.message || b.error || b.reason)) || raw || 'İstemci hatası').slice(0, 300);
+        const src = String((b && (b.url || b.source || b.page)) || 'browser').slice(0, 120);
+        console.warn('KRD client error:', src, msg);
+        await sendSiteErrorEmail('Tarayıcı/Ön Yüz', msg, src);
+      } catch {}
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    return;
   }
   if (req.url && req.url.split('?')[0] === '/api/ticker') {
     if (req.method !== 'GET' && !(await getAdminSessionInfo(req))) {
@@ -3481,14 +3523,18 @@ const server = http.createServer(async (req, res) => {
     fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
   } catch (e) {
     const mine = Number.isInteger(e.code);
-    if (!mine) console.error(e);
+    if (!mine) {
+      console.error(e);
+      sendSiteErrorEmail('Sunucu Hatası', e && e.message ? e.message : String(e), String(req.url || '').split('?')[0]).catch(() => {});
+    }
     if (!res.headersSent) send(res, mine ? e.code : 500, { error: mine ? e.message : 'Sunucu hatası' });
   }
   } catch (e) {
     console.error('İstek işleme hatası:', e);
+    const requestPath = String(req.url || '').split('?')[0];
+    const status = Number.isInteger(e.statusCode) ? e.statusCode : Number.isInteger(e.code) ? e.code : 500;
+    if (status >= 500) sendSiteErrorEmail('İstek Hatası', e && e.message ? e.message : String(e), requestPath).catch(() => {});
     if (!res.headersSent && !res.writableEnded) {
-      const requestPath = String(req.url || '').split('?')[0];
-      const status = Number.isInteger(e.statusCode) ? e.statusCode : Number.isInteger(e.code) ? e.code : 500;
       send(res, status, { error: e.message || (requestPath.startsWith('/api/') ? 'API isteği başarısız' : 'Sunucu hatası') });
     }
   }
