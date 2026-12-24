@@ -2691,6 +2691,17 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));
   }
+  {
+    const __p = String(req.url || '').split('?')[0];
+    if (
+      __p === '/api/chat' || __p.startsWith('/api/chat/') ||
+      __p === '/api/predictions' || __p.startsWith('/api/predictions/') ||
+      __p === '/api/krd-predict' || __p === '/api/admin/krd-clear-predictions'
+    ) {
+      res.writeHead(410, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: false, error: 'Sohbet ve tahmin özellikleri kaldırıldı.' }));
+    }
+  }
   if (req.url && req.url.split('?')[0] === '/api/krd-client-error' && req.method === 'POST') {
     let raw = '';
     req.on('data', ch => { if (raw.length < 8192) raw += ch; });
@@ -3407,7 +3418,7 @@ const server = http.createServer(async (req, res) => {
       });
       let b = {};
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
-      const allowed = ['playoff_cfg', 'custom_news', 'predictions'];
+      const allowed = ['playoff_cfg', 'custom_news'];
       const key = String(b.key || '');
       if (!allowed.includes(key)) throw E(400, 'Geçersiz ayar anahtarı');
       const val = typeof b.value === 'string' ? b.value : JSON.stringify(b.value ?? {});

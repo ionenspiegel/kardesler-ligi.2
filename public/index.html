@@ -7849,8 +7849,7 @@ if(!events)startPolling();
 
   let chatSyncInFlight = false;
   async function syncChat(scrollDown) {
-    if (document.hidden || chatSyncInFlight) return;
-    chatSyncInFlight = true;
+    return;
     try {
       const q = `?cid=${encodeURIComponent(cid)}&name=${encodeURIComponent(myName || 'Ziyaretçi')}`;
       const r = await fetch('/api/chat' + q);
@@ -9102,8 +9101,7 @@ var isAdm = window.isAdm;
 <script id="krd-admin-chat-panel-js">
 (function() {
   async function refreshAdminChatPanel() {
-    const box = document.getElementById('krdAdminChatMgr');
-    if (!box) return;
+    return;
     try {
       const r = await fetch('/api/chat?cid=admin_panel&name=Yonetici');
       if (!r.ok) { const le = document.getElementById('admChatMsgList'); if (le) le.innerHTML = '<div class="mut" style="font-size:12px;">Sohbet mesajları yüklenemedi (HTTP ' + r.status + ').</div>'; return; }
