@@ -131,6 +131,20 @@ async function loadSecret() {
   await run(`INSERT INTO ${SECRETS}(k,v) VALUES('session',$1) ON CONFLICT DO NOTHING`, krdCrypto.randomBytes(48).toString('hex'));
   return (await one(`SELECT v FROM ${SECRETS} WHERE k='session'`)).v;
 }
+let __readyPromise = null;
+function ensureReady() {
+  if (SECRET && dbInitialized) return Promise.resolve();
+  if (__readyPromise) return __readyPromise;
+  __readyPromise = (async () => {
+    await init();
+    if (!SECRET) SECRET = await loadSecret();
+    if (typeof initPush === 'function') await initPush().catch(() => {});
+  })().catch(e => {
+    __readyPromise = null;
+    throw e;
+  });
+  return __readyPromise;
+}
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('hex');
 const eq = (a, b) => { a = Buffer.from(String(a)); b = Buffer.from(String(b)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
@@ -2563,6 +2577,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+  if (req.url && req.url.startsWith('/api/')) { await ensureReady(); }
   // DÜZELTİLEN /api/settings BLOKU (SQL Syntax Hatası Temizlendi)
   if (req.url && req.url.split('?')[0] === '/api/settings') {
     if (req.method === 'GET') {
