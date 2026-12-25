@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261224-v13';
+const CACHE = 'krd-cache-20261226-v14';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
@@ -98,22 +98,29 @@ self.addEventListener('push', event => {
       if (txt) data.body = txt;
     }
   }
+  const options = {
+    body: data.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    vibrate: [180, 70, 180, 70, 260],
+    silent: false,
+    timestamp: data.ts || Date.now(),
+    tag: (data.tag || 'krd-push') + '-' + Date.now(),
+    renotify: true,
+    actions: [
+      { action: 'open', title: '⚡ Ligi Aç' },
+      { action: 'close', title: 'Kapat' }
+    ],
+    data: { url: data.url || '/' }
+  };
   event.waitUntil(
-    self.registration.showNotification(data.title || 'KRD Ligi', {
-      body: data.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      vibrate: [200, 100, 200],
-      silent: false,
-      tag: (data.tag || 'krd-push') + '-' + Date.now(),
-      renotify: true,
-      data: { url: data.url || '/' }
-    })
+    self.registration.showNotification(data.title || 'KRD Ligi', options)
   );
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  if (event.action === 'close') return;
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {

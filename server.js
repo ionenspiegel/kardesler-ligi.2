@@ -1859,8 +1859,7 @@ Kurallar:
       const pr = await pool.query(`SELECT v FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
       if (pr.rows && pr.rows[0] && pr.rows[0].v) prev = JSON.parse(pr.rows[0].v) || {};
     } catch {}
-    await pool.query(`DELETE FROM ${SETTINGS} WHERE k=$1`, ['krd_extras_v2']);
-    await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2)`, ['krd_extras_v2', JSON.stringify(b)]);
+    await pool.query(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, ['krd_extras_v2', JSON.stringify(b)]);
     if (typeof pushAudit === 'function') pushAudit('Ayarlar Güncellendi', 'Duyuru/Bakım/Kurallar kaydedildi.');
     if (typeof notifyClients === 'function') notifyClients();
 
@@ -1870,13 +1869,13 @@ Kurallar:
         const msg = b.maintenance
           ? (String(b.maintenanceMsg || b.maintNote || 'Site kısa süreli bakıma alındı.').slice(0, 180))
           : 'Bakım tamamlandı, KRD Ligi tekrar yayında!';
-        sendPushAll({ title: b.maintenance ? '🛠️ Bakım Modu Açıldı — KRD Ligi' : '✅ Site Tekrar Yayında — KRD Ligi', body: msg, url: '/' });
+        await sendPushAll({ title: b.maintenance ? '🛠️ Bakım Modu Açıldı — KRD Ligi' : '✅ Site Tekrar Yayında — KRD Ligi', body: msg, url: '/', category: 'announcements' });
       }
       if (Boolean(b.announcementOn) && String(b.announcementText || '').trim() && (!prev.announcementOn || String(b.announcementText || '').trim() !== String(prev.announcementText || '').trim())) {
-        sendPushAll({ title: '📢 Yeni Duyuru — KRD Ligi', body: String(b.announcementText).trim().slice(0, 180), url: '/' });
+        await sendPushAll({ title: '📢 Yeni Duyuru — KRD Ligi', body: String(b.announcementText).trim().slice(0, 180), url: '/', category: 'announcements' });
       }
       if (String(b.rulesText || '').trim() && String(b.rulesText || '').trim() !== String(prev.rulesText || '').trim()) {
-        sendPushAll({ title: '📜 Lig Kuralları Güncellendi — KRD Ligi', body: 'Kurallar bölümü yönetici tarafından güncellendi. Ana menüden kontrol edebilirsin.', url: '/' });
+        await sendPushAll({ title: '📜 Lig Kuralları Güncellendi — KRD Ligi', body: 'Kurallar bölümü yönetici tarafından güncellendi. Ana menüden kontrol edebilirsin.', url: '/', category: 'announcements' });
       }
       const prevRes = Array.isArray(prev.restrictions) ? prev.restrictions : [];
       const nextRes = Array.isArray(b.restrictions) ? b.restrictions : [];
@@ -1887,19 +1886,21 @@ Kurallar:
         if (!oldR || oldR.mode !== r.mode || oldR.reason !== r.reason || oldR.until !== r.until) {
           const isSusp = r.mode === 'suspend';
           const reasonPart = r.reason ? ` • ${String(r.reason).slice(0, 90)}` : '';
-          sendPushAll({
+          await sendPushAll({
             title: isSusp ? '⛔ Takım Geçici Kapatıldı — KRD Ligi' : '⚠️ Disiplin Kısıtlaması — KRD Ligi',
             body: `${r.teamName || ('Takım #' + tid)}${reasonPart}${r.until ? ` (Bitiş: ${r.until})` : ''}`,
-            url: '/'
+            url: '/',
+            category: 'announcements'
           });
         }
       }
       for (const [tid, oldR] of prevMap.entries()) {
         if (!nextMap.has(tid)) {
-          sendPushAll({
+          await sendPushAll({
             title: '✅ Kısıtlama Kaldırıldı — KRD Ligi',
             body: `${oldR.teamName || ('Takım #' + tid)} üzerindeki kısıtlama kaldırıldı.`,
-            url: '/'
+            url: '/',
+            category: 'announcements'
           });
         }
       }
@@ -2378,7 +2379,28 @@ async function sendPushAll(payload) {
     if (alive.length !== subs.length) {
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
     }
-    return { ok: okCount, failed: failCount, total: subs.length };
+    try {
+      const hRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`);
+      let hist = [];
+      try { hist = JSON.parse((hRow && hRow.v) || '[]'); } catch { hist = []; }
+      if (!Array.isArray(hist)) hist = [];
+      hist.unshift({
+        id: Date.now(),
+        title: String((payload && payload.title) || 'KRD Ligi').slice(0, 80),
+        body: String((payload && payload.body) || '').slice(0, 220),
+        url: String((payload && payload.url) || '/').slice(0, 120),
+        category: category || 'general',
+        ts: new Date().toISOString(),
+        sent: okCount,
+        total: subs.length,
+        expired: expiredCount
+      });
+      if (hist.length > 30) hist.length = 30;
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_push_history',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(hist));
+    } catch (hErr) {
+      console.error('Push gecmis kayit hatasi:', hErr && hErr.message);
+    }
+    return { ok: okCount, failed: realFailCount, expired: expiredCount, total: subs.length };
   } catch (e) {
     console.error('Push gonderim hatasi:', e.message);
     sendSiteErrorEmail('Bildirim (Push)', e.message, 'sendPushAll').catch(() => {});
@@ -2691,6 +2713,18 @@ const server = http.createServer(async (req, res) => {
   if (req.url && req.url.split('?')[0] === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));
+  }
+  if (req.url && req.url.split('?')[0] === '/api/push/history' && req.method === 'GET') {
+    let items = [];
+    try {
+      const hRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`);
+      if (hRow && hRow.v) {
+        const parsed = JSON.parse(hRow.v);
+        if (Array.isArray(parsed)) items = parsed;
+      }
+    } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ok: true, items }));
   }
   {
     const __p = String(req.url || '').split('?')[0];
