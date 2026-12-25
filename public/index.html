@@ -4434,7 +4434,7 @@ function archiveModal(){
  if(!archView)return '';
  const ar=(S.archives||[]).find(x=>x.id===archView);if(!ar){archView=null;return ''}
  let rows=[];try{const archived=JSON.parse(ar.data)||[];rows=Array.isArray(archived)?archived:(Array.isArray(archived.standings)?archived.standings:[])}catch{}
- return `<div class="modal" onclick="if(event.target===this)window.krdCloseModals()"><div class="mbox">
+ return `<div class="modal" onclick="if(event.target===this){if(typeof window.krdCloseModals==='function')window.krdCloseModals();else this.remove();}"><div class="mbox">
   
   <div class="top"><b>🏆 Sezon ${esc(ar.season)} — Final Puan Durumu</b><button type="button" class="sm" onclick="archView=null;story=null;goalMatch=null;if(window.krdCloseStoryCardModal){window.krdCloseStoryCardModal();}try{render();}catch(_){}">✕</button></div>
   <div class="tw"><table><thead><tr><th>#<th class="n">Takım<th>O<th>G<th>B<th>M<th>AG<th>YG<th>Av<th>P</tr></thead><tbody>
@@ -4555,7 +4555,7 @@ function storyModal(){
   </div>`;
  }
 
- return `<div class="modal" onclick="if(event.target===this)window.krdCloseModals()">
+ return `<div class="modal" onclick="if(event.target===this){if(typeof window.krdCloseModals==='function')window.krdCloseModals();else this.remove();}">
   <div style="display:grid;gap:10px;justify-items:center">
    <div class="story-topbar">
     <button type="button" class="sm pri" onclick="if(typeof download1080x1920TikTokPng==='function'){download1080x1920TikTokPng(this.closest('.modal,.ov,[id*=story i],[class*=story i]'));}else{downloadStoryPng();}">📱 TikTok HD PNG İndir</button>

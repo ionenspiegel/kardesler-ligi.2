@@ -2352,7 +2352,7 @@ async function sendPushAll(payload) {
     const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
     const category = String(payload && payload.category || '');
     const alive = [];
-    let okCount = 0, failCount = 0;
+    let okCount = 0, failCount = 0, expiredCount = 0, realFailCount = 0;
     await Promise.all(subs.map(async entry => {
       const sub = pushSubscriptionOf(entry);
       if (!sub || !sub.endpoint) return;
@@ -2368,12 +2368,13 @@ async function sendPushAll(payload) {
       } catch (err) {
         failCount++;
         console.error('Push gonderilemedi:', err && err.statusCode, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
-        if (err && (err.statusCode === 404 || err.statusCode === 410)) return;
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) { expiredCount++; return; }
+        realFailCount++;
         alive.push(entry);
       }
     }));
-    console.log('Push sonuc:', { total: subs.length, ok: okCount, failed: failCount });
-    if (failCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${failCount}/${subs.length} cihaza bildirim gönderilemedi`, 'sendPushAll').catch(() => {});
+    console.log('Push sonuc:', { total: subs.length, ok: okCount, expired: expiredCount, failed: realFailCount });
+    if (realFailCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${realFailCount}/${subs.length} cihazda beklenmeyen bildirim hatası (${expiredCount} eski abonelik temizlendi)`, 'sendPushAll').catch(() => {});
     if (alive.length !== subs.length) {
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
     }
@@ -2712,7 +2713,12 @@ const server = http.createServer(async (req, res) => {
         const msg = String((b && (b.message || b.error || b.reason)) || raw || 'İstemci hatası').slice(0, 300);
         const src = String((b && (b.url || b.source || b.page)) || 'browser').slice(0, 120);
         console.warn('KRD client error:', src, msg);
-        await sendSiteErrorEmail('Tarayıcı/Ön Yüz', msg, src);
+        const isNoise =
+          /\/api\/(chat|predictions|krd-predict)\b/i.test(src) ||
+          /\[Sunucu 410\]|kaldırıldı|Bağlantı Hatası|Sunucuya ulaşılamıyor|Failed to fetch|AbortError|NetworkError|Load failed/i.test(msg);
+        if (!isNoise) {
+          await sendSiteErrorEmail('Tarayıcı/Ön Yüz', msg, src);
+        }
       } catch {}
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true }));
