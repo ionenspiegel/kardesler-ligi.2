@@ -2710,6 +2710,30 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, total: cleanSubs.length, android: androidCount, apple: appleCount, other: otherCount }));
   }
+  if (req.url && req.url.split('?')[0] === '/api/push/check' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', ch => { if (raw.length < 8192) raw += ch; });
+    req.on('end', async () => {
+      try {
+        let b = {};
+        try { b = JSON.parse(raw || '{}'); } catch {}
+        const ep = String((b && b.endpoint) || '').trim();
+        const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+        let subs = [];
+        try { subs = JSON.parse((row && row.v) || '[]'); } catch {}
+        const active = Boolean(ep && Array.isArray(subs) && subs.some(x => {
+          const sub = pushSubscriptionOf(x);
+          return sub && sub.endpoint === ep;
+        }));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, active, total: Array.isArray(subs) ? subs.length : 0 }));
+      } catch (e) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, active: false }));
+      }
+    });
+    return;
+  }
   if (req.url && req.url.split('?')[0] === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, status: 'awake', ts: Date.now() }));

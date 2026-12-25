@@ -7320,28 +7320,105 @@ if(!events)startPolling();
   }
 
   const pushBtn = document.getElementById('krdPushBtn');
+  function renderPushStatusBanner(state, label, subtext) {
+    let bar = document.getElementById('krdPushStatusBar');
+    if (!bar) {
+      bar = document.createElement('button');
+      bar.id = 'krdPushStatusBar';
+      bar.type = 'button';
+      bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 20px);max-width:680px;margin:8px auto 6px;padding:9px 13px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.25);transition:all .2s ease;';
+      bar.onclick = () => {
+        if (state === 'denied') {
+          alert('Bildirim izni kapalı. Chrome Ayarları → Site Ayarları → Bildirimler bölümünden krd-ligi.vercel.app iznini açabilirsin.');
+          return;
+        }
+        subscribePush();
+      };
+      const anchor = document.querySelector('.ticker-wrap, .krd-ticker, #krdTicker, .wrap, main, header') || document.body.firstElementChild;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor);
+      else document.body.prepend(bar);
+    }
+    const themes = {
+      active:  { bg: 'rgba(6,78,59,0.55)',   border: 'rgba(52,211,153,0.45)', dot: '#22c55e', badge: 'Açık' },
+      expired: { bg: 'rgba(120,53,15,0.62)', border: 'rgba(251,191,36,0.55)', dot: '#f59e0b', badge: 'Yenile' },
+      denied:  { bg: 'rgba(127,29,29,0.55)', border: 'rgba(248,113,113,0.45)', dot: '#ef4444', badge: 'Kapalı' },
+      off:     { bg: 'rgba(12,74,110,0.55)', border: 'rgba(56,189,248,0.45)', dot: '#38bdf8', badge: 'Aç' }
+    };
+    const th = themes[state] || themes.off;
+    bar.style.background = th.bg;
+    bar.style.borderColor = th.border;
+    bar.innerHTML =
+      '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+        '<span style="width:10px;height:10px;border-radius:50%;background:' + th.dot + ';box-shadow:0 0 8px ' + th.dot + ';flex-shrink:0;"></span>' +
+        '<div style="min-width:0;">' +
+          '<div style="line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + label + '</div>' +
+          '<div style="font-size:11px;font-weight:500;color:rgba(226,232,240,0.82);margin-top:2px;">' + subtext + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<span style="flex-shrink:0;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);">' + th.badge + '</span>';
+    bar.onclick = () => {
+      if (state === 'denied') {
+        alert('Bildirim izni kapalı. Chrome Ayarları → Site Ayarları → Bildirimler bölümünden krd-ligi.vercel.app iznini açabilirsin.');
+        return;
+      }
+      if (state === 'active') {
+        if (confirm('Bildirim aboneliğin aktif ve devam ediyor. Yine de aboneliği yenileyip test bildirimi göndermek ister misin?')) {
+          subscribePush();
+        }
+        return;
+      }
+      subscribePush();
+    };
+  }
   async function updatePushBtnState() {
-    if (!pushBtn) return;
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      pushBtn.style.display = 'none';
+      if (pushBtn) pushBtn.style.display = 'none';
       return;
     }
-    const savedOn = localStorage.getItem('krd_live_notify') === '1' || localStorage.getItem('krd_push_subscribed') === '1';
-    if (Notification.permission === 'granted' && savedOn) {
-      pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#22c55e;border-radius:50%;border:1.5px solid #0f172a;"></span>';
-      pushBtn.title = 'Bildirimler Açık';
-      pushBtn.classList.add('subscribed');
+    const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'default';
+    if (perm === 'denied') {
+      renderPushStatusBanner('denied', 'Bildirim İzni Kapalı', 'Chrome site ayarlarından krd-ligi.vercel.app iznini aç');
+      if (pushBtn) { pushBtn.innerHTML = '🔕'; pushBtn.title = 'Bildirim İzni Kapalı'; }
+      return;
+    }
+    if (perm !== 'granted') {
+      renderPushStatusBanner('off', 'Bildirimler Kapalı', 'Skor ve duyurular için dokunup abone ol');
+      if (pushBtn) { pushBtn.innerHTML = '🔔'; pushBtn.title = 'Bildirimleri Aç'; }
+      return;
     }
     try {
-      if (Notification.permission === 'granted') {
-        const reg = await navigator.serviceWorker.getRegistration();
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
-        if (sub) {
-          localStorage.setItem('krd_push_subscribed', '1');
-          pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#22c55e;border-radius:50%;border:1.5px solid #0f172a;"></span>';
-          pushBtn.title = 'Bildirimler Açık';
-          pushBtn.classList.add('subscribed');
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (!sub) {
+        localStorage.removeItem('krd_push_subscribed');
+        renderPushStatusBanner('expired', 'Abonelik Süresi Doldu', 'Bildirimlerin gelmesi için dokunup yenile');
+        if (pushBtn) { pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#f59e0b;border-radius:50%;border:1.5px solid #0f172a;"></span>'; pushBtn.title = 'Abonelik Süresi Doldu — Yenile'; }
+        return;
+      }
+      let isActiveOnServer = true;
+      try {
+        const chk = await fetch('/api/push/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: sub.endpoint })
+        });
+        if (chk.ok) {
+          const jd = await chk.json();
+          if (jd && jd.ok) isActiveOnServer = Boolean(jd.active);
         }
+      } catch {}
+      if (!isActiveOnServer) {
+        localStorage.removeItem('krd_push_subscribed');
+        renderPushStatusBanner('expired', 'Abonelik Süresi Doldu', 'Sunucuda kaydın silinmiş — dokunup yenile');
+        if (pushBtn) { pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#f59e0b;border-radius:50%;border:1.5px solid #0f172a;"></span>'; pushBtn.title = 'Abonelik Süresi Doldu — Yenile'; }
+        return;
+      }
+      localStorage.setItem('krd_push_subscribed', '1');
+      renderPushStatusBanner('active', 'Bildirim Aboneliği Devam Ediyor', 'Aktif — tekrar basmana gerek yok');
+      if (pushBtn) {
+        pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#22c55e;border-radius:50%;border:1.5px solid #0f172a;"></span>';
+        pushBtn.title = 'Bildirim Aboneliği Devam Ediyor';
+        pushBtn.classList.add('subscribed');
       }
     } catch {}
   }
