@@ -7438,7 +7438,9 @@ if(!events)startPolling();
       const { publicKey } = await keyRes.json();
       if (!publicKey) return;
       let sub = await reg.pushManager.getSubscription();
+      let oldEndpoint = '';
       if (sub) {
+        oldEndpoint = sub.endpoint || '';
         try { await sub.unsubscribe(); } catch {}
         sub = null;
       }
@@ -7449,18 +7451,25 @@ if(!events)startPolling();
       const saveRes = await fetch('/api/push/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
-        body: JSON.stringify({ subscription: sub })
+        body: JSON.stringify({ subscription: sub, oldEndpoint })
       });
       if (!saveRes.ok) throw new Error('Sunucu abonelik kaydı başarısız (' + saveRes.status + ')');
       localStorage.setItem('krd_push_subscribed', '1');
       updatePushBtnState();
+      let serverTestNote = '';
       try {
-        await reg.showNotification('✅ KRD Ligi Bildirimleri Açıldı!', {
-          body: 'Bu bildirimi görüyorsan telefonun artık tüm lig duyurularını almaya hazır.',
-          icon: '/icons/icon-192.png'
+        const tRes = await fetch('/api/push/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subscription: sub })
         });
-      } catch {}
-      alert('Harika! Aboneliğin yenilendi. Yukarıda test bildirimi görünüyorsa telefonun bildirim almaya tamamen hazır.');
+        const tj = await tRes.json();
+        if (tj && tj.ok) serverTestNote = 'Sunucudan gerçek test bildirimi gönderildi (HTTP ' + (tj.status || 201) + ').';
+        else serverTestNote = 'Sunucu test hatası: ' + ((tj && (tj.error || tj.status)) || 'bilinmiyor');
+      } catch (te) {
+        serverTestNote = 'Test isteği gönderilemedi.';
+      }
+      alert('Aboneliğin yenilendi ve eski kayıt temizlendi. ' + serverTestNote + '\nBildirim yine düşmezse Android Ayarlar → Uygulamalar → Chrome → Bildirimler ve Pil kısıtlamasını kontrol et.');
     } catch (err) {
       const msg = String(err && err.message ? err.message : err);
       if (/storage error|push service error|AbortError/i.test(msg)) {
@@ -7489,8 +7498,8 @@ if(!events)startPolling();
   
   if (pushBtn) {
     pushBtn.addEventListener('click', subscribePush);
-    updatePushBtnState();
   }
+  updatePushBtnState();
 
   // --- 2. KISISEL ISTATISTIK KARTLARI ---
   const modal = document.getElementById('krdTeamStatsModal');

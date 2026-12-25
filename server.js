@@ -2352,32 +2352,46 @@ async function sendPushAll(payload) {
     if (!Array.isArray(subs) || !subs.length) { console.log('Push atlandi: kayitli abone yok'); return { ok: 0, failed: 0, total: 0 }; }
     const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
     const category = String(payload && payload.category || '');
-    const alive = [];
+    const expiredEndpoints = new Set();
     let okCount = 0, failCount = 0, expiredCount = 0, realFailCount = 0;
     await Promise.all(subs.map(async entry => {
       const sub = pushSubscriptionOf(entry);
       if (!sub || !sub.endpoint) return;
       const prefs = normalizePushPreferences(entry && entry.subscription ? entry.preferences : null);
       if (category && Object.prototype.hasOwnProperty.call(PUSH_PREF_DEFAULTS, category) && prefs[category] === false) {
-        alive.push(entry);
         return;
       }
       try {
         await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
         okCount++;
-        alive.push(entry);
       } catch (err) {
         failCount++;
         console.error('Push gonderilemedi:', err && err.statusCode, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
-        if (err && (err.statusCode === 404 || err.statusCode === 410)) { expiredCount++; return; }
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+          expiredCount++;
+          expiredEndpoints.add(sub.endpoint);
+          return;
+        }
         realFailCount++;
-        alive.push(entry);
       }
     }));
     console.log('Push sonuc:', { total: subs.length, ok: okCount, expired: expiredCount, failed: realFailCount });
     if (realFailCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${realFailCount}/${subs.length} cihazda beklenmeyen bildirim hatası (${expiredCount} eski abonelik temizlendi)`, 'sendPushAll').catch(() => {});
-    if (alive.length !== subs.length) {
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(alive));
+    if (expiredEndpoints.size > 0) {
+      await tx(async t => {
+        await t.run('SELECT pg_advisory_xact_lock(724120)');
+        const freshRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+        let freshSubs = [];
+        try { freshSubs = JSON.parse((freshRow && freshRow.v) || '[]'); } catch { freshSubs = []; }
+        if (!Array.isArray(freshSubs)) freshSubs = [];
+        const pruned = freshSubs.filter(entry => {
+          const s = pushSubscriptionOf(entry);
+          return s && s.endpoint && !expiredEndpoints.has(s.endpoint);
+        });
+        if (pruned.length !== freshSubs.length) {
+          await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(pruned));
+        }
+      });
     }
     try {
       const hRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`);
@@ -2730,6 +2744,48 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ ok: false, active: false }));
+      }
+    });
+    return;
+  }
+  if (req.url && req.url.split('?')[0] === '/api/push/test' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', ch => { if (raw.length < 16384) raw += ch; });
+    req.on('end', async () => {
+      try {
+        if (!webpush) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'web-push yüklü değil' })); }
+        if (!VAPID_PUBLIC) await initPush().catch(() => {});
+        if (!VAPID_PUBLIC) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'VAPID anahtarı boş' })); }
+        let b = {};
+        try { b = JSON.parse(raw || '{}'); } catch {}
+        let targetSub = (b && b.subscription && b.subscription.endpoint && b.subscription.keys) ? b.subscription : null;
+        const ep = String((b && b.endpoint) || (targetSub && targetSub.endpoint) || '').trim();
+        if (!targetSub && ep) {
+          const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+          let subs = [];
+          try { subs = JSON.parse((row && row.v) || '[]'); } catch {}
+          const found = Array.isArray(subs) ? subs.find(x => { const s = pushSubscriptionOf(x); return s && s.endpoint === ep; }) : null;
+          targetSub = found ? pushSubscriptionOf(found) : null;
+        }
+        if (!targetSub || !targetSub.endpoint) {
+          res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ ok: false, expired: true, error: 'Sunucuda abonelik kaydı bulunamadı' }));
+        }
+        const payload = JSON.stringify({
+          title: '🧪 KRD Ligi Test Bildirimi',
+          body: 'Sunucudan bu telefona gerçek push testi başarılı!',
+          url: '/',
+          ts: Date.now()
+        });
+        const pushRes = await webpush.sendNotification(targetSub, payload, { TTL: 300, headers: { Urgency: 'high' } });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, status: (pushRes && pushRes.statusCode) || 201 }));
+      } catch (err) {
+        const sc = (err && err.statusCode) || 0;
+        const expired = sc === 404 || sc === 410;
+        console.error('Push test hatasi:', sc, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, expired, status: sc, error: String((err && err.message) || 'Gönderilemedi').slice(0, 120) }));
       }
     });
     return;
@@ -3230,6 +3286,7 @@ const server = http.createServer(async (req, res) => {
       let b = {};
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
       const sub = (b && b.subscription) ? b.subscription : b;
+      const oldEndpoint = String((b && b.oldEndpoint) || '').trim();
       if (!sub || !sub.endpoint || !sub.keys) throw E(400, 'Geçersiz abonelik');
       const subCount = await tx(async t => {
         await t.run('SELECT pg_advisory_xact_lock(724120)');
@@ -3240,7 +3297,13 @@ const server = http.createServer(async (req, res) => {
         const previous = subs.find(x => pushSubscriptionOf(x) && pushSubscriptionOf(x).endpoint === sub.endpoint);
         const hasPreferences = b && b.preferences && typeof b.preferences === 'object';
         const preferences = normalizePushPreferences(hasPreferences ? b.preferences : (previous && previous.preferences));
-        subs = subs.filter(x => !pushSubscriptionOf(x) || pushSubscriptionOf(x).endpoint !== sub.endpoint);
+        subs = subs.filter(x => {
+          const s = pushSubscriptionOf(x);
+          if (!s || !s.endpoint) return false;
+          if (s.endpoint === sub.endpoint) return false;
+          if (oldEndpoint && s.endpoint === oldEndpoint) return false;
+          return true;
+        });
         subs.push({ subscription: sub, preferences });
         if (subs.length > 200) subs = subs.slice(-200);
         await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(subs));
