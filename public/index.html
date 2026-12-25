@@ -4689,7 +4689,8 @@ async function sendAdminPush(e){
     document.getElementById('admPushBody').value='';
     adminSubCount=r.count;
     adminSubCountFetchedAt=Date.now();
-  },'Bildirim tüm kayıtlı telefonlara gönderildi');
+    toast(`Bildirim: ${r.sent ?? r.count} cihaza ulaştı` + (r.expired ? `, ${r.expired} eski abonelik temizlendi` : '') + (r.failed ? `, ${r.failed} başarısız` : ''));
+  });
   return false;
 }
 async function quickForfeit(id, hs, aws){

@@ -3188,7 +3188,7 @@ const server = http.createServer(async (req, res) => {
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt }));
       const pushRes = await sendPushAll({ title, body: bodyTxt });
       if (typeof notifyClients === 'function') notifyClients();
-      return send(res, 200, { ok: 1, count: subs.length, sent: pushRes.ok, failed: pushRes.failed });
+      return send(res, 200, { ok: 1, count: Math.max(0, subs.length - (pushRes.expired || 0)), sent: pushRes.ok, failed: pushRes.failed, expired: pushRes.expired || 0 });
     }
 
     if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {
