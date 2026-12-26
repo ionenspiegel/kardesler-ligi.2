@@ -16249,6 +16249,49 @@ window.adminClTab = function() {
   setTimeout(applyRestrictionBadges, 600);
 })();
 </script>
+<script id="krdCapacitorFcmBridge">
+(function () {
+  try {
+    var cap = window.Capacitor;
+    if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
+    var PN = cap.Plugins && cap.Plugins.PushNotifications;
+    if (!PN) return;
+    if (PN.createChannel) {
+      PN.createChannel({
+        id: 'krd_ligi_alerts',
+        name: 'KRD Ligi Bildirimleri',
+        description: 'Maç skorları, goller ve resmi lig duyuruları',
+        importance: 5,
+        visibility: 1,
+        vibration: true,
+        sound: 'default'
+      }).catch(function () {});
+    }
+    PN.addListener('registration', function (token) {
+      if (!token || !token.value) return;
+      localStorage.setItem('krd_fcm_token', token.value);
+      fetch('/api/fcm/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token.value, platform: 'android' })
+      }).catch(function () {});
+    });
+    PN.addListener('registrationError', function () {});
+    PN.addListener('pushNotificationActionPerformed', function (ev) {
+      var url = ev && ev.notification && ev.notification.data && ev.notification.data.url;
+      if (url && typeof url === 'string' && url.startsWith('/')) {
+        window.location.href = url;
+      }
+    });
+    PN.checkPermissions().then(function (res) {
+      if (res.receive === 'granted') return PN.register();
+      return PN.requestPermissions().then(function (r) {
+        if (r.receive === 'granted') return PN.register();
+      });
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
 </body></html>
 
 

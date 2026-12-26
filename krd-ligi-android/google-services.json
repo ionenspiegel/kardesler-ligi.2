@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "709339118666",
+    "project_id": "krd-ligi",
+    "storage_bucket": "krd-ligi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:709339118666:android:2191a6b7045f4066c73ab3",
+        "android_client_info": {
+          "package_name": "com.krdligi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDc9mjg_-1SXywoKqH412ggbKj65vdbT1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,18 @@
+{
+  "appId": "com.krdligi.app",
+  "appName": "KRD Ligi",
+  "webDir": "www",
+  "server": {
+    "url": "https://krd-ligi.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "krd-ligi.vercel.app",
+      "*.vercel.app"
+    ]
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
