@@ -2389,6 +2389,8 @@ async function sendFcmAll(payload) {
   const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`);
   let list = [];
   try { list = JSON.parse((row && row.v) || '[]'); } catch { list = []; }
+  const filterTeamId = (payload && Number(payload.teamId) > 0) ? Number(payload.teamId) : null;
+  if (Array.isArray(list) && filterTeamId) list = list.filter(x => x && Number(x.teamId) === filterTeamId);
   if (!Array.isArray(list) || !list.length) return { ok: 0, expired: 0, failed: 0, total: 0 };
   const accessToken = await getFcmAccessToken(sa);
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
@@ -2475,6 +2477,8 @@ async function sendPushAll(payload) {
           const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
           let subs = [];
           try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
+          const filterTeamId = (payload && Number(payload.teamId) > 0) ? Number(payload.teamId) : null;
+          if (Array.isArray(subs) && filterTeamId) subs = subs.filter(x => x && Number(x.teamId) === filterTeamId);
           if (Array.isArray(subs) && subs.length) {
             const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
             const expiredEndpoints = new Set();
@@ -2892,6 +2896,7 @@ const server = http.createServer(async (req, res) => {
         try { b = JSON.parse(raw || '{}'); } catch {}
         const token = String((b && b.token) || '').trim();
         const platform = String((b && b.platform) || 'android').slice(0, 24);
+        const teamId = (b && Number(b.teamId) > 0) ? Number(b.teamId) : null;
         if (!token || token.length < 20 || token.length > 4096) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           return res.end(JSON.stringify({ ok: false, error: 'Geçersiz FCM token' }));
@@ -2902,8 +2907,10 @@ const server = http.createServer(async (req, res) => {
           let tokens = [];
           try { tokens = JSON.parse((row && row.v) || '[]'); } catch { tokens = []; }
           if (!Array.isArray(tokens)) tokens = [];
+          const prev = tokens.find(x => x && x.token === token);
+          const finalTeamId = teamId !== null ? teamId : (prev && Number(prev.teamId) > 0 ? Number(prev.teamId) : null);
           tokens = tokens.filter(x => x && x.token && x.token !== token);
-          tokens.push({ token, platform, ts: Date.now() });
+          tokens.push({ token, platform, teamId: finalTeamId, ts: Date.now() });
           if (tokens.length > 300) tokens = tokens.slice(-300);
           await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('fcm_tokens',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(tokens));
           return tokens.length;
@@ -3477,9 +3484,12 @@ const server = http.createServer(async (req, res) => {
       const target = ['all', 'fcm', 'web'].includes(String(b.target || 'all')) ? String(b.target || 'all') : 'all';
       const rawUrl = String(b.url || '/').trim();
       const urlPath = rawUrl.startsWith('/') ? rawUrl.slice(0, 120) : '/';
+      const teamId = (b && Number(b.teamId) > 0) ? Number(b.teamId) : null;
+      const rawImg = String(b.image || '').trim();
+      const image = rawImg.toLowerCase().startsWith('https://') ? rawImg.slice(0, 300) : '';
       if (!bodyTxt) throw E(400, 'Duyuru metni boş olamaz');
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt, url: urlPath }));
-      const pushRes = await sendPushAll({ title, body: bodyTxt, url: urlPath, target });
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt, url: urlPath, image, teamId }));
+      const pushRes = await sendPushAll({ title, body: bodyTxt, url: urlPath, target, teamId, image });
       if (typeof notifyClients === 'function') notifyClients();
       const fcm = pushRes.fcm || { ok: 0, total: 0, expired: 0, failed: 0 };
       const web = pushRes.web || { ok: pushRes.ok || 0, total: pushRes.total || 0, expired: pushRes.expired || 0, failed: pushRes.failed || 0 };
@@ -3498,6 +3508,50 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (u.pathname === '/api/admin/reminders' && req.method === 'GET') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_reminder_cfg'`).catch(() => null);
+      let cfg = { enabled: false, hour: 20, lastSentDate: '' };
+      try { if (rRow && rRow.v) cfg = Object.assign(cfg, JSON.parse(rRow.v)); } catch {}
+      return send(res, 200, { ok: 1, ...cfg });
+    }
+    if (u.pathname === '/api/admin/reminders' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const b = await body(req);
+      const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_reminder_cfg'`).catch(() => null);
+      let prev = { enabled: false, hour: 20, lastSentDate: '' };
+      try { if (rRow && rRow.v) prev = Object.assign(prev, JSON.parse(rRow.v)); } catch {}
+      const cfg = {
+        enabled: Boolean(b && b.enabled),
+        hour: Math.max(0, Math.min(23, Number(b && b.hour !== undefined ? b.hour : prev.hour) || 20)),
+        lastSentDate: String(prev.lastSentDate || '')
+      };
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_reminder_cfg',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(cfg));
+      return send(res, 200, { ok: 1, ...cfg });
+    }
+    if (u.pathname === '/api/cron/reminders' && req.method === 'GET') {
+      const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_reminder_cfg'`).catch(() => null);
+      let cfg = { enabled: false, hour: 20, lastSentDate: '' };
+      try { if (rRow && rRow.v) cfg = Object.assign(cfg, JSON.parse(rRow.v)); } catch {}
+      if (!cfg.enabled) return send(res, 200, { ok: 1, skipped: 'disabled' });
+      const nowParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(new Date());
+      const part = k => (nowParts.find(p => p.type === k) || {}).value || '';
+      const todayTR = `${part('year')}-${part('month')}-${part('day')}`;
+      const hourTR = Number(part('hour')) % 24;
+      if (hourTR !== Number(cfg.hour)) return send(res, 200, { ok: 1, skipped: 'hour_mismatch', hourTR, targetHour: cfg.hour });
+      if (cfg.lastSentDate === todayTR) return send(res, 200, { ok: 1, skipped: 'already_sent', todayTR });
+      const unplayed = await all(`SELECT id, week FROM ${MATCHES} WHERE played=0`);
+      if (!unplayed || !unplayed.length) return send(res, 200, { ok: 1, skipped: 'no_unplayed_matches' });
+      cfg.lastSentDate = todayTR;
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_reminder_cfg',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(cfg));
+      const pushRes = await sendPushAll({
+        title: '⏰ Maç Hatırlatması — KRD Ligi',
+        body: `Oynanmayı bekleyen ${unplayed.length} maç var! Fikstürü kontrol edip skorları tamamlayalım.`,
+        url: '/#fikstur',
+        target: 'all'
+      });
+      return send(res, 200, { ok: 1, sent: true, unplayed: unplayed.length, pushRes });
+    }
     if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {
       if (!VAPID_PUBLIC) await initPush().catch(() => {});
       return send(res, 200, { publicKey: VAPID_PUBLIC });

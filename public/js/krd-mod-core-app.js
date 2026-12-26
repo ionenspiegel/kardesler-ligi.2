@@ -859,19 +859,46 @@ function renderAdminPushHistory(){
     </div>`;
   }).join('');
 }
+let adminReminderCfg = null;
+function loadAdminReminderCfg(){
+  fetch('/api/admin/reminders',{credentials:'same-origin',cache:'no-store'})
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{
+      if(!d||!d.ok) return;
+      adminReminderCfg = { enabled: Boolean(d.enabled), hour: Number(d.hour??20) };
+      const en=document.getElementById('admRemEnabled'), hr=document.getElementById('admRemHour');
+      if(en) en.checked = adminReminderCfg.enabled;
+      if(hr) hr.value = String(adminReminderCfg.hour);
+    }).catch(()=>{});
+}
+function saveAdminReminderCfg(){
+  const enabled = Boolean(document.getElementById('admRemEnabled')?.checked);
+  const hour = Number(document.getElementById('admRemHour')?.value||20);
+  api('POST','/api/admin/reminders',{enabled,hour}).then(d=>{
+    adminReminderCfg = { enabled: Boolean(d.enabled), hour: Number(d.hour) };
+    toast(d.enabled ? `⏰ Otomatik hatırlatma her gün ${String(d.hour).padStart(2,'0')}:00 için açıldı` : 'Otomatik hatırlatma kapatıldı');
+  }).catch(e=>toast(e.message||'Kaydedilemedi',1));
+}
 function updatePushPreview(){
   const t = (document.getElementById('admPushTitle')?.value || '📢 KRD Ligi Duyuru').trim();
   const b = (document.getElementById('admPushBody')?.value || 'Mesajınız telefon ekranında bu şekilde görünecek.').trim();
-  const pt = document.getElementById('admPrevTitle'), pb = document.getElementById('admPrevBody');
+  const img = (document.getElementById('admPushImage')?.value || '').trim();
+  const pt = document.getElementById('admPrevTitle'), pb = document.getElementById('admPrevBody'), pi = document.getElementById('admPrevImg');
   if(pt) pt.textContent = t;
   if(pb) pb.textContent = b;
+  if(pi){
+    if(img.toLowerCase().startsWith('https://')){ pi.src = img; pi.style.display = 'block'; }
+    else { pi.removeAttribute('src'); pi.style.display = 'none'; }
+  }
   const tc = document.getElementById('admTitleCnt'), bc = document.getElementById('admBodyCnt');
   if(tc) tc.textContent = `${t.length}/60`;
   if(bc) bc.textContent = `${(document.getElementById('admPushBody')?.value||'').length}/200`;
 }
 function adminNotifyTab(){
   if(adminSubCount === null || Date.now() - adminSubCountFetchedAt >= 30000) loadAdminSubCount();
-  setTimeout(()=>{ _applyAdminPushCounters(); renderAdminPushHistory(); loadAdminPushMeta(false); }, 0);
+  setTimeout(()=>{ _applyAdminPushCounters(); renderAdminPushHistory(); loadAdminPushMeta(false); if(!adminReminderCfg) loadAdminReminderCfg(); }, 0);
+  const teamOpts = (S.teams||[]).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}" ${(adminReminderCfg?adminReminderCfg.hour:20)===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('');
   const fcmV = adminFcmCount !== null ? adminFcmCount : '—';
   const webV = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
   const totV = (adminFcmCount !== null || adminWebCount !== null || adminSubCount !== null) ? (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0)) : '—';
@@ -919,6 +946,9 @@ function adminNotifyTab(){
         <option value="fcm">Sadece APK (Firebase)</option>
         <option value="web">Sadece Web Tarayıcı</option>
       </select></label>
+      <label style="font-size:12px;color:#cbd5e1;">Takım Hedefi<select id="admPushTeam" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
+        <option value="">Tüm Lig</option>${teamOpts}
+      </select></label>
       <label style="font-size:12px;color:#cbd5e1;">Açılacak Ekran<select id="admPushUrl" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
         <option value="/">Ana Sayfa</option>
         <option value="/#puan">Puan Durumu</option>
@@ -927,6 +957,10 @@ function adminNotifyTab(){
         <option value="/#muze">Müze &amp; Şampiyonlar</option>
       </select></label>
     </div>
+    <label style="font-size:12px;color:#cbd5e1;">
+      <span style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>Görselli Bildirim URL (opsiyonel)</span><span style="display:flex;gap:4px;"><button type="button" onclick="document.getElementById('admPushImage').value='';updatePushPreview()" style="font-size:10px;padding:2px 6px;border-radius:6px;">Yok</button><button type="button" onclick="document.getElementById('admPushImage').value=location.origin+'/icons/icon-512.png';updatePushPreview()" style="font-size:10px;padding:2px 6px;border-radius:6px;">Logo</button></span></span>
+      <input id="admPushImage" name="image" placeholder="https://... (büyük görselli Android bildirimi)" oninput="updatePushPreview()" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
+    </label>
     <label style="font-size:12px;color:#cbd5e1;">
       <span style="display:flex;justify-content:space-between;"><span>Bildirim Başlığı</span><span id="admTitleCnt" style="color:#94a3b8;font-size:11px;">17/60</span></span>
       <input id="admPushTitle" name="title" value="📢 KRD Ligi Duyuru" maxlength="60" oninput="updatePushPreview()" required style="width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
@@ -941,8 +975,13 @@ function adminNotifyTab(){
       </div>
       <div id="admPrevTitle" style="font-size:13px;font-weight:800;color:#f8fafc;">📢 KRD Ligi Duyuru</div>
       <div id="admPrevBody" style="font-size:12px;color:#cbd5e1;">Mesajınız telefon ekranında bu şekilde görünecek.</div>
+      <img id="admPrevImg" alt="" style="display:none;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:4px;border:1px solid rgba(148,163,184,0.2);">
     </div>
     <button class="pri" style="width:100%;padding:11px 14px;border-radius:12px;font-weight:800;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Telefonlara Bildirim At</button>
+    <div style="padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input id="admRemEnabled" type="checkbox" ${adminReminderCfg&&adminReminderCfg.enabled?'checked':''}> ⏰ Günlük Otomatik Maç Hatırlatma</label>
+      <div style="display:flex;align-items:center;gap:6px;"><select id="admRemHour" style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.9);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);font-size:12px;">${hourOpts}</select><button type="button" class="sm" onclick="saveAdminReminderCfg()" style="padding:5px 10px;border-radius:8px;font-size:11.5px;">Kaydet</button></div>
+    </div>
     <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.18);display:grid;gap:6px;">
       <b style="font-size:12.5px;color:#e2e8f0;">🕒 Son Gönderilen Bildirimler</b>
       <div id="admPushHistList" style="display:grid;gap:6px;">${adminPushHistory===null?'<div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div>':''}</div>
@@ -959,10 +998,12 @@ async function sendAdminPush(e){
   const title=document.getElementById('admPushTitle').value.trim();
   const body=document.getElementById('admPushBody').value.trim();
   const target=document.getElementById('admPushTarget')?.value||'all';
+  const teamId=document.getElementById('admPushTeam')?.value||null;
   const url=document.getElementById('admPushUrl')?.value||'/';
+  const image=document.getElementById('admPushImage')?.value?.trim()||'';
   if(!body) return false;
   await act(async()=>{
-    const r=await api('POST','/api/admin/announce',{title,body,target,url});
+    const r=await api('POST','/api/admin/announce',{title,body,target,teamId:teamId?Number(teamId):null,url,image});
     document.getElementById('admPushBody').value='';
     adminSubCount=r.count;
     adminSubCountFetchedAt=Date.now();
