@@ -10112,25 +10112,38 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 <style id="krdInstantRefreshCss">
-  #krdTopRefreshBtn {
-    position: fixed;
-    top: 7px;
-    right: 8px;
-    z-index: 9996;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(56,189,248,0.45);
-    background: rgba(15,23,42,0.88);
-    color: #e0f2fe;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-    transition: transform .15s ease, background .2s ease;
-    -webkit-tap-highlight-color: transparent;
+  html body #krdTopRefreshBtn {
+    position: fixed !important;
+    inset: auto !important;
+    top: 6px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 96px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    z-index: 9996 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(56,189,248,0.5) !important;
+    background: rgba(15,23,42,0.92) !important;
+    color: #e0f2fe !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+    transition: transform .15s ease, background .2s ease !important;
+    -webkit-tap-highlight-color: transparent !important;
   }
   #krdTopRefreshBtn:active { transform: scale(0.94); }
   #krdTopRefreshBtn .krd-rf-ico { display: inline-block; font-size: 13px; line-height: 1; }
