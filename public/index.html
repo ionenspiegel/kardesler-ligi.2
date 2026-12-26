@@ -4672,22 +4672,41 @@ function loadAdminSubCount(){
   return request;
 }
 let adminFcmCount = null, adminWebCount = null, adminPushHistory = null, adminPushMetaAt = 0, adminPushMetaReq = null;
+function _krdFetchJsonTimeout(url, ms=6000){
+  const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const t = ac ? setTimeout(()=>{ try{ ac.abort(); }catch{} }, ms) : null;
+  return fetch(url, ac ? { signal: ac.signal, cache: 'no-store' } : { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null)
+    .finally(() => { if(t) clearTimeout(t); });
+}
+function _applyAdminPushCounters(){
+  const fEl = document.getElementById('admFcmVal'), wEl = document.getElementById('admWebVal'), tEl = document.getElementById('admTotVal');
+  if(fEl) fEl.textContent = adminFcmCount !== null ? adminFcmCount : '—';
+  if(wEl) wEl.textContent = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
+  if(tEl) tEl.textContent = (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0));
+}
 function loadAdminPushMeta(force=false){
   if(adminPushMetaReq) return adminPushMetaReq;
-  if(!force && adminPushMetaAt && Date.now() - adminPushMetaAt < 20000) return Promise.resolve();
+  if(!force && adminPushMetaAt && Date.now() - adminPushMetaAt < 20000){
+    _applyAdminPushCounters();
+    renderAdminPushHistory();
+    return Promise.resolve();
+  }
   adminPushMetaReq = Promise.all([
-    fetch('/api/fcm/stats').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('/api/admin/push-stats').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('/api/push/history').then(r=>r.ok?r.json():null).catch(()=>null)
+    _krdFetchJsonTimeout('/api/fcm/stats'),
+    _krdFetchJsonTimeout('/api/admin/push-stats'),
+    _krdFetchJsonTimeout('/api/push/history')
   ]).then(([fcm, web, hist])=>{
     if(fcm && fcm.ok){ adminFcmCount = Number(fcm.total || 0); }
     if(web && (web.subscribers !== undefined || web.total !== undefined)){ adminWebCount = Number(web.subscribers ?? web.total ?? 0); adminSubCount = adminWebCount; adminSubCountFetchedAt = Date.now(); }
     if(hist && Array.isArray(hist.items)){ adminPushHistory = hist.items; }
+    else if(adminPushHistory === null){ adminPushHistory = []; }
     adminPushMetaAt = Date.now();
-    const fEl = document.getElementById('admFcmVal'), wEl = document.getElementById('admWebVal'), tEl = document.getElementById('admTotVal');
-    if(fEl) fEl.textContent = adminFcmCount !== null ? adminFcmCount : '—';
-    if(wEl) wEl.textContent = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
-    if(tEl) tEl.textContent = (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0));
+    _applyAdminPushCounters();
+    renderAdminPushHistory();
+  }).catch(()=>{
+    if(adminPushHistory === null) adminPushHistory = [];
     renderAdminPushHistory();
   }).finally(()=>{ adminPushMetaReq = null; });
   return adminPushMetaReq;
@@ -4728,7 +4747,7 @@ function updatePushPreview(){
 }
 function adminNotifyTab(){
   if(adminSubCount === null || Date.now() - adminSubCountFetchedAt >= 30000) loadAdminSubCount();
-  setTimeout(()=>loadAdminPushMeta(false), 30);
+  setTimeout(()=>{ _applyAdminPushCounters(); renderAdminPushHistory(); loadAdminPushMeta(false); }, 0);
   const fcmV = adminFcmCount !== null ? adminFcmCount : '—';
   const webV = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
   const totV = (adminFcmCount !== null || adminWebCount !== null || adminSubCount !== null) ? (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0)) : '—';
@@ -4802,7 +4821,7 @@ function adminNotifyTab(){
     <button class="pri" style="width:100%;padding:11px 14px;border-radius:12px;font-weight:800;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Telefonlara Bildirim At</button>
     <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.18);display:grid;gap:6px;">
       <b style="font-size:12.5px;color:#e2e8f0;">🕒 Son Gönderilen Bildirimler</b>
-      <div id="admPushHistList" style="display:grid;gap:6px;"><div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div></div>
+      <div id="admPushHistList" style="display:grid;gap:6px;">${adminPushHistory===null?'<div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div>':''}</div>
     </div>
   </form>`;
 }
