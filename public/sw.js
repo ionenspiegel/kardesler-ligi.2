@@ -1,4 +1,4 @@
-const CACHE = 'krd-cache-20261226-v15';
+const CACHE = 'krd-cache-20261226-v16';
 const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png'];
 const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
 
@@ -114,6 +114,7 @@ self.addEventListener('push', event => {
     ],
     data: { url: data.url || '/' }
   };
+  if (data.image && typeof data.image === 'string' && data.image.startsWith('https://')) options.image = data.image;
   event.waitUntil(
     self.registration.showNotification(title, options).catch(() =>
       self.registration.showNotification(title, {

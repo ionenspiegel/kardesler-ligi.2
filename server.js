@@ -2395,12 +2395,17 @@ async function sendFcmAll(payload) {
   const title = String((payload && payload.title) || 'KRD Ligi').slice(0, 100);
   const body = String((payload && payload.body) || 'Ligde yeni bir gelişme var!').slice(0, 240);
   const targetUrl = String((payload && payload.url) || '/').slice(0, 180);
+  const imageUrl = (payload && payload.image && /^https:\/\//i.test(String(payload.image).trim())) ? String(payload.image).trim().slice(0, 300) : '';
   let ok = 0, expired = 0, failed = 0;
   const dead = new Set();
   await Promise.all(list.map(async entry => {
     const tk = entry && entry.token;
     if (!tk) return;
     try {
+      const notifObj = imageUrl ? { title, body, image: imageUrl } : { title, body };
+      const androidNotif = imageUrl
+        ? { channel_id: 'krd_ligi_alerts', sound: 'default', image: imageUrl }
+        : { channel_id: 'krd_ligi_alerts', sound: 'default' };
       const r = await fetch(url, {
         method: 'POST',
         headers: {
@@ -2410,14 +2415,11 @@ async function sendFcmAll(payload) {
         body: JSON.stringify({
           message: {
             token: tk,
-            notification: { title, body },
+            notification: notifObj,
             data: { url: targetUrl },
             android: {
               priority: 'HIGH',
-              notification: {
-                channel_id: 'krd_ligi_alerts',
-                sound: 'default'
-              }
+              notification: androidNotif
             }
           }
         })
