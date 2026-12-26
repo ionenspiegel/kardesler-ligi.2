@@ -1214,7 +1214,7 @@ ${allUpcomingByTeam}`;
           for (const m of unplayed) {
             const hs = Number(m.home_id) === Number(target.id) ? 0 : 3;
             const aws = Number(m.away_id) === Number(target.id) ? 0 : 3;
-            await run(`UPDATE ${MATCHES} SET hs=$1, aws=$2, played=1 WHERE id=$3`, hs, aws, m.id);
+            await run(`UPDATE ${MATCHES} SET hs=$1, aws=$2, played=1, note='Hükmen 3-0' WHERE id=$3`, hs, aws, m.id);
           }
           const sRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_discipline'`);
           let disc = {};
@@ -2453,86 +2453,105 @@ async function sendFcmAll(payload) {
 }
 
 async function sendPushAll(payload) {
+  const target = String((payload && payload.target) || 'all');
+  const sendFcm = target === 'all' || target === 'fcm';
+  const sendWeb = target === 'all' || target === 'web';
+  const category = String((payload && payload.category) || '');
   let fcmRes = { ok: 0, expired: 0, failed: 0, total: 0 };
-  try { fcmRes = await sendFcmAll(payload); } catch (fe) { console.error('FCM toplu gonderim hatasi:', fe && fe.message); }
-  try {
-    if (!webpush) { console.error('Push atlandi: web-push paketi yuklenmedi'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
-    if (!VAPID_PUBLIC) { await initPush().catch(e => console.error('initPush hatasi:', e && e.message)); }
-    if (!VAPID_PUBLIC) { console.error('Push atlandi: VAPID_PUBLIC bos'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
-    const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
-    let subs = [];
-    try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-    if (!Array.isArray(subs) || !subs.length) { console.log('Push atlandi: kayitli web abone yok'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
-    const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
-    const category = String(payload && payload.category || '');
-    const expiredEndpoints = new Set();
-    let okCount = 0, failCount = 0, expiredCount = 0, realFailCount = 0;
-    await Promise.all(subs.map(async entry => {
-      const sub = pushSubscriptionOf(entry);
-      if (!sub || !sub.endpoint) return;
-      const prefs = normalizePushPreferences(entry && entry.subscription ? entry.preferences : null);
-      if (category && Object.prototype.hasOwnProperty.call(PUSH_PREF_DEFAULTS, category) && prefs[category] === false) {
-        return;
-      }
-      try {
-        await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
-        okCount++;
-      } catch (err) {
-        failCount++;
-        console.error('Push gonderilemedi:', err && err.statusCode, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
-        if (err && (err.statusCode === 404 || err.statusCode === 410)) {
-          expiredCount++;
-          expiredEndpoints.add(sub.endpoint);
-          return;
-        }
-        realFailCount++;
-      }
-    }));
-    console.log('Push sonuc:', { total: subs.length, ok: okCount, expired: expiredCount, failed: realFailCount });
-    if (realFailCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${realFailCount}/${subs.length} cihazda beklenmeyen bildirim hatası (${expiredCount} eski abonelik temizlendi)`, 'sendPushAll').catch(() => {});
-    if (expiredEndpoints.size > 0) {
-      await tx(async t => {
-        await t.run('SELECT pg_advisory_xact_lock(724120)');
-        const freshRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
-        let freshSubs = [];
-        try { freshSubs = JSON.parse((freshRow && freshRow.v) || '[]'); } catch { freshSubs = []; }
-        if (!Array.isArray(freshSubs)) freshSubs = [];
-        const pruned = freshSubs.filter(entry => {
-          const s = pushSubscriptionOf(entry);
-          return s && s.endpoint && !expiredEndpoints.has(s.endpoint);
-        });
-        if (pruned.length !== freshSubs.length) {
-          await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(pruned));
-        }
-      });
-    }
-    try {
-      const hRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`);
-      let hist = [];
-      try { hist = JSON.parse((hRow && hRow.v) || '[]'); } catch { hist = []; }
-      if (!Array.isArray(hist)) hist = [];
-      hist.unshift({
-        id: Date.now(),
-        title: String((payload && payload.title) || 'KRD Ligi').slice(0, 80),
-        body: String((payload && payload.body) || '').slice(0, 220),
-        url: String((payload && payload.url) || '/').slice(0, 120),
-        category: category || 'general',
-        ts: new Date().toISOString(),
-        sent: okCount,
-        total: subs.length,
-        expired: expiredCount
-      });
-      if (hist.length > 30) hist.length = 30;
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_push_history',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(hist));
-    } catch (hErr) {
-      console.error('Push gecmis kayit hatasi:', hErr && hErr.message);
-    }
-    return { ok: okCount, failed: realFailCount, expired: expiredCount, total: subs.length };
-  } catch (e) {
-    console.error('Push gonderim hatasi:', e.message);
-    sendSiteErrorEmail('Bildirim (Push)', e.message, 'sendPushAll').catch(() => {});
-    return { ok: 0, failed: 0, total: 0, error: e.message };
+  if (sendFcm) {
+    try { fcmRes = await sendFcmAll(payload); } catch (fe) { console.error('FCM toplu gonderim hatasi:', fe && fe.message); }
   }
+  let webRes = { ok: 0, failed: 0, expired: 0, total: 0 };
+  if (sendWeb) {
+    try {
+      if (!webpush) {
+        console.error('Push atlandi: web-push paketi yuklenmedi');
+      } else {
+        if (!VAPID_PUBLIC) { await initPush().catch(e => console.error('initPush hatasi:', e && e.message)); }
+        if (VAPID_PUBLIC) {
+          const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+          let subs = [];
+          try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
+          if (Array.isArray(subs) && subs.length) {
+            const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
+            const expiredEndpoints = new Set();
+            let okCount = 0, expiredCount = 0, realFailCount = 0;
+            await Promise.all(subs.map(async entry => {
+              const sub = pushSubscriptionOf(entry);
+              if (!sub || !sub.endpoint) return;
+              const prefs = normalizePushPreferences(entry && entry.subscription ? entry.preferences : null);
+              if (category && Object.prototype.hasOwnProperty.call(PUSH_PREF_DEFAULTS, category) && prefs[category] === false) {
+                return;
+              }
+              try {
+                await webpush.sendNotification(sub, msg, { TTL: 86400, headers: { Urgency: 'high' } });
+                okCount++;
+              } catch (err) {
+                console.error('Push gonderilemedi:', err && err.statusCode, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
+                if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+                  expiredCount++;
+                  expiredEndpoints.add(sub.endpoint);
+                  return;
+                }
+                realFailCount++;
+              }
+            }));
+            webRes = { ok: okCount, failed: realFailCount, expired: expiredCount, total: subs.length };
+            console.log('Push sonuc:', webRes);
+            if (realFailCount > 0) sendSiteErrorEmail('Bildirim (Push)', `${realFailCount}/${subs.length} cihazda beklenmeyen bildirim hatası (${expiredCount} eski abonelik temizlendi)`, 'sendPushAll').catch(() => {});
+            if (expiredEndpoints.size > 0) {
+              await tx(async t => {
+                await t.run('SELECT pg_advisory_xact_lock(724120)');
+                const freshRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+                let freshSubs = [];
+                try { freshSubs = JSON.parse((freshRow && freshRow.v) || '[]'); } catch { freshSubs = []; }
+                if (!Array.isArray(freshSubs)) freshSubs = [];
+                const pruned = freshSubs.filter(entry => {
+                  const s = pushSubscriptionOf(entry);
+                  return s && s.endpoint && !expiredEndpoints.has(s.endpoint);
+                });
+                if (pruned.length !== freshSubs.length) {
+                  await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(pruned));
+                }
+              });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Push gonderim hatasi:', e.message);
+      sendSiteErrorEmail('Bildirim (Push)', e.message, 'sendPushAll').catch(() => {});
+    }
+  }
+  const combinedOk = Number(fcmRes.ok || 0) + Number(webRes.ok || 0);
+  const combinedTotal = Number(fcmRes.total || 0) + Number(webRes.total || 0);
+  const combinedExpired = Number(fcmRes.expired || 0) + Number(webRes.expired || 0);
+  const combinedFailed = Number(fcmRes.failed || 0) + Number(webRes.failed || 0);
+  try {
+    const hRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`);
+    let hist = [];
+    try { hist = JSON.parse((hRow && hRow.v) || '[]'); } catch { hist = []; }
+    if (!Array.isArray(hist)) hist = [];
+    hist.unshift({
+      id: Date.now(),
+      title: String((payload && payload.title) || 'KRD Ligi').slice(0, 80),
+      body: String((payload && payload.body) || '').slice(0, 220),
+      url: String((payload && payload.url) || '/').slice(0, 120),
+      category: category || 'general',
+      target,
+      ts: new Date().toISOString(),
+      sent: combinedOk,
+      fcmSent: Number(fcmRes.ok || 0),
+      webSent: Number(webRes.ok || 0),
+      total: combinedTotal,
+      expired: combinedExpired
+    });
+    if (hist.length > 30) hist.length = 30;
+    await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_push_history',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(hist));
+  } catch (hErr) {
+    console.error('Push gecmis kayit hatasi:', hErr && hErr.message);
+  }
+  return { ok: combinedOk, failed: combinedFailed, expired: combinedExpired, total: combinedTotal, fcm: fcmRes, web: webRes };
 }
 
 async function checkMatchDrama(prevLeaderId, m) {
@@ -3451,15 +3470,29 @@ const server = http.createServer(async (req, res) => {
       let b = {};
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
       const title = clean(String(b.title || '📢 KRD Ligi Duyuru')).slice(0, 60);
-      const bodyTxt = clean(String(b.body || '')).slice(0, 200);
+      const bodyTxt = clean(String(b.body || '')).slice(0, 220);
+      const target = ['all', 'fcm', 'web'].includes(String(b.target || 'all')) ? String(b.target || 'all') : 'all';
+      const rawUrl = String(b.url || '/').trim();
+      const urlPath = rawUrl.startsWith('/') ? rawUrl.slice(0, 120) : '/';
       if (!bodyTxt) throw E(400, 'Duyuru metni boş olamaz');
-      const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
-      let subs = [];
-      try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt }));
-      const pushRes = await sendPushAll({ title, body: bodyTxt });
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt, url: urlPath }));
+      const pushRes = await sendPushAll({ title, body: bodyTxt, url: urlPath, target });
       if (typeof notifyClients === 'function') notifyClients();
-      return send(res, 200, { ok: 1, count: Math.max(0, subs.length - (pushRes.expired || 0)), sent: pushRes.ok, failed: pushRes.failed, expired: pushRes.expired || 0 });
+      const fcm = pushRes.fcm || { ok: 0, total: 0, expired: 0, failed: 0 };
+      const web = pushRes.web || { ok: pushRes.ok || 0, total: pushRes.total || 0, expired: pushRes.expired || 0, failed: pushRes.failed || 0 };
+      const totalSent = Number(fcm.ok || 0) + Number(web.ok || 0);
+      const totalActive = Math.max(0, (Number(fcm.total || 0) - Number(fcm.expired || 0)) + (Number(web.total || 0) - Number(web.expired || 0)));
+      return send(res, 200, {
+        ok: 1,
+        count: totalActive,
+        sent: totalSent,
+        fcmSent: Number(fcm.ok || 0),
+        fcmTotal: Number(fcm.total || 0),
+        webSent: Number(web.ok || 0),
+        webTotal: Number(web.total || 0),
+        failed: Number(fcm.failed || 0) + Number(web.failed || 0),
+        expired: Number(fcm.expired || 0) + Number(web.expired || 0)
+      });
     }
 
     if ((u.pathname === '/api/push/key' || u.pathname === '/api/push/vapid') && req.method === 'GET') {

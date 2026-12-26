@@ -2688,7 +2688,6 @@ body, button, input, select, textarea {
 }
 #krdLiveTickerBar:hover .krd-ticker-track, #krdLiveTickerBar:active .krd-ticker-track {
   animation-play-state: paused !important;
-  padding-left: 100% !important;
 }
 @keyframes krdSmoothMarquee {
   0% { transform: translateX(0%); }
@@ -3850,8 +3849,17 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
 </div><!-- /krdStaticKuralarWrapper -->
 
 <style id="krdSeason4PolishCss">
-  #krdLiveTickerBar{display:flex!important;align-items:center!important;gap:0!important;margin:10px auto!important;max-width:100%!important;border-radius:14px!important;overflow:hidden!important;background:linear-gradient(90deg,rgba(15,23,42,.96),rgba(17,24,39,.92))!important;border:1px solid rgba(56,189,248,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.32)!important;}
-  #krdLiveTickerBar .krd-ticker-label{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:6px!important;padding:9px 13px!important;background:linear-gradient(135deg,#dc2626,#ef4444)!important;color:#fff!important;font-size:10.5px!important;font-weight:900!important;letter-spacing:.6px!important;white-space:nowrap!important;}
+  #krdLiveTickerBar{display:flex!important;align-items:center!important;gap:0!important;margin:10px auto!important;max-width:100%!important;border-radius:14px!important;overflow:hidden!important;background:linear-gradient(90deg,rgba(15,23,42,.96),rgba(17,24,39,.92))!important;border:1px solid rgba(56,189,248,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.32)!important;position:relative!important;}
+  #krdLiveTickerBar .krd-ticker-label{position:relative!important;z-index:5!important;flex:0 0 auto!important;flex-shrink:0!important;display:inline-flex!important;align-items:center!important;gap:6px!important;padding:9px 13px!important;background:linear-gradient(135deg,#dc2626,#ef4444)!important;color:#fff!important;font-size:10.5px!important;font-weight:900!important;letter-spacing:.6px!important;white-space:nowrap!important;box-shadow:4px 0 12px rgba(0,0,0,.45)!important;}
+  #krdLiveTickerBar .krd-ticker-viewport{position:relative!important;z-index:1!important;flex:1 1 0%!important;min-width:0!important;overflow:hidden!important;}
+  #krdLiveTickerBar .krd-tick-item{white-space:nowrap!important;flex:0 0 auto!important;}
+  @media (max-width:520px){
+    .card.tw{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;padding:8px 6px!important;}
+    .card.tw table{min-width:100%!important;width:100%!important;font-size:11.5px!important;}
+    .card.tw th,.card.tw td{padding:6px 3px!important;white-space:nowrap!important;}
+    .card.tw th.n,.card.tw td.n{min-width:110px!important;max-width:138px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+    .card.tw td:last-child,.card.tw th:last-child{padding-right:6px!important;text-align:right!important;}
+  }
   #krdLiveTickerBar .krd-ticker-viewport{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);}
   #krdLiveTickerBar .krd-ticker-track{display:inline-flex!important;align-items:center!important;gap:14px!important;white-space:nowrap!important;padding:8px 0!important;font-size:12.5px!important;font-weight:700!important;color:#e2e8f0!important;animation-duration:28s!important;}
   #krdLiveTickerBar .krd-tick-sep{color:#facc15!important;opacity:.75!important;}
@@ -4663,47 +4671,168 @@ function loadAdminSubCount(){
   adminSubCountRequest = request;
   return request;
 }
+let adminFcmCount = null, adminWebCount = null, adminPushHistory = null, adminPushMetaAt = 0, adminPushMetaReq = null;
+function loadAdminPushMeta(force=false){
+  if(adminPushMetaReq) return adminPushMetaReq;
+  if(!force && adminPushMetaAt && Date.now() - adminPushMetaAt < 20000) return Promise.resolve();
+  adminPushMetaReq = Promise.all([
+    fetch('/api/fcm/stats').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('/api/admin/push-stats').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('/api/push/history').then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([fcm, web, hist])=>{
+    if(fcm && fcm.ok){ adminFcmCount = Number(fcm.total || 0); }
+    if(web && (web.subscribers !== undefined || web.total !== undefined)){ adminWebCount = Number(web.subscribers ?? web.total ?? 0); adminSubCount = adminWebCount; adminSubCountFetchedAt = Date.now(); }
+    if(hist && Array.isArray(hist.items)){ adminPushHistory = hist.items; }
+    adminPushMetaAt = Date.now();
+    const fEl = document.getElementById('admFcmVal'), wEl = document.getElementById('admWebVal'), tEl = document.getElementById('admTotVal');
+    if(fEl) fEl.textContent = adminFcmCount !== null ? adminFcmCount : '—';
+    if(wEl) wEl.textContent = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
+    if(tEl) tEl.textContent = (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0));
+    renderAdminPushHistory();
+  }).finally(()=>{ adminPushMetaReq = null; });
+  return adminPushMetaReq;
+}
+function renderAdminPushHistory(){
+  const box = document.getElementById('admPushHistList');
+  if(!box) return;
+  if(!adminPushHistory || !adminPushHistory.length){
+    box.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:8px 0;">Henüz kayıtlı bildirim geçmişi yok.</div>';
+    return;
+  }
+  box.innerHTML = adminPushHistory.slice(0, 6).map(it=>{
+    const dt = it.ts || it.time || it.date ? new Date(it.ts || it.time || it.date).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+    const fcmN = it.fcmSent !== undefined ? it.fcmSent : (it.fcm ?? null);
+    const webN = it.webSent !== undefined ? it.webSent : (it.web ?? null);
+    const stats = (fcmN !== null || webN !== null)
+      ? `<span style="color:#4ade80">APK ${fcmN??0}</span> • <span style="color:#38bdf8">Web ${webN??0}</span>`
+      : `<span>${esc(it.sent ?? it.ok ?? it.count ?? 0)} cihaz</span>`;
+    return `<div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.58);border:1px solid rgba(148,163,184,0.16);display:grid;gap:2px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;">
+        <b style="color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.title||'Duyuru')}</b>
+        <span style="color:#94a3b8;font-size:11px;flex-shrink:0;">${esc(dt)}</span>
+      </div>
+      <div style="font-size:11.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.body||'')}</div>
+      <div style="font-size:10.5px;color:#94a3b8;">${stats}</div>
+    </div>`;
+  }).join('');
+}
+function updatePushPreview(){
+  const t = (document.getElementById('admPushTitle')?.value || '📢 KRD Ligi Duyuru').trim();
+  const b = (document.getElementById('admPushBody')?.value || 'Mesajınız telefon ekranında bu şekilde görünecek.').trim();
+  const pt = document.getElementById('admPrevTitle'), pb = document.getElementById('admPrevBody');
+  if(pt) pt.textContent = t;
+  if(pb) pb.textContent = b;
+  const tc = document.getElementById('admTitleCnt'), bc = document.getElementById('admBodyCnt');
+  if(tc) tc.textContent = `${t.length}/60`;
+  if(bc) bc.textContent = `${(document.getElementById('admPushBody')?.value||'').length}/200`;
+}
 function adminNotifyTab(){
   if(adminSubCount === null || Date.now() - adminSubCountFetchedAt >= 30000) loadAdminSubCount();
-  return `<form class="card" style="display:grid;gap:10px" onsubmit="return sendAdminPush(event)">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b>🔔 Tüm Telefonlara Anlık Bildirim Gönder</b>
-      <span class="mut" style="font-size:12px">Kayıtlı cihaz: <b>${adminSubCount!==null?adminSubCount:'...'}</b></span>
+  setTimeout(()=>loadAdminPushMeta(false), 30);
+  const fcmV = adminFcmCount !== null ? adminFcmCount : '—';
+  const webV = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');
+  const totV = (adminFcmCount !== null || adminWebCount !== null || adminSubCount !== null) ? (Number(adminFcmCount||0) + Number(adminWebCount ?? adminSubCount ?? 0)) : '—';
+  const tpls = [
+    ['⚽ Maçlar Başlıyor','⚽ Maçlar Başlıyor!','Haftanın kritik karşılaşmaları birazdan başlıyor, yerini al!','/#fikstur'],
+    ['📊 Puan Durumu','📊 Puan Durumu Güncellendi!','Son skorlar işlendi, güncel puan durumunu ve sıralamayı kontrol et!','/#puan'],
+    ['🏆 Şampiyonluk','🏆 Şampiyonluk Haftası!','Zirve yarışı kızıştı! Son hafta maçları ve kupa heyecanı başlıyor.','/#puan'],
+    ['🔥 Lider Değişti','🔥 Lider Değişti!','Zirvede yeni lider var! Güncel puan tablosuna hemen göz at.','/#puan'],
+    ['⚖️ Hükmen Karar','⚖️ Hükmen 3-0 Kararı','Lig kuralları gereği hükmen 3-0 sonuçlar puan durumuna yansıtıldı.','/#puan'],
+    ['⏰ Maç Çağrısı','⏰ Son Çağrı!','Haftanın kalan maçlarını tamamlamak için son saatler, skorları girelim!','/#fikstur'],
+    ['🎯 Gol Şov','🎯 Gol Şov Başladı!','Haftanın en gollü maçları ve krallık yarışındaki son durum yayında.','/#puan'],
+    ['📅 Yeni Fikstür','📅 Yeni Fikstür Yayınlandı!','Yeni haftanın eşleşmeleri eklendi. Rakibini kontrol et ve maç saatini ayarla.','/#fikstur'],
+    ['⚔️ Derbi Günü','⚔️ Derbi Günü!','Bugün zirveyi sarsacak dev derbiler var. Canlı akışı takip etmeyi unutma!','/#fikstur'],
+    ['🛠️ Bakım / Güncelleme','🛠️ Sistem Güncellemesi','KRD Ligi uygulamasına yeni özellikler eklendi, kısa bakım sonrası yeniden yayındayız.','/'],
+    ['🚨 Disiplin Uyarısı','🚨 Disiplin & Kural Uyarısı','Maç saatine uymayan ve haber vermeyen takımlara Hükmen 3-0 uygulanacaktır.','/'],
+    ['🤝 Hazırlık Kuralı','🤝 Hazırlık Maçı Hatırlatması','Hazırlık maçı davetlerini ve özel yazışmaları ana grup yerine DM üzerinden yapalım.','/']
+  ];
+  const tplBtns = tpls.map(([lbl,t,b,u])=>`<button type="button" style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;cursor:pointer;" onclick="fillPushTpl(${JSON.stringify(t).replace(/"/g,'&quot;')},${JSON.stringify(b).replace(/"/g,'&quot;')},${JSON.stringify(u).replace(/"/g,'&quot;')})">${lbl}</button>`).join('');
+  return `<form class="card" style="display:grid;gap:12px;padding:16px 14px 22px;padding-right:16px;margin-bottom:24px;border:1px solid rgba(56,189,248,0.28);background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(9,13,26,0.94));box-shadow:0 12px 32px rgba(0,0,0,0.35);" onsubmit="return sendAdminPush(event)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+      <div>
+        <b style="font-size:15px;color:#f8fafc;">🔔 Bildirim Komuta Merkezi</b>
+        <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">APK (Firebase) ve Web cihazlarına anlık bildirim gönder</div>
+      </div>
+      <button type="button" class="sm" onclick="loadAdminPushMeta(true)" style="padding:5px 10px;border-radius:999px;font-size:11px;">↻ Yenile</button>
     </div>
-    <div class="row" style="flex-wrap:wrap;gap:6px">
-      <button type="button" onclick="fillPushTpl('⚽ Maçlar Başlıyor!','Haftanın kritik karşılaşmaları birazdan başlıyor, yerini al!')">⚽ Maçlar Başlıyor</button>
-    <button type="button" onclick="fillPushTpl('📊 Puan Durumu Güncellendi!','Son skorlar işlendi, güncel puan durumunu ve sıralamayı kontrol et!')">📊 Puan Durumu</button>
-    <button type="button" onclick="fillPushTpl('🏆 Şampiyonluk Haftası!','Zirve yarışı kızıştı! Son hafta maçları ve kupa heyecanı başlıyor.')">🏆 Şampiyonluk</button>
-    <button type="button" onclick="fillPushTpl('🔥 Lider Değişti!','Zirvede yeni lider var! Güncel puan tablosuna hemen göz at.')">🔥 Lider Değişti</button>
-    <button type="button" onclick="fillPushTpl('⚖️ Hükmen Karar İşlendi','Lig kuralları gereği hükmen sonuçlar puan durumuna yansıtıldı.')">⚖️ Hükmen Karar</button>
-    <button type="button" onclick="fillPushTpl('⏰ Son Çağrı!','Haftanın kalan maçlarını tamamlamak için son saatler, skorları girelim!')">⏰ Maç Çağrısı</button>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+      <div style="padding:8px 10px;border-radius:12px;background:rgba(6,78,59,0.38);border:1px solid rgba(52,211,153,0.35);text-align:center;">
+        <div style="font-size:10.5px;color:#86efac;font-weight:700;">📱 APK (Firebase)</div>
+        <div id="admFcmVal" style="font-size:18px;font-weight:900;color:#4ade80;">${fcmV}</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:12px;background:rgba(12,74,110,0.38);border:1px solid rgba(56,189,248,0.35);text-align:center;">
+        <div style="font-size:10.5px;color:#7dd3fc;font-weight:700;">🌐 Web Push</div>
+        <div id="admWebVal" style="font-size:18px;font-weight:900;color:#38bdf8;">${webV}</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:12px;background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.3);text-align:center;">
+        <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;">📊 Toplam</div>
+        <div id="admTotVal" style="font-size:18px;font-weight:900;color:#f8fafc;">${totV}</div>
+      </div>
     </div>
-    <label>Bildirim Başlığı<input id="admPushTitle" name="title" value="📢 KRD Ligi Duyuru" maxlength="60" required></label>
-    <label>Duyuru Mesajı<textarea id="admPushBody" name="body" rows="3" maxlength="200" placeholder="Tüm abonelere gönderilecek mesajı yaz..." required style="width:100%;padding:8px;border-radius:8px;background:rgba(15,23,42,0.6);color:inherit;border:1px solid rgba(148,163,184,0.25)"></textarea></label>
-    <button class="pri">🚀 Duyuruyu Yayınla & Telefonlara Bildirim At</button>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">${tplBtns}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+      <label style="font-size:12px;color:#cbd5e1;">Hedef Kitle<select id="admPushTarget" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
+        <option value="all">Tümü (APK + Web)</option>
+        <option value="fcm">Sadece APK (Firebase)</option>
+        <option value="web">Sadece Web Tarayıcı</option>
+      </select></label>
+      <label style="font-size:12px;color:#cbd5e1;">Açılacak Ekran<select id="admPushUrl" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
+        <option value="/">Ana Sayfa</option>
+        <option value="/#puan">Puan Durumu</option>
+        <option value="/#fikstur">Fikstür &amp; Maçlar</option>
+        <option value="/#takimlar">Takımlar</option>
+        <option value="/#muze">Müze &amp; Şampiyonlar</option>
+      </select></label>
+    </div>
+    <label style="font-size:12px;color:#cbd5e1;">
+      <span style="display:flex;justify-content:space-between;"><span>Bildirim Başlığı</span><span id="admTitleCnt" style="color:#94a3b8;font-size:11px;">17/60</span></span>
+      <input id="admPushTitle" name="title" value="📢 KRD Ligi Duyuru" maxlength="60" oninput="updatePushPreview()" required style="width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
+    </label>
+    <label style="font-size:12px;color:#cbd5e1;">
+      <span style="display:flex;justify-content:space-between;"><span>Duyuru Mesajı</span><span id="admBodyCnt" style="color:#94a3b8;font-size:11px;">0/200</span></span>
+      <textarea id="admPushBody" name="body" rows="3" maxlength="200" oninput="updatePushPreview()" placeholder="Tüm abonelere gönderilecek mesajı yaz..." required style="width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);"></textarea>
+    </label>
+    <div style="padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(30,41,59,0.92),rgba(15,23,42,0.92));border:1px solid rgba(148,163,184,0.25);display:grid;gap:3px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#94a3b8;">
+        <span>📱 CANLI ANDROID ÖNİZLEME • KRD LİGİ</span><span>şimdi</span>
+      </div>
+      <div id="admPrevTitle" style="font-size:13px;font-weight:800;color:#f8fafc;">📢 KRD Ligi Duyuru</div>
+      <div id="admPrevBody" style="font-size:12px;color:#cbd5e1;">Mesajınız telefon ekranında bu şekilde görünecek.</div>
+    </div>
+    <button class="pri" style="width:100%;padding:11px 14px;border-radius:12px;font-weight:800;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Telefonlara Bildirim At</button>
+    <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.18);display:grid;gap:6px;">
+      <b style="font-size:12.5px;color:#e2e8f0;">🕒 Son Gönderilen Bildirimler</b>
+      <div id="admPushHistList" style="display:grid;gap:6px;"><div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div></div>
+    </div>
   </form>`;
 }
-function fillPushTpl(t,b){
-  const ti=document.getElementById('admPushTitle'), bo=document.getElementById('admPushBody');
-  if(ti) ti.value=t; if(bo) bo.value=b;
+function fillPushTpl(t,b,u){
+  const ti=document.getElementById('admPushTitle'), bo=document.getElementById('admPushBody'), ur=document.getElementById('admPushUrl');
+  if(ti) ti.value=t; if(bo) bo.value=b; if(ur && u) ur.value=u;
+  updatePushPreview();
 }
 async function sendAdminPush(e){
   e.preventDefault();
   const title=document.getElementById('admPushTitle').value.trim();
   const body=document.getElementById('admPushBody').value.trim();
+  const target=document.getElementById('admPushTarget')?.value||'all';
+  const url=document.getElementById('admPushUrl')?.value||'/';
   if(!body) return false;
   await act(async()=>{
-    const r=await api('POST','/api/admin/announce',{title,body});
+    const r=await api('POST','/api/admin/announce',{title,body,target,url});
     document.getElementById('admPushBody').value='';
     adminSubCount=r.count;
     adminSubCountFetchedAt=Date.now();
-    toast(`Bildirim: ${r.sent ?? r.count} cihaza ulaştı` + (r.expired ? `, ${r.expired} eski abonelik temizlendi` : '') + (r.failed ? `, ${r.failed} başarısız` : ''));
+    updatePushPreview();
+    loadAdminPushMeta(true);
+    const detail = (r.fcmSent!==undefined || r.webSent!==undefined) ? ` (APK: ${r.fcmSent??0}, Web: ${r.webSent??0})` : '';
+    toast(`Bildirim: ${r.sent ?? r.count} cihaza ulaştı${detail}` + (r.expired ? `, ${r.expired} eski abonelik temizlendi` : '') + (r.failed ? `, ${r.failed} başarısız` : ''));
   });
   return false;
 }
 async function quickForfeit(id, hs, aws){
-  if(!confirm(`Bu maça ${hs}-${aws} hükmen skor işlensin mi?`)) return;
-  await act(()=>api('PUT','/api/admin/matches/'+id,{hs,aws,played:1,note:'Hükmen'}),'Hükmen skor işlendi');
+  if(!confirm(`Bu maça ${hs}-${aws} hükmen 3-0 skor işlensin mi?`)) return;
+  await act(()=>api('PUT','/api/admin/matches/'+id,{hs,aws,played:1,note:'Hükmen 3-0'}),'Hükmen 3-0 skor işlendi');
 }
 async function advanceLeagueWeek(nextW){
   const s=S.settings;
@@ -7383,6 +7512,29 @@ if(!events)startPolling();
     };
   }
   async function updatePushBtnState() {
+    const isNativeApk = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (isNativeApk) {
+      const hasFcm = Boolean(localStorage.getItem('krd_fcm_token'));
+      renderPushStatusBanner(
+        'active',
+        'APK Bildirimleri Aktif',
+        hasFcm ? 'Firebase bağlı — uygulama kapalıyken bile düşer' : 'Firebase anlık bildirim sistemi hazırlanıyor'
+      );
+      const b = document.getElementById('krdPushStatusBar');
+      if (b) {
+        const badge = b.querySelector('span:last-child');
+        if (badge) badge.textContent = 'FCM AKTİF';
+        b.onclick = () => {
+          alert('Android uygulamasında bildirimler doğrudan Firebase üzerinden gelir; tarayıcı aboneliği yenilemene gerek yok.');
+        };
+      }
+      if (pushBtn) {
+        pushBtn.innerHTML = '🔔<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;background:#22c55e;border-radius:50%;border:1.5px solid #0f172a;"></span>';
+        pushBtn.title = 'APK Bildirimleri Aktif (Firebase)';
+        pushBtn.classList.add('subscribed');
+      }
+      return;
+    }
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       if (pushBtn) pushBtn.style.display = 'none';
       return;
