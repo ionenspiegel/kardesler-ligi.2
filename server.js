@@ -2341,15 +2341,128 @@ async function initPush() { if (!webpush) return;
   webpush.setVapidDetails('mailto:admin@kardeslerligi.com', pub.v, priv.v);
 }
 
-async function sendPushAll(payload) {
+let _fcmTokenCache = { token: '', exp: 0 };
+function getFcmServiceAccount() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT || '';
+  if (!raw) return null;
   try {
-    if (!webpush) { console.error('Push atlandi: web-push paketi yuklenmedi'); return { ok: 0, failed: 0, total: 0 }; }
+    const txt = raw.trim().startsWith('{') ? raw.trim() : Buffer.from(raw.trim(), 'base64').toString('utf8');
+    const sa = JSON.parse(txt);
+    if (sa && sa.project_id && sa.client_email && sa.private_key) return sa;
+  } catch (e) {
+    console.error('FIREBASE_SERVICE_ACCOUNT okunamadi:', e && e.message);
+  }
+  return null;
+}
+
+async function getFcmAccessToken(sa) {
+  const now = Math.floor(Date.now() / 1000);
+  if (_fcmTokenCache.token && _fcmTokenCache.exp > now + 60) return _fcmTokenCache.token;
+  const b64u = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const header = b64u({ alg: 'RS256', typ: 'JWT' });
+  const claim = b64u({
+    iss: sa.client_email,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600
+  });
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(`${header}.${claim}`);
+  const sig = signer.sign(String(sa.private_key).replace(/\\n/g, '\n'), 'base64url');
+  const jwt = `${header}.${claim}.${sig}`;
+  const resp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${encodeURIComponent(jwt)}`
+  });
+  const data = await resp.json();
+  if (!resp.ok || !data.access_token) throw new Error('FCM OAuth token hatasi: ' + (data.error_description || data.error || resp.status));
+  _fcmTokenCache = { token: data.access_token, exp: now + Number(data.expires_in || 3600) };
+  return data.access_token;
+}
+
+async function sendFcmAll(payload) {
+  const sa = getFcmServiceAccount();
+  if (!sa) return { ok: 0, expired: 0, failed: 0, total: 0, skipped: 'not_configured' };
+  const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`);
+  let list = [];
+  try { list = JSON.parse((row && row.v) || '[]'); } catch { list = []; }
+  if (!Array.isArray(list) || !list.length) return { ok: 0, expired: 0, failed: 0, total: 0 };
+  const accessToken = await getFcmAccessToken(sa);
+  const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+  const title = String((payload && payload.title) || 'KRD Ligi').slice(0, 100);
+  const body = String((payload && payload.body) || 'Ligde yeni bir gelişme var!').slice(0, 240);
+  const targetUrl = String((payload && payload.url) || '/').slice(0, 180);
+  let ok = 0, expired = 0, failed = 0;
+  const dead = new Set();
+  await Promise.all(list.map(async entry => {
+    const tk = entry && entry.token;
+    if (!tk) return;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: {
+            token: tk,
+            notification: { title, body },
+            data: { url: targetUrl },
+            android: {
+              priority: 'HIGH',
+              notification: {
+                channel_id: 'krd_ligi_alerts',
+                sound: 'default'
+              }
+            }
+          }
+        })
+      });
+      if (r.ok) { ok++; return; }
+      const errTxt = await r.text().catch(() => '');
+      if (r.status === 404 || /UNREGISTERED|NOT_FOUND/i.test(errTxt)) {
+        expired++;
+        dead.add(tk);
+        return;
+      }
+      failed++;
+      console.error('FCM gonderilemedi:', r.status, errTxt.slice(0, 160));
+    } catch (e) {
+      failed++;
+      console.error('FCM istek hatasi:', e && e.message);
+    }
+  }));
+  console.log('FCM sonuc:', { total: list.length, ok, expired, failed });
+  if (dead.size > 0) {
+    await tx(async t => {
+      await t.run('SELECT pg_advisory_xact_lock(724121)');
+      const freshRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`);
+      let fresh = [];
+      try { fresh = JSON.parse((freshRow && freshRow.v) || '[]'); } catch { fresh = []; }
+      if (!Array.isArray(fresh)) fresh = [];
+      const pruned = fresh.filter(x => x && x.token && !dead.has(x.token));
+      if (pruned.length !== fresh.length) {
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('fcm_tokens',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(pruned));
+      }
+    });
+  }
+  return { ok, expired, failed, total: list.length };
+}
+
+async function sendPushAll(payload) {
+  let fcmRes = { ok: 0, expired: 0, failed: 0, total: 0 };
+  try { fcmRes = await sendFcmAll(payload); } catch (fe) { console.error('FCM toplu gonderim hatasi:', fe && fe.message); }
+  try {
+    if (!webpush) { console.error('Push atlandi: web-push paketi yuklenmedi'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
     if (!VAPID_PUBLIC) { await initPush().catch(e => console.error('initPush hatasi:', e && e.message)); }
-    if (!VAPID_PUBLIC) { console.error('Push atlandi: VAPID_PUBLIC bos'); return { ok: 0, failed: 0, total: 0 }; }
+    if (!VAPID_PUBLIC) { console.error('Push atlandi: VAPID_PUBLIC bos'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
     const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
     let subs = [];
     try { subs = JSON.parse((row && row.v) || '[]'); } catch { subs = []; }
-    if (!Array.isArray(subs) || !subs.length) { console.log('Push atlandi: kayitli abone yok'); return { ok: 0, failed: 0, total: 0 }; }
+    if (!Array.isArray(subs) || !subs.length) { console.log('Push atlandi: kayitli web abone yok'); return { ok: fcmRes.ok, failed: fcmRes.failed, total: fcmRes.total, fcm: fcmRes }; }
     const msg = JSON.stringify({ title: 'KRD Ligi', url: '/', ...payload });
     const category = String(payload && payload.category || '');
     const expiredEndpoints = new Set();
@@ -2747,6 +2860,53 @@ const server = http.createServer(async (req, res) => {
       }
     });
     return;
+  }
+  if (req.url && req.url.split('?')[0] === '/api/fcm/register' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', ch => { if (raw.length < 8192) raw += ch; });
+    req.on('end', async () => {
+      try {
+        let b = {};
+        try { b = JSON.parse(raw || '{}'); } catch {}
+        const token = String((b && b.token) || '').trim();
+        const platform = String((b && b.platform) || 'android').slice(0, 24);
+        if (!token || token.length < 20 || token.length > 4096) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          return res.end(JSON.stringify({ ok: false, error: 'Geçersiz FCM token' }));
+        }
+        const total = await tx(async t => {
+          await t.run('SELECT pg_advisory_xact_lock(724121)');
+          const row = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`);
+          let tokens = [];
+          try { tokens = JSON.parse((row && row.v) || '[]'); } catch { tokens = []; }
+          if (!Array.isArray(tokens)) tokens = [];
+          tokens = tokens.filter(x => x && x.token && x.token !== token);
+          tokens.push({ token, platform, ts: Date.now() });
+          if (tokens.length > 300) tokens = tokens.slice(-300);
+          await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('fcm_tokens',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(tokens));
+          return tokens.length;
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, total }));
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String((e && e.message) || 'Kayıt hatası') }));
+      }
+    });
+    return;
+  }
+  if (req.url && req.url.split('?')[0] === '/api/fcm/stats' && req.method === 'GET') {
+    const sa = getFcmServiceAccount();
+    const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`).catch(() => null);
+    let tokens = [];
+    try { tokens = JSON.parse((row && row.v) || '[]'); } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({
+      ok: true,
+      configured: Boolean(sa && sa.project_id && sa.client_email && sa.private_key),
+      projectId: sa && sa.project_id ? String(sa.project_id) : null,
+      total: Array.isArray(tokens) ? tokens.length : 0
+    }));
   }
   if (req.url && req.url.split('?')[0] === '/api/push/test' && req.method === 'POST') {
     let raw = '';
