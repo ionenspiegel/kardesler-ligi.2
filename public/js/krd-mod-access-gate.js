@@ -197,6 +197,10 @@
     if (!pill || !lbl || !session) return;
     lbl.textContent = (session.type === 'guest' ? '🎟️ ' : '🛡️ ') + session.label;
     pill.style.display = 'inline-flex';
+    if (session.type !== 'guest' && session.label) {
+      try { localStorage.setItem('krd_active_team_name', String(session.label).trim()); } catch (_) {}
+      if (typeof window.krdSyncPushTeam === 'function') window.krdSyncPushTeam(String(session.label).trim());
+    }
   }
 
   function checkAccessStatus() {

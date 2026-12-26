@@ -795,7 +795,7 @@ function loadAdminSubCount(){
   adminSubCountRequest = request;
   return request;
 }
-let adminFcmCount = null, adminWebCount = null, adminPushHistory = null, adminPushMetaAt = 0, adminPushMetaReq = null;
+let adminFcmCount = null, adminWebCount = null, adminPushHistory = null, adminPushTeamCounts = {}, adminPushMetaAt = 0, adminPushMetaReq = null;
 function _krdFetchJsonTimeout(url, ms=6000){
   const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const t = ac ? setTimeout(()=>{ try{ ac.abort(); }catch{} }, ms) : null;
@@ -820,8 +820,10 @@ function loadAdminPushMeta(force=false){
   adminPushMetaReq = Promise.all([
     _krdFetchJsonTimeout('/api/fcm/stats'),
     _krdFetchJsonTimeout('/api/admin/push-stats'),
-    _krdFetchJsonTimeout('/api/push/history')
-  ]).then(([fcm, web, hist])=>{
+    _krdFetchJsonTimeout('/api/push/history'),
+    _krdFetchJsonTimeout('/api/admin/push-teams')
+  ]).then(([fcm, web, hist, pTeams])=>{
+    if(pTeams && pTeams.ok && pTeams.teams) adminPushTeamCounts = pTeams.teams;
     if(fcm && fcm.ok){ adminFcmCount = Number(fcm.total || 0); }
     if(web && (web.subscribers !== undefined || web.total !== undefined)){ adminWebCount = Number(web.subscribers ?? web.total ?? 0); adminSubCount = adminWebCount; adminSubCountFetchedAt = Date.now(); }
     if(hist && Array.isArray(hist.items)){ adminPushHistory = hist.items; }
@@ -897,7 +899,7 @@ function updatePushPreview(){
 function adminNotifyTab(){
   if(adminSubCount === null || Date.now() - adminSubCountFetchedAt >= 30000) loadAdminSubCount();
   setTimeout(()=>{ _applyAdminPushCounters(); renderAdminPushHistory(); loadAdminPushMeta(false); if(!adminReminderCfg) loadAdminReminderCfg(); }, 0);
-  const teamOpts = (S.teams||[]).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  const teamOpts = (S.teams||[]).map(t=>{ const c = adminPushTeamCounts && adminPushTeamCounts[String(t.id)]; const lbl = c && c.total ? ` (${c.total} cihaz)` : ''; return `<option value="${t.id}">${esc(t.name)}${lbl}</option>`; }).join('');
   const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}" ${(adminReminderCfg?adminReminderCfg.hour:20)===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('');
   const fcmV = adminFcmCount !== null ? adminFcmCount : '—';
   const webV = adminWebCount !== null ? adminWebCount : (adminSubCount !== null ? adminSubCount : '—');

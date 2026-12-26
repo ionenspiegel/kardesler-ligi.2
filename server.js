@@ -2896,7 +2896,11 @@ const server = http.createServer(async (req, res) => {
         try { b = JSON.parse(raw || '{}'); } catch {}
         const token = String((b && b.token) || '').trim();
         const platform = String((b && b.platform) || 'android').slice(0, 24);
-        const teamId = (b && Number(b.teamId) > 0) ? Number(b.teamId) : null;
+        let teamId = (b && Number(b.teamId) > 0) ? Number(b.teamId) : null;
+        if (!teamId && b && b.teamName) {
+          const tRow = await one(`SELECT id FROM ${TEAMS} WHERE LOWER(name)=LOWER($1) LIMIT 1`, String(b.teamName).trim()).catch(() => null);
+          if (tRow && Number(tRow.id) > 0) teamId = Number(tRow.id);
+        }
         if (!token || token.length < 20 || token.length > 4096) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           return res.end(JSON.stringify({ ok: false, error: 'Geçersiz FCM token' }));
@@ -3508,6 +3512,28 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (u.pathname === '/api/admin/push-teams' && req.method === 'GET') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const map = {};
+      const bump = (tid, kind) => {
+        if (!tid || Number(tid) <= 0) return;
+        const k = String(Number(tid));
+        if (!map[k]) map[k] = { fcm: 0, web: 0, total: 0 };
+        map[k][kind]++;
+        map[k].total++;
+      };
+      const fRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='fcm_tokens'`).catch(() => null);
+      try {
+        const arr = JSON.parse((fRow && fRow.v) || '[]');
+        if (Array.isArray(arr)) arr.forEach(x => bump(x && x.teamId, 'fcm'));
+      } catch {}
+      const wRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`).catch(() => null);
+      try {
+        const arr = JSON.parse((wRow && wRow.v) || '[]');
+        if (Array.isArray(arr)) arr.forEach(x => bump(x && x.teamId, 'web'));
+      } catch {}
+      return send(res, 200, { ok: 1, teams: map });
+    }
     if (u.pathname === '/api/admin/reminders' && req.method === 'GET') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
       const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_reminder_cfg'`).catch(() => null);
@@ -3568,6 +3594,11 @@ const server = http.createServer(async (req, res) => {
       try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
       const sub = (b && b.subscription) ? b.subscription : b;
       const oldEndpoint = String((b && b.oldEndpoint) || '').trim();
+      let reqTeamId = (b && Number(b.teamId) > 0) ? Number(b.teamId) : null;
+      if (!reqTeamId && b && b.teamName) {
+        const tRow = await one(`SELECT id FROM ${TEAMS} WHERE LOWER(name)=LOWER($1) LIMIT 1`, String(b.teamName).trim()).catch(() => null);
+        if (tRow && Number(tRow.id) > 0) reqTeamId = Number(tRow.id);
+      }
       if (!sub || !sub.endpoint || !sub.keys) throw E(400, 'Geçersiz abonelik');
       const subCount = await tx(async t => {
         await t.run('SELECT pg_advisory_xact_lock(724120)');
@@ -3585,7 +3616,8 @@ const server = http.createServer(async (req, res) => {
           if (oldEndpoint && s.endpoint === oldEndpoint) return false;
           return true;
         });
-        subs.push({ subscription: sub, preferences });
+        const finalTeamId = reqTeamId !== null ? reqTeamId : (previous && Number(previous.teamId) > 0 ? Number(previous.teamId) : null);
+        subs.push({ subscription: sub, preferences, teamId: finalTeamId });
         if (subs.length > 200) subs = subs.slice(-200);
         await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(subs));
         return subs.length;

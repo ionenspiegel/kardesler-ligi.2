@@ -3579,7 +3579,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     </div>
   </div>
 </div><div class="wrap" id="app"></div><div id="toast"></div>
-<script src="/js/krd-mod-core-app.js?v=548d8d09"></script>
+<script src="/js/krd-mod-core-app.js?v=70210204"></script>
 <style>
   .krd-push-btn {
     position: fixed;
@@ -8949,7 +8949,7 @@ if ('serviceWorker' in navigator) {
   }
 </style>
 
-<script id="krdAccessGateJs" src="/js/krd-mod-access-gate.js?v=b9945109"></script>
+<script id="krdAccessGateJs" src="/js/krd-mod-access-gate.js?v=d40ff1fd"></script>
 <script id="krdAdminMenuAndInsertFix">
 (function(){
   try {
@@ -10451,11 +10451,12 @@ if ('serviceWorker' in navigator) {
     PN.addListener('registration', function (token) {
       if (!token || !token.value) return;
       localStorage.setItem('krd_fcm_token', token.value);
+      var _tName = ''; try { _tName = localStorage.getItem('krd_active_team_name') || ''; } catch (_) {}
       fetch('/api/fcm/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token.value, platform: 'android' })
-      }).catch(function () {});
+        body: JSON.stringify({ token: token.value, platform: 'android', teamName: _tName })
+      }).then(function(r){ if (r.ok && _tName) localStorage.setItem('krd_fcm_synced_team', _tName); }).catch(function () {});
     });
     PN.addListener('registrationError', function () {});
     PN.addListener('pushNotificationActionPerformed', function (ev) {
@@ -10471,6 +10472,33 @@ if ('serviceWorker' in navigator) {
       });
     }).catch(function () {});
   } catch (e) {}
+  window.krdSyncPushTeam = function(teamName) {
+    try {
+      var name = String(teamName || localStorage.getItem('krd_active_team_name') || '').trim();
+      if (!name) return;
+      var fcmTok = localStorage.getItem('krd_fcm_token');
+      if (fcmTok && localStorage.getItem('krd_fcm_synced_team') !== name) {
+        fetch('/api/fcm/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: fcmTok, platform: 'android', teamName: name })
+        }).then(function(r){ if (r.ok) localStorage.setItem('krd_fcm_synced_team', name); }).catch(function(){});
+      }
+      if ('serviceWorker' in navigator && 'PushManager' in window && localStorage.getItem('krd_web_synced_team') !== name) {
+        navigator.serviceWorker.ready.then(function(reg){
+          return reg.pushManager.getSubscription();
+        }).then(function(sub){
+          if (!sub) return;
+          return fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub, teamName: name })
+          }).then(function(r){ if (r.ok) localStorage.setItem('krd_web_synced_team', name); });
+        }).catch(function(){});
+      }
+    } catch (e) {}
+  };
+  setTimeout(function(){ window.krdSyncPushTeam(); }, 1800);
 })();
 </script>
 </body></html>
