@@ -439,8 +439,103 @@
 
 
 
-</head><body><div i<link rel="stylesheet" href="/css/krd-head-bundle.css?v=952cb13b">
-d="goal">GOL!</div><main id="main-content" role="main">
+<link rel="stylesheet" href="/css/krd-head-bundle.css?v=952cb13b">
+<style id="krdAnimSplashCss">
+  #krdAnimSplash {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 999999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 18px !important;
+    background: radial-gradient(circle at 50% 42%, #0d2240 0%, #06101f 58%, #020611 100%) !important;
+    opacity: 1 !important;
+    transform: scale(1) !important;
+    transition: opacity .45s ease, transform .45s ease !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+  }
+  #krdAnimSplash.hide {
+    opacity: 0 !important;
+    transform: scale(1.06) !important;
+    pointer-events: none !important;
+  }
+  .krd-sp-orb {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: krdSplashPop .65s cubic-bezier(.22,1.28,.36,1) both;
+  }
+  .krd-sp-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: #38bdf8;
+    border-right-color: #facc15;
+    filter: drop-shadow(0 0 12px rgba(56,189,248,.65));
+    animation: krdSplashSpin 1.3s linear infinite;
+  }
+  .krd-sp-shield {
+    width: 82px;
+    height: 82px;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #0f2544, #071224);
+    border: 2px solid rgba(250,204,21,.75);
+    box-shadow: 0 0 28px rgba(250,204,21,.35), inset 0 0 18px rgba(56,189,248,.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    animation: krdSplashPulse 1.6s ease-in-out infinite;
+  }
+  .krd-sp-title {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: #f8fafc;
+    text-shadow: 0 0 18px rgba(56,189,248,.45);
+    animation: krdSplashFadeUp .55s .15s ease both;
+  }
+  .krd-sp-sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #facc15;
+    margin-top: -12px;
+    animation: krdSplashFadeUp .55s .25s ease both;
+  }
+  .krd-sp-bar {
+    width: 150px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148,163,184,.2);
+    overflow: hidden;
+    animation: krdSplashFadeUp .45s .3s ease both;
+  }
+  .krd-sp-bar::after {
+    content: "";
+    display: block;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #facc15);
+    animation: krdSplashLoad 1.15s ease-in-out infinite;
+  }
+  @keyframes krdSplashSpin { to { transform: rotate(360deg); } }
+  @keyframes krdSplashPop { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
+  @keyframes krdSplashPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes krdSplashFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes krdSplashLoad { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+</style>
+</head><body><div id="krdAnimSplash" aria-hidden="true"><div class="krd-sp-orb"><div class="krd-sp-ring"></div><div class="krd-sp-shield">🏆</div></div><div class="krd-sp-title">KRD LİGİ</div><div class="krd-sp-sub">CANLI ARENA</div><div class="krd-sp-bar"></div></div><script>(function(){var s=document.getElementById('krdAnimSplash');if(!s)return;try{if(sessionStorage.getItem('krd_splash_shown')){s.remove();return;}sessionStorage.setItem('krd_splash_shown','1');}catch(_){}function close(){if(!s||!s.parentNode)return;s.classList.add('hide');setTimeout(function(){if(s&&s.parentNode)s.remove();},480);}s.addEventListener('click',close);setTimeout(close,1350);})();</script><div id="goal">GOL!</div><main id="main-content" role="main">
 <div id="krdStaticKuralarWrapper">
   <div class="krd-kuralar-bar">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
