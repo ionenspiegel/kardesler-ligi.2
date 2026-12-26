@@ -2784,6 +2784,22 @@ const server = http.createServer(async (req, res) => {
         const sc = (err && err.statusCode) || 0;
         const expired = sc === 404 || sc === 410;
         console.error('Push test hatasi:', sc, err && err.body ? String(err.body).slice(0, 120) : (err && err.message));
+        if (expired && ep) {
+          try {
+            await tx(async t => {
+              await t.run('SELECT pg_advisory_xact_lock(724120)');
+              const freshRow = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+              let freshSubs = [];
+              try { freshSubs = JSON.parse((freshRow && freshRow.v) || '[]'); } catch { freshSubs = []; }
+              if (Array.isArray(freshSubs)) {
+                const pruned = freshSubs.filter(x => { const s = pushSubscriptionOf(x); return s && s.endpoint && s.endpoint !== ep; });
+                if (pruned.length !== freshSubs.length) {
+                  await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(pruned));
+                }
+              }
+            });
+          } catch {}
+        }
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ ok: false, expired, status: sc, error: String((err && err.message) || 'Gönderilemedi').slice(0, 120) }));
       }
