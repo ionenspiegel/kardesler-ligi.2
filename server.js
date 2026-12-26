@@ -3207,6 +3207,21 @@ const server = http.createServer(async (req, res) => {
       const enabled = !!b.enabled;
       if (!enabled) subs = [];
       await setSettingJson('admin_push_notify', { enabled, subs });
+      if (enabled && b.sub && b.sub.endpoint && b.sub.keys) {
+        await tx(async t => {
+          await t.run('SELECT pg_advisory_xact_lock(724120)');
+          const row = await t.one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
+          let allSubs = [];
+          try { allSubs = JSON.parse((row && row.v) || '[]'); } catch { allSubs = []; }
+          if (!Array.isArray(allSubs)) allSubs = [];
+          const prev = allSubs.find(x => pushSubscriptionOf(x) && pushSubscriptionOf(x).endpoint === b.sub.endpoint);
+          const preferences = normalizePushPreferences(prev && prev.preferences);
+          allSubs = allSubs.filter(x => !pushSubscriptionOf(x) || pushSubscriptionOf(x).endpoint !== b.sub.endpoint);
+          allSubs.push({ subscription: b.sub, preferences });
+          if (allSubs.length > 200) allSubs = allSubs.slice(-200);
+          await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('push_subs',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(allSubs));
+        });
+      }
       return send(res, 200, { ok: 1, enabled, deviceCount: subs.length });
     }
 

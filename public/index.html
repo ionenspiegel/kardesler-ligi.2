@@ -2773,10 +2773,11 @@ body, button, input, select, textarea {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 5px !important;
-  padding: 7px 12px !important;
+  gap: 6px !important;
+  min-height: 40px !important;
+  padding: 9px 15px !important;
   border-radius: 999px !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 900 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
@@ -2789,10 +2790,17 @@ body, button, input, select, textarea {
   box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75) !important;
   animation: krdBellAlertPulse 1.7s infinite !important;
 }
+#krdStudioBellBtn.is-expired {
+  background: linear-gradient(135deg, #b45309, #d97706) !important;
+  border: 1.5px solid #fcd34d !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35) !important;
+  animation: krdBellAlertPulse 2.0s infinite !important;
+}
 #krdStudioBellBtn.is-on {
   background: linear-gradient(135deg, #065f46, #047857) !important;
   border: 1.5px solid #34d399 !important;
-  color: #a7f3d0 !important;
+  color: #d1fae5 !important;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28) !important;
   animation: none !important;
 }
@@ -7321,12 +7329,16 @@ if(!events)startPolling();
 
   const pushBtn = document.getElementById('krdPushBtn');
   function renderPushStatusBanner(state, label, subtext) {
+    window.__krdPushStatus = state;
+    if (typeof window.__krdRefreshStudioBell === 'function') {
+      try { window.__krdRefreshStudioBell(); } catch {}
+    }
     let bar = document.getElementById('krdPushStatusBar');
     if (!bar) {
       bar = document.createElement('button');
       bar.id = 'krdPushStatusBar';
       bar.type = 'button';
-      bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 20px);max-width:680px;margin:8px auto 6px;padding:9px 13px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.25);transition:all .2s ease;';
+      bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 20px);max-width:680px;margin:10px auto 8px;padding:11px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:13px;font-weight:700;cursor:pointer;text-align:left;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.25);transition:all .2s ease;';
       bar.onclick = () => {
         if (state === 'denied') {
           alert('Bildirim izni kapalı. Chrome Ayarları → Site Ayarları → Bildirimler bölümünden krd-ligi.vercel.app iznini açabilirsin.');
@@ -7349,13 +7361,13 @@ if(!events)startPolling();
     bar.style.borderColor = th.border;
     bar.innerHTML =
       '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
-        '<span style="width:10px;height:10px;border-radius:50%;background:' + th.dot + ';box-shadow:0 0 8px ' + th.dot + ';flex-shrink:0;"></span>' +
+        '<span style="width:11px;height:11px;border-radius:50%;background:' + th.dot + ';box-shadow:0 0 8px ' + th.dot + ';flex-shrink:0;"></span>' +
         '<div style="min-width:0;">' +
           '<div style="line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + label + '</div>' +
-          '<div style="font-size:11px;font-weight:500;color:rgba(226,232,240,0.82);margin-top:2px;">' + subtext + '</div>' +
+          '<div style="font-size:11.5px;font-weight:500;color:rgba(226,232,240,0.86);margin-top:2px;">' + subtext + '</div>' +
         '</div>' +
       '</div>' +
-      '<span style="flex-shrink:0;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);">' + th.badge + '</span>';
+      '<span style="flex-shrink:0;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);">' + th.badge + '</span>';
     bar.onclick = () => {
       if (state === 'denied') {
         alert('Bildirim izni kapalı. Chrome Ayarları → Site Ayarları → Bildirimler bölümünden krd-ligi.vercel.app iznini açabilirsin.');
@@ -10138,11 +10150,24 @@ window.adminClTab = function() {
       chatBtn.insertAdjacentElement('afterend', bell);
     }
 
-    const granted = ('Notification' in window) && Notification.permission === 'granted';
-    const prefs = getPreferences();
-    const nextClass = 'krd-studio-pill ' + (granted ? 'is-on' : 'is-off');
-    const nextMarkup = (granted ? '🔔' : '🔕') + ' <span>Bildirim Tercihleri</span>';
-    const nextTitle = 'Canlı maç, gol ve fikstür bildirimlerini yönet';
+    const perm = ('Notification' in window) ? Notification.permission : 'default';
+    const liveStatus = window.__krdPushStatus || (perm === 'denied' ? 'denied' : perm === 'granted' ? 'active' : 'off');
+    let nextClass = 'krd-studio-pill is-off';
+    let nextMarkup = '🔔 <span>Bildirimleri Aç</span>';
+    let nextTitle = 'Skor ve duyuru bildirimlerini aç';
+    if (liveStatus === 'active') {
+      nextClass = 'krd-studio-pill is-on';
+      nextMarkup = '🟢 <span>Bildirimler Açık · Tercihler</span>';
+      nextTitle = 'Bildirim aboneliğin devam ediyor — tercihleri düzenlemek için dokun';
+    } else if (liveStatus === 'expired') {
+      nextClass = 'krd-studio-pill is-expired';
+      nextMarkup = '🟠 <span>Süresi Doldu · Yenile</span>';
+      nextTitle = 'Bildirim aboneliğin düşmüş — yenilemek için dokun';
+    } else if (liveStatus === 'denied') {
+      nextClass = 'krd-studio-pill is-off';
+      nextMarkup = '🔴 <span>İzin Kapalı</span>';
+      nextTitle = 'Tarayıcı bildirim izni kapalı';
+    }
     if (bell.className !== nextClass) bell.className = nextClass;
     if (bell.innerHTML !== nextMarkup) bell.innerHTML = nextMarkup;
     if (bell.title !== nextTitle) bell.title = nextTitle;
@@ -10152,6 +10177,7 @@ window.adminClTab = function() {
       bell.onclick = openNotificationPreferences;
     }
   }
+  window.__krdRefreshStudioBell = refreshStudioBell;
 
   function openNotificationPreferences() {
     let overlay = document.getElementById('krdNotificationPreferences');
@@ -10786,7 +10812,7 @@ window.adminClTab = function() {
     justify-content: space-between !important;
     gap: 12px !important;
   }
-  #krdPushBtn, button[id*="Push"], button[onclick*="Push"], button[onclick*="notif"] {
+  #krdPushBtn, button[id*="Push"]:not(#krdPushStatusBar), button[onclick*="Push"], button[onclick*="notif"] {
     position: static !important;
     inset: auto !important;
     transform: none !important;
