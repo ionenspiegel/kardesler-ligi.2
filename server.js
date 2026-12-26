@@ -2199,12 +2199,13 @@ Kurallar:
       const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
       const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
       const mLabel = `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`;
-      if (m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
+      const skipPush = Boolean(b.silent || b.noPush);
+      if (!skipPush && m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
         await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: m.note ? `${mLabel} • ${String(m.note).slice(0, 80)}` : mLabel, category: 'live' });
         await checkMatchDrama(prevLeaderId, m);
-      } else if (!m.played && old.played) {
+      } else if (!skipPush && !m.played && old.played) {
         await sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
-      } else if (!m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
+      } else if (!skipPush && !m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
         await sendPushAll({ title: '📅 Fikstür Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'}`, category: 'fixtures' });
       }
       return send(res, 200, { ok: 1 });

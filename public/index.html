@@ -15256,9 +15256,9 @@ window.adminClTab = function() {
           ms.forEach(function(m) {
             if (!m || m.played) return;
             if (Number(m.home_id) === tid) {
-              m.hs = 0; m.aws = 3; m.played = true; updated++;
+              m.hs = 0; m.aws = 3; m.played = true; m.note = 'Hükmen 3-0'; updated++;
             } else if (Number(m.away_id) === tid) {
-              m.hs = 3; m.aws = 0; m.played = true; updated++;
+              m.hs = 3; m.aws = 0; m.played = true; m.note = 'Hükmen 3-0'; updated++;
             }
           });
           setFb('⛔ Takım ÇEKİLDİ olarak işaretlendi ve ' + updated + ' maç 3-0 hükmen işlendi.', true);
@@ -16041,7 +16041,7 @@ window.adminClTab = function() {
       for (var i = 0; i < rem.length; i++) {
         var m = rem[i];
         var isHome = Number(m.home_id) === tid;
-        var body = { hs: isHome ? 0 : 3, aws: isHome ? 3 : 0, played: 1, forfeit: 1 };
+        var body = { hs: isHome ? 0 : 3, aws: isHome ? 3 : 0, played: 1, forfeit: 1, note: 'Hükmen 3-0', silent: true };
         var r = await fetch('/api/admin/matches/' + m.id, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -16049,9 +16049,21 @@ window.adminClTab = function() {
         });
         if (r.ok) okCount++;
       }
+      if (okCount > 0) {
+        await fetch('/api/admin/announce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: '⚖️ Hükmen 3-0 Kararı — KRD Ligi',
+            body: team.name + ' takımının kalan ' + okCount + ' maçı rakiplerine 3-0 hükmen yazıldı.',
+            url: '/#puan',
+            target: 'all'
+          })
+        }).catch(function(){});
+      }
       if (typeof load === 'function') await load();
       else if (typeof render === 'function') render();
-      alert(team.name + ': ' + okCount + ' maç 3-0 hükmen işlendi.');
+      alert(team.name + ': ' + okCount + ' maç 3-0 hükmen işlendi (1 tek bildirim gönderildi).');
     } catch (e) {
       alert('İşlem sırasında hata: ' + (e && e.message ? e.message : e));
     } finally {
