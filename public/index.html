@@ -10225,7 +10225,7 @@ if ('serviceWorker' in navigator) {
       if (!document.hidden && !document.querySelector('input:focus, textarea:focus, select:focus')) {
         window.krdInstantRefresh(false);
       }
-    }, 12000);
+    }, 45000);
     var startY = 0, pulling = false;
     document.addEventListener('touchstart', function(e){
       if (window.scrollY <= 0 && e.touches && e.touches.length === 1) {

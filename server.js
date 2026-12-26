@@ -90,9 +90,9 @@ const DB_URL = process.env.DATABASE_URL;
 if (!DB_URL) { console.error('HATA: DATABASE_URL tanımlı değil. Yerelde: node --env-file=.env.local server.js — Render\'da: Environment bölümüne ekleyin.'); process.exit(1); }
 const pool = global.__pgPool || (global.__pgPool = new Pool({
   connectionString: DB_URL,
-  max: Number(process.env.PG_MAX_POOL || 2),
-  idleTimeoutMillis: 10000,
-  connectionTimeoutMillis: 10000,
+  max: Number(process.env.PG_MAX_POOL || 6),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 20000,
   keepAlive: true,
   allowExitOnIdle: true,
   ssl: { rejectUnauthorized: false }
@@ -257,22 +257,32 @@ async function standings() {
   return computeStandings(s, teams, playedMatches);
 }
 
+let __leagueCache = null, __leagueCacheAt = 0, __leagueInFlight = null;
 async function league() {
-  const [s, teams, matches, goals, archives] = await Promise.all([
-    settings(),
-    q(`SELECT * FROM ${TEAMS} ORDER BY name`),
-    q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
-    q(`SELECT * FROM ${GOALS} ORDER BY id`),
-    q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
-  ]);
-  return {
-    settings: s,
-    teams,
-    matches,
-    table: computeStandings(s, teams, matches.filter(m => m.played)),
-    goals,
-    archives
-  };
+  const now = Date.now();
+  if (__leagueCache && now - __leagueCacheAt < 3000) return __leagueCache;
+  if (__leagueInFlight) return __leagueInFlight;
+  __leagueInFlight = (async () => {
+    const [s, teams, matches, goals, archives] = await Promise.all([
+      settings(),
+      q(`SELECT * FROM ${TEAMS} ORDER BY name`),
+      q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
+      q(`SELECT * FROM ${GOALS} ORDER BY id`),
+      q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
+    ]);
+    const data = {
+      settings: s,
+      teams,
+      matches,
+      table: computeStandings(s, teams, matches.filter(m => m.played)),
+      goals,
+      archives
+    };
+    __leagueCache = data;
+    __leagueCacheAt = Date.now();
+    return data;
+  })().finally(() => { __leagueInFlight = null; });
+  return __leagueInFlight;
 }
 
 async function insertMatches(t, rows) {
