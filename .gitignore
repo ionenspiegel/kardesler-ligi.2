@@ -15,3 +15,5 @@ public-yedek/
 
 krd-patch.ps1
 uygula.ps1
+krd-ligi-android/google-services.json
+*-firebase-adminsdk-*.json
