@@ -10261,8 +10261,11 @@ window.adminClTab = function() {
     }
   }
 
-  // Sayfa acildiginda izin zaten verilmişse aboneligi arka planda tazele
-  setTimeout(function() { syncPushSubscription(true).then(refreshStudioBell); }, 1200);
+  // Sayfa acildiginda sadece aktif olarak isaretli aboneligi sessizce esitle (olu 410 kayitlarini geri yazma)
+  setTimeout(function() {
+    if (localStorage.getItem('krd_push_subscribed') === '1') syncPushSubscription(true).then(refreshStudioBell);
+    else refreshStudioBell();
+  }, 1200);
   window.krdOnAppMutation(refreshStudioBell);
 })();
 </script>
@@ -10916,7 +10919,7 @@ window.adminClTab = function() {
     justify-content: space-between !important;
     gap: 12px !important;
   }
-  #krdPushBtn, button[id*="Push"], button[onclick*="Push"], button[onclick*="notif"] {
+  #krdPushBtn, button[id*="Push"]:not(#krdPushStatusBar), button[onclick*="Push"], button[onclick*="notif"] {
     position: static !important;
     inset: auto !important;
     transform: none !important;
@@ -10971,7 +10974,7 @@ window.adminClTab = function() {
     display: flex !important; flex-wrap: wrap !important;
     align-items: center !important; justify-content: space-between !important; gap: 12px !important;
   }
-  #krdPushBtn, button[id*="Push"], button[onclick*="Push"] {
+  #krdPushBtn, button[id*="Push"]:not(#krdPushStatusBar), button[onclick*="Push"] {
     position: static !important; inset: auto !important; transform: none !important; margin: 0 !important;
   }
   #app > .tabs, .krd-legacy-tabs-hidden { display: none !important; }
