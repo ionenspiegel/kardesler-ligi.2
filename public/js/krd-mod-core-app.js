@@ -646,6 +646,7 @@ function downloadStoryPng(){
   const m=S.matches.find(x=>x.id===story.id);if(m){const h=T(m.home_id),a=T(m.away_id);rrect(ctx,84,520,W-168,720,44);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fill();drawBadge(ctx,h,275,780,96);ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.font='800 40px system-ui,Segoe UI,sans-serif';ctx.fillText(fitText(ctx,h.name,330),275,935);ctx.font='900 104px system-ui,Segoe UI,sans-serif';ctx.fillText(`${m.hs} - ${m.aws}`,W/2,810);drawBadge(ctx,a,W-275,780,96);ctx.font='800 40px system-ui,Segoe UI,sans-serif';ctx.fillText(fitText(ctx,a.name,330),W-275,935);if(m.note){ctx.fillStyle='#ffd23f';ctx.font='700 32px system-ui,Segoe UI,sans-serif';ctx.fillText('📝 '+fitText(ctx,m.note,760),W/2,1070)}}
  }
  ctx.textAlign='center';ctx.fillStyle='#8fa0c8';ctx.font='700 28px system-ui,Segoe UI,sans-serif';ctx.fillText(`${leagueName} · CANLI SKOR & FİKSTÜR`,W/2,H-95);
+ if(typeof window.krdSavePngSmart==='function'){window.krdSavePngSmart(cv,fname);return}
  const link=document.createElement('a');link.download=fname;link.href=cv.toDataURL('image/png');link.click();toast('PNG indirildi!');
 }
 function storyModal(){
