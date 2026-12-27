@@ -3607,6 +3607,38 @@ const server = http.createServer(async (req, res) => {
       });
       return res.end(item.buf);
     }
+    if (u.pathname === '/api/team-avatars' && req.method === 'GET') {
+      const aRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_team_avatars'`).catch(() => null);
+      let avatars = {};
+      try { if (aRow && aRow.v) avatars = JSON.parse(aRow.v) || {}; } catch {}
+      return send(res, 200, { ok: 1, avatars });
+    }
+    if (u.pathname === '/api/admin/team-avatar' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const b = await body(req);
+      const tid = String(Number(b && b.teamId) || '');
+      if (!tid || tid === '0') throw E(400, 'Takım seçilmedi');
+      const emoji = String((b && b.emoji) || '').trim().slice(0, 8);
+      const rawImg = String((b && b.img) || '').trim();
+      let img = '';
+      if (rawImg) {
+        if (/^https?:\/\//i.test(rawImg)) {
+          img = rawImg.slice(0, 500);
+        } else if (/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(rawImg) && rawImg.length <= 350000) {
+          img = rawImg;
+        } else {
+          throw E(400, 'Geçersiz veya çok büyük resim');
+        }
+      }
+      const aRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_team_avatars'`).catch(() => null);
+      let avatars = {};
+      try { if (aRow && aRow.v) avatars = JSON.parse(aRow.v) || {}; } catch {}
+      if (!emoji && !img) delete avatars[tid];
+      else avatars[tid] = { emoji, img };
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_team_avatars',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(avatars));
+      if (typeof notifyClients === 'function') notifyClients();
+      return send(res, 200, { ok: 1, avatars });
+    }
     if (u.pathname === '/api/reactions' && req.method === 'GET') {
       const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null);
       let data = {};

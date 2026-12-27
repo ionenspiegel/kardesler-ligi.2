@@ -12,6 +12,8 @@
   var SNAPSHOTS = [];
   var LAST_PENALTY_BACKUP = null;
   var H2H_OPEN = false;
+  var AVATARS_LOADED = false;
+  window.KRD_TEAM_AVATARS = window.KRD_TEAM_AVATARS || {};
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -447,6 +449,7 @@
         '<button type="button" class="krdp-btn sm ' + (curTab === 'penalty' ? 'pri' : '') + '" data-tab="penalty">⚖️ Ceza Ön İzleme</button>' +
         '<button type="button" class="krdp-btn sm ' + (curTab === 'backup' ? 'pri' : '') + '" data-tab="backup">💾 Yedek / Geri Al</button>' +
         '<button type="button" class="krdp-btn sm ' + (curTab === 'devices' ? 'pri' : '') + '" data-tab="devices">📱 Cihaz Özeti</button>' +
+        '<button type="button" class="krdp-btn sm ' + (curTab === 'logos' ? 'pri' : '') + '" data-tab="logos">🎨 Logolar</button>' +
         '</div>';
 
       if (curTab === 'quick') {
@@ -538,6 +541,31 @@
           '<div class="krdp-stat"><div class="k">Toplam</div><div class="v">' + (totalFcm + totalWeb) + ' Cihaz</div></div>' +
           '<div class="krdp-stat"><div class="k">Bildirimsiz</div><div class="v">' + zeroCount + ' Takım</div></div></div>' +
           '<table class="krdp-tbl"><thead><tr><th>Takım</th><th>APK</th><th>Web</th><th>Durum</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+      } else if (curTab === 'logos') {
+        var presets = ['🦅', '🦁', '🐺', '👑', '🔥', '⚡', '🛡️', '⚽', '🌟', '🎯', '💀', '🐉'];
+        html += '<div class="krdp-sub" style="margin-bottom:8px">Her takım için renge ek olarak <b>emoji</b> veya <b>logo/resim</b> ekle. Resimler otomatik 128×128 optimize edilir.</div>';
+        (hasS() ? window.S.teams : []).forEach(function (t) {
+          var av = (window.KRD_TEAM_AVATARS && window.KRD_TEAM_AVATARS[String(t.id)]) || { emoji: '', img: '' };
+          var prevHtml = av.img
+            ? '<img src="' + esc(av.img) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
+            : (av.emoji ? '<span style="font-size:20px;line-height:1">' + esc(av.emoji) + '</span>' : '<span style="font-size:11px;font-weight:900;color:#fff">' + esc((t.short || t.name.slice(0, 3)).toUpperCase()) + '</span>');
+          html +=
+            '<div class="krdp-stat krdp-logo-row" data-tid="' + t.id + '" style="margin-bottom:8px;display:grid;gap:6px">' +
+            '<div style="display:flex;align-items:center;gap:8px">' +
+            '<div class="krdp-logo-prev" style="width:36px;height:36px;border-radius:50%;background:' + esc(t.color || '#38bdf8') + ';display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;border:2px solid rgba(255,255,255,.22)">' + prevHtml + '</div>' +
+            '<b style="font-size:12.5px;flex:1">' + esc(t.name) + '</b>' +
+            '<button type="button" class="krdp-btn ok sm krdp-logo-save">💾 Kaydet</button>' +
+            '<button type="button" class="krdp-btn dng sm krdp-logo-clr">🗑️</button>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:84px 1fr;gap:6px">' +
+            '<input class="krdp-inp krdp-logo-emoji" placeholder="Emoji" value="' + esc(av.emoji || '') + '">' +
+            '<input class="krdp-inp krdp-logo-url" placeholder="Resim URL (https://...) veya aşağıdan seç" value="' + esc(av.img && av.img.indexOf('data:') !== 0 ? av.img : '') + '">' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">' +
+            presets.map(function (em) { return '<button type="button" class="krdp-react-btn krdp-logo-pick" data-em="' + em + '">' + em + '</button>'; }).join('') +
+            '<label class="krdp-btn sm" style="margin-left:auto;cursor:pointer">📁 Resim Seç<input type="file" accept="image/*" class="krdp-logo-file" style="display:none"></label>' +
+            '</div></div>';
+        });
       }
 
       box.innerHTML = html;
@@ -676,6 +704,82 @@
               toast('Yedek başarıyla geri yüklendi!');
               refreshApp();
               loadAdminExtras(renderBox);
+            }).catch(function (e) { toast('Hata: ' + e.message, 1); });
+          });
+        });
+      } else if (curTab === 'logos') {
+        var pendingImgs = {};
+        box.querySelectorAll('.krdp-logo-row').forEach(function (row) {
+          var tid = row.getAttribute('data-tid');
+          var curAv = (window.KRD_TEAM_AVATARS && window.KRD_TEAM_AVATARS[String(tid)]) || {};
+          if (curAv.img) pendingImgs[tid] = curAv.img;
+          var prev = row.querySelector('.krdp-logo-prev');
+          var emInp = row.querySelector('.krdp-logo-emoji');
+          var urlInp = row.querySelector('.krdp-logo-url');
+          var fileInp = row.querySelector('.krdp-logo-file');
+          var tObj = getTeam(tid);
+
+          function drawPrev() {
+            var imgVal = pendingImgs[tid] || urlInp.value.trim();
+            var emVal = emInp.value.trim();
+            if (imgVal) prev.innerHTML = '<img src="' + esc(imgVal) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+            else if (emVal) prev.innerHTML = '<span style="font-size:20px;line-height:1">' + esc(emVal) + '</span>';
+            else prev.innerHTML = '<span style="font-size:11px;font-weight:900;color:#fff">' + esc((tObj.short || tObj.name.slice(0, 3)).toUpperCase()) + '</span>';
+          }
+
+          row.querySelectorAll('.krdp-logo-pick').forEach(function (pb) {
+            pb.addEventListener('click', function () {
+              emInp.value = pb.getAttribute('data-em');
+              pendingImgs[tid] = '';
+              urlInp.value = '';
+              drawPrev();
+            });
+          });
+          emInp.addEventListener('input', drawPrev);
+          urlInp.addEventListener('input', function () { pendingImgs[tid] = urlInp.value.trim(); drawPrev(); });
+
+          fileInp.addEventListener('change', function () {
+            var file = fileInp.files && fileInp.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              var im = new Image();
+              im.onload = function () {
+                var cv = document.createElement('canvas');
+                cv.width = 128; cv.height = 128;
+                var ctx = cv.getContext('2d');
+                var side = Math.min(im.width, im.height);
+                ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 128, 128);
+                var dataUrl = '';
+                try { dataUrl = cv.toDataURL('image/webp', 0.86); } catch (e) {}
+                if (!dataUrl || dataUrl.indexOf('image/webp') === -1) dataUrl = cv.toDataURL('image/png', 0.9);
+                pendingImgs[tid] = dataUrl;
+                urlInp.value = '';
+                drawPrev();
+                toast('Resim hazır — Kaydet\'e bas.');
+              };
+              im.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+          });
+
+          row.querySelector('.krdp-logo-save').addEventListener('click', function () {
+            var emVal = emInp.value.trim();
+            var imgVal = pendingImgs[tid] || urlInp.value.trim();
+            apiCall('POST', '/api/admin/team-avatar', { teamId: Number(tid), emoji: emVal, img: imgVal }).then(function (r) {
+              if (r && r.avatars) window.KRD_TEAM_AVATARS = r.avatars;
+              toast(tObj.name + ' logosu kaydedildi!');
+              refreshApp();
+            }).catch(function (e) { toast('Hata: ' + e.message, 1); });
+          });
+
+          row.querySelector('.krdp-logo-clr').addEventListener('click', function () {
+            emInp.value = ''; urlInp.value = ''; pendingImgs[tid] = '';
+            apiCall('POST', '/api/admin/team-avatar', { teamId: Number(tid), emoji: '', img: '' }).then(function (r) {
+              if (r && r.avatars) window.KRD_TEAM_AVATARS = r.avatars;
+              drawPrev();
+              toast(tObj.name + ' logosu temizlendi.');
+              refreshApp();
             }).catch(function (e) { toast('Hata: ' + e.message, 1); });
           });
         });
@@ -865,10 +969,26 @@
       }).catch(function () {});
   }
 
+  function loadAvatarsOnce() {
+    if (AVATARS_LOADED) return;
+    AVATARS_LOADED = true;
+    fetch('/api/team-avatars', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.avatars && typeof d.avatars === 'object') {
+          window.KRD_TEAM_AVATARS = d.avatars;
+          if (Object.keys(d.avatars).length && typeof window.render === 'function') {
+            try { window.render(); } catch (e) {}
+          }
+        }
+      }).catch(function () {});
+  }
+
   function mountAll() {
     if (!hasS()) return;
     injectCss();
     loadReactionsOnce();
+    loadAvatarsOnce();
 
     var app = document.getElementById('app');
     if (app) {

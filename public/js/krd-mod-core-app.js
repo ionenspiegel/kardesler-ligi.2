@@ -94,8 +94,9 @@ function champStars(name){
   const cnt=(S.archives||[]).filter(a=>String(a.champion||'').replace(/^🌟\s*/,'').trim().toLowerCase()===n).length;
   return cnt>0?'<span class="krd-champ-stars-top" title="'+cnt+' Kez Lig Şampiyonu" style="display:block;font-size:8.5px;line-height:1;letter-spacing:1px;color:#facc15;margin-bottom:1px;white-space:nowrap;">'+'★'.repeat(Math.min(cnt,5))+'</span>':'';
 }
-const badge=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};${sz?`min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin-right:6px`:''}">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
-const badgePure=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin:0">${esc(t.short||t.name.slice(0,3).toUpperCase())}</span>`;
+function krdBadgeInner(t,sz){const av=t&&window.KRD_TEAM_AVATARS&&window.KRD_TEAM_AVATARS[String(t.id)];if(av&&av.img){return `<img src="${esc(av.img)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">`}if(av&&av.emoji){return `<span style="font-size:${sz?Math.max(13,Math.round(sz*.62)):'14'}px;line-height:1">${esc(av.emoji)}</span>`}return esc(t.short||t.name.slice(0,3).toUpperCase())}
+const badge=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};overflow:hidden;${sz?`min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin-right:6px`:''}">${krdBadgeInner(t,sz)}</span>`;
+const badgePure=(t,sz)=>`<span class="b" style="--c:${esc(t.color)};overflow:hidden;min-width:${sz}px;width:${sz}px;height:${sz}px;font-size:${Math.max(9,Math.round(sz*.34))}px;margin:0">${krdBadgeInner(t,sz)}</span>`;
 
 function scorerBoard(){
  const playedIds=new Set(S.matches.filter(m=>m.played).map(m=>m.id));
