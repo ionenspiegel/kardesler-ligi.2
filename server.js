@@ -3647,10 +3647,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/api/reactions' && req.method === 'POST') {
       const b = await body(req);
-      const mid = String(Number(b && b.matchId) || '');
+      const rawMid = b && (b.matchId ?? b.match_id ?? b.id);
+      const midNum = Number(rawMid);
+      const mid = (Number.isInteger(midNum) && midNum > 0) ? String(midNum) : '';
       const allowedEmojis = ['🔥', '😱', '🏆', '😂'];
-      const emoji = String((b && b.emoji) || '');
-      if (!mid || mid === '0' || !allowedEmojis.includes(emoji)) throw E(400, 'Geçersiz tepki');
+      const emoji = String((b && b.emoji) || '').replace(/\uFE0F/g, '').trim();
+      if (!mid || !allowedEmojis.includes(emoji)) throw E(400, 'Geçersiz tepki');
       const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null);
       let data = {};
       try { if (rRow && rRow.v) data = JSON.parse(rRow.v) || {}; } catch {}
@@ -3658,6 +3660,89 @@ const server = http.createServer(async (req, res) => {
       data[mid][emoji] = Math.min(99999, (Number(data[mid][emoji]) || 0) + 1);
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_match_reactions',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(data));
       return send(res, 200, { ok: 1, matchId: Number(mid), counts: data[mid] });
+    }
+    if (u.pathname === '/api/admin/report' && req.method === 'GET') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const [logsRow, pushRow, reactRow, snapRow, teamsRows, matchesRows] = await Promise.all([
+        one(`SELECT v FROM ${SETTINGS} WHERE k='admin_logs'`).catch(() => null),
+        one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`).catch(() => null),
+        one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null),
+        one(`SELECT v FROM ${SETTINGS} WHERE k='krd_admin_snapshots'`).catch(() => null),
+        all(`SELECT id, name, short, color FROM ${TEAMS} ORDER BY id ASC`).catch(() => []),
+        all(`SELECT id, home_id, away_id, hs, aws, played FROM ${MATCHES}`).catch(() => [])
+      ]);
+      let logs = [], pushHist = [], reactions = {}, snaps = [];
+      try { if (logsRow && logsRow.v) logs = JSON.parse(logsRow.v) || []; } catch {}
+      try { if (pushRow && pushRow.v) pushHist = JSON.parse(pushRow.v) || []; } catch {}
+      try { if (reactRow && reactRow.v) reactions = JSON.parse(reactRow.v) || {}; } catch {}
+      try { if (snapRow && snapRow.v) snaps = JSON.parse(snapRow.v) || []; } catch {}
+      if (!Array.isArray(logs)) logs = [];
+      if (!Array.isArray(pushHist)) pushHist = [];
+      if (!Array.isArray(snaps)) snaps = [];
+      if (!reactions || typeof reactions !== 'object') reactions = {};
+
+      let totalSent = 0, totalTargets = 0, totalExpired = 0;
+      for (const p of pushHist) {
+        totalSent += Number(p.sent || 0);
+        totalTargets += Number(p.total || 0);
+        totalExpired += Number(p.expired || 0);
+      }
+      const successRate = totalTargets > 0 ? Math.round((totalSent / totalTargets) * 100) : (pushHist.length ? 0 : 100);
+
+      const mById = new Map();
+      const statsMap = new Map();
+      for (const t of teamsRows) {
+        statsMap.set(Number(t.id), {
+          id: Number(t.id),
+          name: t.name,
+          short: t.short || '',
+          color: t.color || '#38bdf8',
+          played: 0,
+          remaining: 0,
+          goalsFor: 0,
+          goalsAgainst: 0,
+          reactions: 0
+        });
+      }
+      for (const m of matchesRows) {
+        mById.set(Number(m.id), m);
+        const h = statsMap.get(Number(m.home_id));
+        const a = statsMap.get(Number(m.away_id));
+        if (m.played) {
+          if (h) { h.played++; h.goalsFor += Number(m.hs) || 0; h.goalsAgainst += Number(m.aws) || 0; }
+          if (a) { a.played++; a.goalsFor += Number(m.aws) || 0; a.goalsAgainst += Number(m.hs) || 0; }
+        } else {
+          if (h) h.remaining++;
+          if (a) a.remaining++;
+        }
+      }
+      for (const [midKey, emObj] of Object.entries(reactions)) {
+        const m = mById.get(Number(midKey));
+        if (!m || !emObj || typeof emObj !== 'object') continue;
+        const cnt = Object.values(emObj).reduce((s, v) => s + (Number(v) || 0), 0);
+        const h = statsMap.get(Number(m.home_id));
+        const a = statsMap.get(Number(m.away_id));
+        if (h) h.reactions += cnt;
+        if (a) a.reactions += cnt;
+      }
+      const teamActivity = Array.from(statsMap.values())
+        .map(t => ({ ...t, score: t.played * 3 + t.goalsFor + t.reactions * 2 }))
+        .sort((a, b) => b.score - a.score || b.played - a.played || b.goalsFor - a.goalsFor);
+
+      return send(res, 200, {
+        ok: 1,
+        recentLogs: logs.slice(0, 10),
+        pushStats: {
+          totalPushes: pushHist.length,
+          totalSent,
+          totalTargets,
+          totalExpired,
+          successRate,
+          recentPushes: pushHist.slice(0, 5)
+        },
+        teamActivity,
+        snapshotCount: snaps.length
+      });
     }
     if (u.pathname === '/api/admin/snapshots' && req.method === 'GET') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
