@@ -112,16 +112,20 @@ const DEF = { name: 'KRD Ligi', season: '2026', win: '3', draw: '1', loss: '0', 
 let dbInitialized = false;
 async function init() {
   if (dbInitialized) return;
+  let schemaExists = true;
   try {
     await q(`SELECT 1 FROM ${SETTINGS} LIMIT 1`);
-    dbInitialized = true;
-    return;
-  } catch (_) {}
-  await tx(async t => {
-    await t.run('SELECT pg_advisory_xact_lock(724119)');
-    for (const s of DDL) await t.run(s);
-    for (const [k, v] of Object.entries(DEF)) await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT DO NOTHING`, k, v);
-  });
+  } catch (_) {
+    schemaExists = false;
+  }
+  if (!schemaExists) {
+    await tx(async t => {
+      await t.run('SELECT pg_advisory_xact_lock(724119)');
+      for (const s of DDL) await t.run(s);
+      for (const [k, v] of Object.entries(DEF)) await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT DO NOTHING`, k, v);
+    });
+  }
+  await run(`CREATE INDEX IF NOT EXISTS ${MATCHES}_week_id_idx ON ${MATCHES}(week,id)`);
   dbInitialized = true;
 }
 
@@ -265,10 +269,10 @@ async function league() {
   __leagueInFlight = (async () => {
     const [s, teams, matches, goals, archives] = await Promise.all([
       settings(),
-      q(`SELECT * FROM ${TEAMS} ORDER BY name`),
-      q(`SELECT * FROM ${MATCHES} ORDER BY week,id`),
-      q(`SELECT * FROM ${GOALS} ORDER BY id`),
-      q(`SELECT * FROM ${ARCHIVES} ORDER BY id DESC`)
+      q(`SELECT id,name,short,color FROM ${TEAMS} ORDER BY name`),
+      q(`SELECT id,week,home_id,away_id,hs,aws,played,updated,note FROM ${MATCHES} ORDER BY week,id`),
+      q(`SELECT id,match_id,team_id,player,goals,assists FROM ${GOALS} ORDER BY id`),
+      q(`SELECT id,season,champion,data,archived_at FROM ${ARCHIVES} ORDER BY id DESC`)
     ]);
     const data = {
       settings: s,
