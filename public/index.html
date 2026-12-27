@@ -6847,23 +6847,41 @@ if ('serviceWorker' in navigator) {
 
     var overlay = document.createElement('div');
     overlay.id = 'krdApkPngSheet';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(4,9,20,0.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;box-sizing:border-box;overflow:auto;';
+    overlay.setAttribute('data-krd-sheet', '1');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(4,9,20,0.97);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:52px 14px 20px;gap:10px;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;pointer-events:auto;';
+
+    var closeAll = function(ev) {
+      if (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} }
+      try { if (previewObjUrl) URL.revokeObjectURL(previewObjUrl); } catch (e) {}
+      try { overlay.remove(); } catch (e) {}
+      try { document.body.style.overflow = ''; document.documentElement.style.overflow = ''; } catch (e) {}
+    };
+
+    var topClose = document.createElement('button');
+    topClose.type = 'button';
+    topClose.setAttribute('aria-label', 'Kapat');
+    topClose.textContent = '✕';
+    topClose.style.cssText = 'position:fixed;top:12px;right:14px;z-index:2147483647;width:40px;height:40px;border-radius:999px;border:1px solid rgba(248,113,113,0.6);background:rgba(127,29,29,0.88);color:#fff;font-size:20px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;box-shadow:0 4px 16px rgba(0,0,0,0.5);';
+    topClose.addEventListener('click', closeAll);
+    topClose.addEventListener('touchend', closeAll, { passive: false });
 
     var tip = document.createElement('div');
-    tip.style.cssText = 'color:#e0f2fe;font-size:13px;font-weight:700;text-align:center;line-height:1.4;max-width:360px;';
-    tip.innerHTML = '📱 <b>APK Kaydetme:</b> Aşağıdaki görsele <b>basılı tut → Resmi indir / Kaydet</b> seç veya <b>Paylaş</b> ile galeriye gönder.';
+    tip.style.cssText = 'color:#e0f2fe;font-size:12.5px;font-weight:700;text-align:center;line-height:1.4;max-width:360px;';
+    tip.innerHTML = '📱 <b>Kaydetme:</b> Görsele <b>basılı tut → Resmi indir / Kaydet</b> seç veya aşağıdaki <b>Paylaş</b> butonunu kullan.';
 
     var imgWrap = document.createElement('div');
-    imgWrap.style.cssText = 'max-height:68vh;max-width:92vw;border-radius:14px;overflow:hidden;border:2px solid rgba(56,189,248,0.45);box-shadow:0 16px 40px rgba(0,0,0,0.6);background:#070c1b;display:flex;align-items:center;justify-content:center;';
+    imgWrap.style.cssText = 'max-height:60vh;max-width:92vw;border-radius:14px;overflow:hidden;border:2px solid rgba(56,189,248,0.45);box-shadow:0 16px 40px rgba(0,0,0,0.6);background:#070c1b;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
 
+    var previewObjUrl = '';
+    try { if (blob) previewObjUrl = URL.createObjectURL(blob); } catch (e) {}
     var preview = document.createElement('img');
-    preview.src = dataUrl;
+    preview.src = previewObjUrl || dataUrl;
     preview.alt = filename;
-    preview.style.cssText = 'display:block;max-height:68vh;max-width:92vw;width:auto;height:auto;object-fit:contain;-webkit-touch-callout:default;user-select:auto;';
+    preview.style.cssText = 'display:block;max-height:60vh;max-width:92vw;width:auto;height:auto;object-fit:contain;-webkit-touch-callout:default;user-select:auto;';
     imgWrap.appendChild(preview);
 
     var btnRow = document.createElement('div');
-    btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:380px;';
+    btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:380px;flex-shrink:0;';
 
     var canFileShare = false;
     var shareFile = null;
@@ -6877,29 +6895,23 @@ if ('serviceWorker' in navigator) {
     if (canFileShare && shareFile) {
       var shareBtn = document.createElement('button');
       shareBtn.type = 'button';
-      shareBtn.textContent = '📤 Paylaş / Galeriye Gönder';
-      shareBtn.style.cssText = 'flex:1;min-width:160px;padding:11px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:800;font-size:13px;cursor:pointer;';
-      shareBtn.addEventListener('click', function() {
-        navigator.share({ files: [shareFile], title: 'KRD Ligi Hikâye Kartı' }).catch(function() {});
+      shareBtn.textContent = '📤 Paylaş / Galeriye Kaydet';
+      shareBtn.style.cssText = 'flex:1;min-width:170px;padding:12px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:800;font-size:13px;cursor:pointer;';
+      shareBtn.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        navigator.share({ files: [shareFile], title: 'KRD E Football Ligi' }).catch(function() {
+          if (typeof window.toast === 'function') window.toast('Görsele basılı tutup kaydedebilirsin.');
+        });
       });
       btnRow.appendChild(shareBtn);
     }
 
     var dlBtn = document.createElement('button');
     dlBtn.type = 'button';
-    dlBtn.textContent = '🌐 Kopyala / İndirmeyi Dene';
-    dlBtn.style.cssText = 'flex:1;min-width:140px;padding:11px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer;';
-    dlBtn.addEventListener('click', function() {
-      try {
-        if (blob && navigator.clipboard && window.ClipboardItem) {
-          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function() {
-            if (typeof window.toast === 'function') window.toast('Görsel panoya kopyalandı!');
-          }).catch(function() {
-            triggerWebDownload(blob, dataUrl, filename);
-          });
-          return;
-        }
-      } catch (e) {}
+    dlBtn.textContent = '📥 İndirmeyi Dene';
+    dlBtn.style.cssText = 'flex:1;min-width:130px;padding:12px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer;';
+    dlBtn.addEventListener('click', function(ev) {
+      ev.stopPropagation();
       triggerWebDownload(blob, dataUrl, filename);
     });
     btnRow.appendChild(dlBtn);
@@ -6907,15 +6919,17 @@ if ('serviceWorker' in navigator) {
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.textContent = '✕ Kapat';
-    closeBtn.style.cssText = 'padding:11px 18px;border-radius:10px;border:1px solid rgba(248,113,113,0.45);background:rgba(127,29,29,0.35);color:#fecaca;font-weight:800;font-size:13px;cursor:pointer;';
-    closeBtn.addEventListener('click', function() { overlay.remove(); });
+    closeBtn.style.cssText = 'padding:12px 18px;border-radius:10px;border:1px solid rgba(248,113,113,0.45);background:rgba(127,29,29,0.55);color:#fecaca;font-weight:800;font-size:13px;cursor:pointer;';
+    closeBtn.addEventListener('click', closeAll);
+    closeBtn.addEventListener('touchend', closeAll, { passive: false });
     btnRow.appendChild(closeBtn);
 
+    overlay.appendChild(topClose);
     overlay.appendChild(tip);
     overlay.appendChild(imgWrap);
     overlay.appendChild(btnRow);
     overlay.addEventListener('click', function(ev) {
-      if (ev.target === overlay) overlay.remove();
+      if (ev.target === overlay) closeAll(ev);
     });
     document.body.appendChild(overlay);
   }
@@ -7599,6 +7613,7 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('click', function(e) {
     var btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : e.target;
     if (!btn) return;
+    if (btn.closest('#krdApkPngSheet, #krdH2HModal, #krdAdminProModal, [data-krd-sheet="1"]')) return;
     var label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
 
     if (/kapat|^x$|^×$|^✕$/i.test(label) && btn.closest('[id*="story" i], [class*="story" i], .modal, .modal-backdrop')) {
@@ -9213,6 +9228,7 @@ if ('serviceWorker' in navigator) {
   try {
     window.krdCloseStoryCardModal = function() {
       try { if (typeof story !== 'undefined') { story = null; } } catch (e) {}
+      try { ['krdApkPngSheet', 'krdH2HModal', 'krdAdminProModal'].forEach(function(id){ var el = document.getElementById(id); if (el) el.remove(); }); } catch (e) {}
       try { if (typeof window.krdCloseModals === 'function') { window.krdCloseModals(); } } catch (e) {}
       try {
         document.querySelectorAll('.modal, .ov, [id*="story" i], [class*="story" i]').forEach(function(el) {
@@ -9222,15 +9238,17 @@ if ('serviceWorker' in navigator) {
           }
         });
       } catch (e) {}
+      try { document.body.style.overflow = ''; document.documentElement.style.overflow = ''; } catch (e) {}
       try { if (typeof render === 'function') render(); } catch (e) {}
     };
 
     document.addEventListener('click', function(ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
       if (!btn) return;
+      if (btn.closest('#krdApkPngSheet, #krdH2HModal, #krdAdminProModal, [data-krd-sheet="1"]')) return;
       var txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
       var inStory = btn.closest('[id*="story" i], [class*="story" i], .modal, .ov');
-      if ((txt === '✕ Kapat' || txt === 'Kapat' || /^✕$|^×$|^X$/i.test(txt)) && (inStory || document.body.textContent.indexOf('PNG İndir') !== -1)) {
+      if ((txt === '✕ Kapat' || txt === 'Kapat' || /^✕$|^×$|^X$/i.test(txt)) && inStory) {
         ev.preventDefault();
         ev.stopPropagation();
         window.krdCloseStoryCardModal();
