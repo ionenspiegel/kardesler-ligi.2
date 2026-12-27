@@ -2329,8 +2329,28 @@ Kurallar:
       }
       return send(res, 200, { ok: 1 });
     }
-    const v = { name: clean(b.name).slice(0, 40), season: clean(b.season).slice(0, 20), win: int(b.win, 0, 10, 'Puan'), draw: int(b.draw, 0, 10, 'Puan'), loss: int(b.loss, 0, 10, 'Puan'), week: int(b.week, 1, 200, 'Hafta') };
-    if (!v.name || !v.season) throw E(400, 'Lig ve sezon adı gerekli'); await tx(async t => { for (const [k, x] of Object.entries(v)) await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k=$2`, String(x), k); }); if (typeof notifyClients === 'function') notifyClients(); return send(res, 200, { ok: 1 });
+    if (b.announce !== undefined) {
+      const txt = clean(String(b.announce || '')).slice(0, 500);
+      await tx(async t => {
+        await t.run(`DELETE FROM ${SETTINGS} WHERE k='announce'`);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('announce',$1)`, txt);
+      });
+      if (typeof notifyClients === 'function') notifyClients();
+      return send(res, 200, { ok: 1 });
+    }
+    const cur = await settings();
+    const v = {
+      name: clean(b.name !== undefined ? b.name : cur.name).slice(0, 40),
+      season: clean(b.season !== undefined ? b.season : cur.season).slice(0, 20),
+      win: int(b.win !== undefined && b.win !== '' ? b.win : cur.win, 0, 10, 'Puan'),
+      draw: int(b.draw !== undefined && b.draw !== '' ? b.draw : cur.draw, 0, 10, 'Puan'),
+      loss: int(b.loss !== undefined && b.loss !== '' ? b.loss : cur.loss, 0, 10, 'Puan'),
+      week: int(b.week !== undefined && b.week !== '' ? b.week : cur.week, 1, 200, 'Hafta')
+    };
+    if (!v.name || !v.season) throw E(400, 'Lig ve sezon adı gerekli');
+    await tx(async t => { for (const [k, x] of Object.entries(v)) await t.run(`UPDATE ${SETTINGS} SET v=$1 WHERE k=$2`, String(x), k); });
+    if (typeof notifyClients === 'function') notifyClients();
+    return send(res, 200, { ok: 1 });
   }
     throw E(404, 'Bulunamadı');
 }
