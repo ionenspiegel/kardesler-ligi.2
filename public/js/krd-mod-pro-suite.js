@@ -415,7 +415,11 @@
     return w > 0 ? w : 1;
   }
 
-  window.krdOpenAdminProSuite = function () {
+  window.krdOpenTeamLogoQuick = function (teamId) {
+    window.krdOpenAdminProSuite('logos', teamId);
+  };
+
+  window.krdOpenAdminProSuite = function (startTab, focusTeamId) {
     var old = document.getElementById('krdAdminProModal');
     if (old) old.remove();
     ADMIN_OPEN = true;
@@ -429,7 +433,7 @@
     modal.appendChild(box);
     document.body.appendChild(modal);
 
-    var curTab = 'quick';
+    var curTab = startTab || 'quick';
     var qScores = {};
 
     function renderBox() {
@@ -450,6 +454,7 @@
         '<button type="button" class="krdp-btn sm ' + (curTab === 'backup' ? 'pri' : '') + '" data-tab="backup">💾 Yedek / Geri Al</button>' +
         '<button type="button" class="krdp-btn sm ' + (curTab === 'devices' ? 'pri' : '') + '" data-tab="devices">📱 Cihaz Özeti</button>' +
         '<button type="button" class="krdp-btn sm ' + (curTab === 'logos' ? 'pri' : '') + '" data-tab="logos">🎨 Logolar</button>' +
+        '<button type="button" class="krdp-btn sm ' + (curTab === 'group' ? 'pri' : '') + '" data-tab="group">📢 Hızlı Grup</button>' +
         '</div>';
 
       if (curTab === 'quick') {
@@ -566,6 +571,27 @@
             '<label class="krdp-btn sm" style="margin-left:auto;cursor:pointer">📁 Resim Seç<input type="file" accept="image/*" class="krdp-logo-file" style="display:none"></label>' +
             '</div></div>';
         });
+      } else if (curTab === 'group') {
+        var rowsG = getStandings();
+        var topMsg = '⚽ *KRD E Football Ligi — Güncel Puan Durumu*\n\n' +
+          rowsG.map(function (r, idx) {
+            return (idx + 1) + '. *' + r.name + '* — ' + r.pts + 'P (O:' + r.p + ' Av:' + (r.gd > 0 ? '+' : '') + r.gd + ')';
+          }).join('\n') +
+          '\n\n🌐 Canlı takip: https://krd-ligi.vercel.app';
+        var quickMsgs = [
+          ['⚽ Maçlar Başlıyor', 'H' + curW + ' maçları başlıyor! Rakiplerinizle anlaşıp sahaya çıkın.'],
+          ['⏰ Skorları Gönderin', 'Oynanan maçların skorlarını ve ekran görüntülerini gruba iletin.'],
+          ['📊 Puan Durumu Güncellendi', 'Canlı puan durumu ve istatistikler güncellendi. Sıranı kontrol et!'],
+          ['🏁 Hafta Kapandı', 'H' + curW + ' tamamlandı! Haftanın En\'leri ve TikTok kartı yayında.']
+        ];
+        html += '<div class="krdp-sub" style="margin-bottom:8px">Tek tıkla WhatsApp grubu için hazır metin kopyala veya tüm cihazlara hızlı duyuru at:</div>' +
+          '<div class="krdp-stat" style="margin-bottom:10px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>📋 WhatsApp Puan Tablosu</b><button type="button" class="krdp-btn ok sm" id="krdpCopyWa">Kopyala</button></div>' +
+          '<pre id="krdpWaText" style="margin:0;white-space:pre-wrap;font-size:11px;color:#cbd5e1;font-family:inherit;max-height:150px;overflow:auto">' + esc(topMsg) + '</pre></div>' +
+          '<div class="krdp-grid2">' +
+          quickMsgs.map(function (qm, idx) {
+            return '<button type="button" class="krdp-btn pri sm krdp-qpush" data-qi="' + idx + '" data-qt="' + esc(qm[0]) + '" data-qb="' + esc(qm[1]) + '">' + esc(qm[0]) + '</button>';
+          }).join('') + '</div>';
       }
 
       box.innerHTML = html;
@@ -781,6 +807,43 @@
               toast(tObj.name + ' logosu temizlendi.');
               refreshApp();
             }).catch(function (e) { toast('Hata: ' + e.message, 1); });
+          });
+        });
+        if (focusTeamId) {
+          var targetRow = box.querySelector('.krdp-logo-row[data-tid="' + focusTeamId + '"]');
+          if (targetRow) {
+            targetRow.style.borderColor = '#38bdf8';
+            targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      } else if (curTab === 'group') {
+        var copyBtn = box.querySelector('#krdpCopyWa');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            var txt = (box.querySelector('#krdpWaText') && box.querySelector('#krdpWaText').textContent) || '';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(function () { toast('WhatsApp puan tablosu kopyalandı!'); }).catch(function () {});
+            } else {
+              var ta = document.createElement('textarea');
+              ta.value = txt; document.body.appendChild(ta); ta.select();
+              try { document.execCommand('copy'); toast('WhatsApp puan tablosu kopyalandı!'); } catch (e) {}
+              ta.remove();
+            }
+          });
+        }
+        box.querySelectorAll('.krdp-qpush').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = btn.getAttribute('data-qt');
+            var b = btn.getAttribute('data-qb');
+            if (!confirm('"' + t + '" bildirimi tüm cihazlara gönderilsin mi?')) return;
+            btn.disabled = true;
+            apiCall('POST', '/api/admin/announce', { title: t + ' — KRD Ligi', body: b }).then(function () {
+              toast('Hızlı duyuru gönderildi!');
+              btn.disabled = false;
+            }).catch(function (e) {
+              btn.disabled = false;
+              toast('Hata: ' + e.message, 1);
+            });
           });
         });
       }
