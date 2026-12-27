@@ -95,6 +95,7 @@ assert.ok(archiveRouteStart >= 0 && seasonRouteStart > archiveRouteStart && !arc
 assert.ok(archiveRouteCode.includes('RETURNING id,season,champion,archived_at') && archiveRouteCode.includes('ok: true, archived:'), 'Şampiyon arşivleme hafif JSON onayı dönmeli');
 assert.ok(srvCode.includes('ok: true, archived });'), 'Sezon bitirme arşiv kaydının hafif özetini dönmeli');
 assert.ok(!/\bt\.get\s*\(/.test(srvCode), 'server.js icinde hatali t.get(...) kalmamali');
+assert.ok(!/(?<![\w.])all\s*\(/.test(srvCode), 'server.js icinde tanimsiz all(...) veritabani yardimcisi cagrilmamali');
 assert.ok(srvCode.includes('global.__pgPool') && srvCode.includes('max: 1') && srvCode.includes('idleTimeoutMillis: 10000') && srvCode.includes('connectionTimeoutMillis: 10000') && srvCode.includes('ssl: { rejectUnauthorized: false }'), 'PostgreSQL havuzu Vercel/Neon icin global onbellek ve sinirlarla kurulmalı');
 assert.ok(srvCode.includes('let dbInitialized = false;') && srvCode.includes("console.error('Veritabanı başlatılamadı:', e.message); }"), 'Veritabani baslatma ayni instance icinde korunmali ve hata uygulamayi sonlandirmamali');
 assert.ok(swCode.includes("url.pathname === '/admin-manifest.json'") && swCode.includes("req.headers.get('accept')") && swCode.includes("url.pathname.startsWith('/api/')"), 'Service worker manifest, API ve EventSource isteklerini onbellege almamali');
