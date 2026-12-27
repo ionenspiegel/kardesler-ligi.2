@@ -2211,7 +2211,15 @@ Kurallar:
       const mLabel = `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`;
       const skipPush = Boolean(b.silent || b.noPush);
       if (!skipPush && m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
-        await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: m.note ? `${mLabel} • ${String(m.note).slice(0, 80)}` : mLabel, category: 'live' });
+        let extra = m.note ? ` • ${String(m.note).slice(0, 80)}` : '';
+        if (b.includeLeader) {
+          const newTbl = await standings().catch(() => []);
+          if (newTbl && newTbl.length) extra += ` • Lider: ${newTbl[0].name} (${newTbl[0].pts}P)`;
+        }
+        const pushPayload = { title: '⚽ Maç Sonucu — KRD Ligi', body: `${mLabel}${extra}`, category: 'live' };
+        const pushImg = b.pushImage && /^https?:\/\//i.test(String(b.pushImage).trim()) ? String(b.pushImage).trim() : '';
+        if (pushImg) pushPayload.image = pushImg;
+        await sendPushAll(pushPayload);
         await checkMatchDrama(prevLeaderId, m);
       } else if (!skipPush && !m.played && old.played) {
         await sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
@@ -3563,6 +3571,83 @@ const server = http.createServer(async (req, res) => {
         if (Array.isArray(arr)) arr.forEach(x => bump(x && x.teamId, 'web'));
       } catch {}
       return send(res, 200, { ok: 1, teams: map });
+    }
+    if (u.pathname === '/api/reactions' && req.method === 'GET') {
+      const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null);
+      let data = {};
+      try { if (rRow && rRow.v) data = JSON.parse(rRow.v) || {}; } catch {}
+      return send(res, 200, { ok: 1, reactions: data });
+    }
+    if (u.pathname === '/api/reactions' && req.method === 'POST') {
+      const b = await body(req);
+      const mid = String(Number(b && b.matchId) || '');
+      const allowedEmojis = ['🔥', '😱', '🏆', '😂'];
+      const emoji = String((b && b.emoji) || '');
+      if (!mid || mid === '0' || !allowedEmojis.includes(emoji)) throw E(400, 'Geçersiz tepki');
+      const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null);
+      let data = {};
+      try { if (rRow && rRow.v) data = JSON.parse(rRow.v) || {}; } catch {}
+      if (!data[mid] || typeof data[mid] !== 'object') data[mid] = {};
+      data[mid][emoji] = Math.min(99999, (Number(data[mid][emoji]) || 0) + 1);
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_match_reactions',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(data));
+      return send(res, 200, { ok: 1, matchId: Number(mid), counts: data[mid] });
+    }
+    if (u.pathname === '/api/admin/snapshots' && req.method === 'GET') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const sRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_admin_snapshots'`).catch(() => null);
+      let list = [];
+      try { if (sRow && sRow.v) list = JSON.parse(sRow.v) || []; } catch {}
+      const meta = Array.isArray(list) ? list.map(x => ({
+        id: x.id,
+        label: x.label,
+        ts: x.ts,
+        matchCount: Array.isArray(x.matches) ? x.matches.length : 0,
+        penaltyCount: Array.isArray(x.penalties) ? x.penalties.length : 0
+      })) : [];
+      return send(res, 200, { ok: 1, snapshots: meta });
+    }
+    if (u.pathname === '/api/admin/snapshots' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const b = await body(req);
+      const label = clean(String((b && b.label) || 'Otomatik Yedek')).slice(0, 80);
+      const mRows = await all(`SELECT id, hs, aws, played, note FROM ${MATCHES} ORDER BY id ASC`);
+      const pRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='penalties'`).catch(() => null);
+      let penalties = [];
+      try { if (pRow && pRow.v) penalties = JSON.parse(pRow.v) || []; } catch {}
+      const sRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_admin_snapshots'`).catch(() => null);
+      let list = [];
+      try { if (sRow && sRow.v) list = JSON.parse(sRow.v) || []; } catch {}
+      if (!Array.isArray(list)) list = [];
+      const snap = {
+        id: String(Date.now()),
+        label,
+        ts: new Date().toISOString(),
+        matches: (mRows || []).map(m => ({ id: Number(m.id), hs: Number(m.hs) || 0, aws: Number(m.aws) || 0, played: Number(m.played) ? 1 : 0, note: String(m.note || '') })),
+        penalties: Array.isArray(penalties) ? penalties : []
+      };
+      list.unshift(snap);
+      list = list.slice(0, 8);
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_admin_snapshots',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(list));
+      return send(res, 200, { ok: 1, snapshot: { id: snap.id, label: snap.label, ts: snap.ts, matchCount: snap.matches.length, penaltyCount: snap.penalties.length } });
+    }
+    if (u.pathname === '/api/admin/snapshots/restore' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const b = await body(req);
+      const sid = String((b && b.id) || '');
+      const sRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_admin_snapshots'`).catch(() => null);
+      let list = [];
+      try { if (sRow && sRow.v) list = JSON.parse(sRow.v) || []; } catch {}
+      const snap = Array.isArray(list) ? list.find(x => String(x.id) === sid) : null;
+      if (!snap) throw E(404, 'Yedek bulunamadı');
+      await tx(async t => {
+        for (const m of (snap.matches || [])) {
+          await t.run(`UPDATE ${MATCHES} SET hs=$1, aws=$2, played=$3, note=$4 WHERE id=$5`, Number(m.hs) || 0, Number(m.aws) || 0, Number(m.played) ? 1 : 0, String(m.note || ''), Number(m.id));
+        }
+        await t.run(`DELETE FROM ${SETTINGS} WHERE k='penalties'`);
+        await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES('penalties',$1)`, JSON.stringify(Array.isArray(snap.penalties) ? snap.penalties : []));
+      });
+      if (typeof notifyClients === 'function') notifyClients();
+      return send(res, 200, { ok: 1, restored: snap.label });
     }
     if (u.pathname === '/api/admin/reminders' && req.method === 'GET') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
