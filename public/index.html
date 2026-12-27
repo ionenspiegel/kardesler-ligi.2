@@ -6908,11 +6908,45 @@ if ('serviceWorker' in navigator) {
 
     var dlBtn = document.createElement('button');
     dlBtn.type = 'button';
-    dlBtn.textContent = '📥 İndirmeyi Dene';
-    dlBtn.style.cssText = 'flex:1;min-width:130px;padding:12px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer;';
+    dlBtn.textContent = '📥 Galeriye Kaydet / İndir';
+    dlBtn.style.cssText = 'flex:1;min-width:150px;padding:12px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer;';
     dlBtn.addEventListener('click', function(ev) {
       ev.stopPropagation();
-      triggerWebDownload(blob, dataUrl, filename);
+      try {
+        if (window.KrdAndroid && typeof window.KrdAndroid.savePng === 'function') {
+          var ok = window.KrdAndroid.savePng(dataUrl, filename);
+          if (ok) {
+            if (typeof window.toast === 'function') window.toast('📸 Galeriye kaydedildi (Pictures/KRD Ligi)!');
+            closeAll();
+            return;
+          }
+        }
+      } catch (e) {}
+      dlBtn.disabled = true;
+      dlBtn.textContent = '⏳ Hazırlanıyor...';
+      fetch('/api/story-png', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-kl': '1' },
+        body: JSON.stringify({ dataUrl: dataUrl, filename: filename })
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d && d.url) {
+          var a = document.createElement('a');
+          a.href = d.url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function() { try { a.remove(); } catch (e) {} }, 250);
+          if (typeof window.toast === 'function') window.toast('İndirme bağlantısı açıldı!');
+        } else {
+          triggerWebDownload(blob, dataUrl, filename);
+        }
+      }).catch(function() {
+        triggerWebDownload(blob, dataUrl, filename);
+      }).finally(function() {
+        dlBtn.disabled = false;
+        dlBtn.textContent = '📥 Galeriye Kaydet / İndir';
+      });
     });
     btnRow.appendChild(dlBtn);
 
@@ -6945,6 +6979,17 @@ if ('serviceWorker' in navigator) {
       if (typeof window.toast === 'function') window.toast('Görsel oluşturulamadı.', 1);
       return;
     }
+
+    // Yeni APK'da doğrudan yerel Android Galeriye kaydet!
+    try {
+      if (window.KrdAndroid && typeof window.KrdAndroid.savePng === 'function') {
+        var saved = window.KrdAndroid.savePng(dataUrl, fname);
+        if (saved) {
+          if (typeof window.toast === 'function') window.toast('📸 Galeriye kaydedildi (Pictures/KRD Ligi)!');
+          return;
+        }
+      }
+    } catch (e) {}
 
     var finish = function(blob) {
       if (isNativeApk()) {

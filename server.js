@@ -3572,6 +3572,41 @@ const server = http.createServer(async (req, res) => {
       } catch {}
       return send(res, 200, { ok: 1, teams: map });
     }
+    if (u.pathname === '/api/story-png' && req.method === 'POST') {
+      const b = await body(req);
+      const dataUrl = String((b && b.dataUrl) || '');
+      const filename = String((b && b.filename) || 'krd-pes-ligi.png').replace(/[^a-zA-Z0-9._-]/g, '_');
+      if (!/^data:image\/png;base64,/i.test(dataUrl)) throw E(400, 'Geçersiz PNG verisi');
+      const b64 = dataUrl.split(',')[1] || '';
+      if (!b64 || b64.length > 6e6) throw E(413, 'Görsel çok büyük');
+      const buf = Buffer.from(b64, 'base64');
+      if (!globalThis.__krdStoryPngCache) globalThis.__krdStoryPngCache = new Map();
+      const cache = globalThis.__krdStoryPngCache;
+      const now = Date.now();
+      for (const [k, v] of cache.entries()) { if (now - v.ts > 300000) cache.delete(k); }
+      while (cache.size >= 10) { cache.delete(cache.keys().next().value); }
+      const tok = crypto.randomBytes(8).toString('hex');
+      const safeName = filename.toLowerCase().endsWith('.png') ? filename : (filename + '.png');
+      cache.set(tok, { buf, name: safeName, ts: now });
+      return send(res, 200, { ok: 1, url: `/api/story-png/${tok}/${encodeURIComponent(safeName)}` });
+    }
+    if (u.pathname.startsWith('/api/story-png/') && req.method === 'GET') {
+      const parts = u.pathname.split('/');
+      const tok = parts[3] || '';
+      const cache = globalThis.__krdStoryPngCache;
+      const item = cache && cache.get(tok);
+      if (!item || (Date.now() - item.ts > 300000)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Süresi doldu veya bulunamadı');
+      }
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Content-Disposition': `attachment; filename="${item.name}"`,
+        'Content-Length': item.buf.length,
+        'Cache-Control': 'no-store'
+      });
+      return res.end(item.buf);
+    }
     if (u.pathname === '/api/reactions' && req.method === 'GET') {
       const rRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null);
       let data = {};
