@@ -939,74 +939,87 @@ function adminNotifyTab(){
     ['🚨 Disiplin Uyarısı','🚨 Disiplin & Kural Uyarısı','Maç saatine uymayan ve haber vermeyen takımlara Hükmen 3-0 uygulanacaktır.','/'],
     ['🤝 Hazırlık Kuralı','🤝 Hazırlık Maçı Hatırlatması','Hazırlık maçı davetlerini ve özel yazışmaları ana grup yerine DM üzerinden yapalım.','/']
   ];
-  const tplBtns = tpls.map(([lbl,t,b,u])=>`<button type="button" style="padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;cursor:pointer;" onclick="fillPushTpl(${JSON.stringify(t).replace(/"/g,'&quot;')},${JSON.stringify(b).replace(/"/g,'&quot;')},${JSON.stringify(u).replace(/"/g,'&quot;')})">${lbl}</button>`).join('');
-  return `<form class="card" style="display:grid;gap:12px;padding:16px 14px 22px;padding-right:16px;margin-bottom:24px;border:1px solid rgba(56,189,248,0.28);background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(9,13,26,0.94));box-shadow:0 12px 32px rgba(0,0,0,0.35);" onsubmit="return sendAdminPush(event)">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+  const tplBtns = tpls.map(([lbl,t,b,u])=>`<button type="button" onclick="fillPushTpl(${JSON.stringify(t).replace(/"/g,'&quot;')},${JSON.stringify(b).replace(/"/g,'&quot;')},${JSON.stringify(u).replace(/"/g,'&quot;')})">${lbl}</button>`).join('');
+  return `<form class="card krd-notif-hub" onsubmit="return sendAdminPush(event)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(245,196,81,0.18);">
       <div>
-        <b style="font-size:15px;color:#f8fafc;">🔔 Bildirim Komuta Merkezi</b>
-        <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">APK (Firebase) ve Web cihazlarına anlık bildirim gönder</div>
+        <b style="font-size:16px;color:#f8fafc;">🔔 Bildirim Komuta Merkezi</b>
+        <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">APK (Firebase) ve Web cihazlarına düzenli, tek tıkla anlık bildirim</div>
       </div>
-      <button type="button" class="sm" onclick="loadAdminPushMeta(true)" style="padding:5px 10px;border-radius:999px;font-size:11px;">↻ Yenile</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-      <div style="padding:8px 10px;border-radius:12px;background:rgba(6,78,59,0.38);border:1px solid rgba(52,211,153,0.35);text-align:center;">
-        <div style="font-size:10.5px;color:#86efac;font-weight:700;">📱 APK (Firebase)</div>
-        <div id="admFcmVal" style="font-size:18px;font-weight:900;color:#4ade80;">${fcmV}</div>
-      </div>
-      <div style="padding:8px 10px;border-radius:12px;background:rgba(12,74,110,0.38);border:1px solid rgba(56,189,248,0.35);text-align:center;">
-        <div style="font-size:10.5px;color:#7dd3fc;font-weight:700;">🌐 Web Push</div>
-        <div id="admWebVal" style="font-size:18px;font-weight:900;color:#38bdf8;">${webV}</div>
-      </div>
-      <div style="padding:8px 10px;border-radius:12px;background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.3);text-align:center;">
-        <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;">📊 Toplam</div>
-        <div id="admTotVal" style="font-size:18px;font-weight:900;color:#f8fafc;">${totV}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="sm" onclick="window.krdCelebrateGoal&&window.krdCelebrateGoal('Ev Sahibi','Deplasman',3,1,'#f5c451','Test kutlaması!')" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">🎉 Kutlama Testi</button>
+        <button type="button" class="sm" onclick="window.krdToggleGoalFx&&window.krdToggleGoalFx()" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">🔊 Ses / Titreşim</button>
+        <button type="button" class="sm" onclick="loadAdminPushMeta(true)" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">↻ Yenile</button>
       </div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;">${tplBtns}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
-      <label style="font-size:12px;color:#cbd5e1;">Hedef Kitle<select id="admPushTarget" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
-        <option value="all">Tümü (APK + Web)</option>
-        <option value="fcm">Sadece APK (Firebase)</option>
-        <option value="web">Sadece Web Tarayıcı</option>
-      </select></label>
-      <label style="font-size:12px;color:#cbd5e1;">Takım Hedefi<select id="admPushTeam" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
-        <option value="">Tüm Lig</option>${teamOpts}
-      </select></label>
-      <label style="font-size:12px;color:#cbd5e1;">Açılacak Ekran<select id="admPushUrl" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
-        <option value="/">Ana Sayfa</option>
-        <option value="/#puan">Puan Durumu</option>
-        <option value="/#fikstur">Fikstür &amp; Maçlar</option>
-        <option value="/#takimlar">Takımlar</option>
-        <option value="/#muze">Müze &amp; Şampiyonlar</option>
-      </select></label>
-    </div>
-    <label style="font-size:12px;color:#cbd5e1;">
-      <span style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>Görselli Bildirim URL (opsiyonel)</span><span style="display:flex;gap:4px;"><button type="button" onclick="document.getElementById('admPushImage').value='';updatePushPreview()" style="font-size:10px;padding:2px 6px;border-radius:6px;">Yok</button><button type="button" onclick="document.getElementById('admPushImage').value=location.origin+'/icons/icon-512.png';updatePushPreview()" style="font-size:10px;padding:2px 6px;border-radius:6px;">Logo</button></span></span>
-      <input id="admPushImage" name="image" placeholder="https://... (büyük görselli Android bildirimi)" oninput="updatePushPreview()" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
-    </label>
-    <label style="font-size:12px;color:#cbd5e1;">
-      <span style="display:flex;justify-content:space-between;"><span>Bildirim Başlığı</span><span id="admTitleCnt" style="color:#94a3b8;font-size:11px;">17/60</span></span>
-      <input id="admPushTitle" name="title" value="📢 KRD Ligi Duyuru" maxlength="60" oninput="updatePushPreview()" required style="width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);">
-    </label>
-    <label style="font-size:12px;color:#cbd5e1;">
-      <span style="display:flex;justify-content:space-between;"><span>Duyuru Mesajı</span><span id="admBodyCnt" style="color:#94a3b8;font-size:11px;">0/200</span></span>
-      <textarea id="admPushBody" name="body" rows="3" maxlength="200" oninput="updatePushPreview()" placeholder="Tüm abonelere gönderilecek mesajı yaz..." required style="width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);"></textarea>
-    </label>
-    <div style="padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(30,41,59,0.92),rgba(15,23,42,0.92));border:1px solid rgba(148,163,184,0.25);display:grid;gap:3px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#94a3b8;">
-        <span>📱 CANLI ANDROID ÖNİZLEME • KRD LİGİ</span><span>şimdi</span>
+    <div class="krd-notif-kpi">
+      <div class="krd-notif-kpi-box em">
+        <div style="font-size:10.5px;color:#86efac;font-weight:800;letter-spacing:.3px;">📱 APK (FCM)</div>
+        <div id="admFcmVal" style="font-size:20px;font-weight:900;color:#22e08a;margin-top:2px;">${fcmV}</div>
       </div>
-      <div id="admPrevTitle" style="font-size:13px;font-weight:800;color:#f8fafc;">📢 KRD Ligi Duyuru</div>
-      <div id="admPrevBody" style="font-size:12px;color:#cbd5e1;">Mesajınız telefon ekranında bu şekilde görünecek.</div>
-      <img id="admPrevImg" alt="" style="display:none;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:4px;border:1px solid rgba(148,163,184,0.2);">
+      <div class="krd-notif-kpi-box">
+        <div style="font-size:10.5px;color:#cbd5e1;font-weight:800;letter-spacing:.3px;">🌐 WEB PUSH</div>
+        <div id="admWebVal" style="font-size:20px;font-weight:900;color:#f8fafc;margin-top:2px;">${webV}</div>
+      </div>
+      <div class="krd-notif-kpi-box gd">
+        <div style="font-size:10.5px;color:#fde68a;font-weight:800;letter-spacing:.3px;">📊 TOPLAM</div>
+        <div id="admTotVal" style="font-size:20px;font-weight:900;color:#f5c451;margin-top:2px;">${totV}</div>
+      </div>
     </div>
-    <button class="pri" style="width:100%;padding:11px 14px;border-radius:12px;font-weight:800;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Telefonlara Bildirim At</button>
-    <div style="padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input id="admRemEnabled" type="checkbox" ${adminReminderCfg&&adminReminderCfg.enabled?'checked':''}> ⏰ Günlük Otomatik Maç Hatırlatma</label>
-      <div style="display:flex;align-items:center;gap:6px;"><select id="admRemHour" style="padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.9);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);font-size:12px;">${hourOpts}</select><button type="button" class="sm" onclick="saveAdminReminderCfg()" style="padding:5px 10px;border-radius:8px;font-size:11.5px;">Kaydet</button></div>
+    <div>
+      <div style="font-size:10.5px;font-weight:800;color:#f5c451;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">⚡ Hızlı Şablonlar</div>
+      <div class="krd-notif-tpls">${tplBtns}</div>
     </div>
-    <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.18);display:grid;gap:6px;">
-      <b style="font-size:12.5px;color:#e2e8f0;">🕒 Son Gönderilen Bildirimler</b>
+    <div class="krd-notif-grid">
+      <div style="display:grid;gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+          <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">Hedef Kitle<select id="admPushTarget" style="width:100%;margin-top:4px;padding:8px;">
+            <option value="all">Tümü (APK + Web)</option>
+            <option value="fcm">Sadece APK (Firebase)</option>
+            <option value="web">Sadece Web Tarayıcı</option>
+          </select></label>
+          <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">Takım Hedefi<select id="admPushTeam" style="width:100%;margin-top:4px;padding:8px;">
+            <option value="">Tüm Lig</option>${teamOpts}
+          </select></label>
+          <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">Açılacak Ekran<select id="admPushUrl" style="width:100%;margin-top:4px;padding:8px;">
+            <option value="/">Ana Sayfa</option>
+            <option value="/#puan">Puan Durumu</option>
+            <option value="/#fikstur">Fikstür &amp; Maçlar</option>
+            <option value="/#takimlar">Takımlar</option>
+            <option value="/#muze">Müze &amp; Şampiyonlar</option>
+          </select></label>
+        </div>
+        <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">
+          <span style="display:flex;justify-content:space-between;"><span>Bildirim Başlığı</span><span id="admTitleCnt" style="color:#94a3b8;font-size:10.5px;">17/60</span></span>
+          <input id="admPushTitle" name="title" value="📢 KRD Ligi Duyuru" maxlength="60" oninput="updatePushPreview()" required style="width:100%;margin-top:4px;padding:9px 10px;">
+        </label>
+        <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">
+          <span style="display:flex;justify-content:space-between;"><span>Duyuru Mesajı</span><span id="admBodyCnt" style="color:#94a3b8;font-size:10.5px;">0/200</span></span>
+          <textarea id="admPushBody" name="body" rows="3" maxlength="200" oninput="updatePushPreview()" placeholder="Tüm abonelere gönderilecek mesajı yaz..." required style="width:100%;margin-top:4px;padding:9px 10px;resize:vertical;"></textarea>
+        </label>
+        <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;">
+          <span style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>Görsel URL (opsiyonel)</span><span style="display:flex;gap:4px;"><button type="button" onclick="document.getElementById('admPushImage').value='';updatePushPreview()" style="font-size:10px;padding:2px 7px;border-radius:6px;">Yok</button><button type="button" onclick="document.getElementById('admPushImage').value=location.origin+'/icons/icon-512.png';updatePushPreview()" style="font-size:10px;padding:2px 7px;border-radius:6px;">Logo</button></span></span>
+          <input id="admPushImage" name="image" placeholder="https://..." oninput="updatePushPreview()" style="width:100%;margin-top:4px;padding:8px 10px;">
+        </label>
+      </div>
+      <div style="display:grid;gap:10px;">
+        <div class="krd-notif-preview">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#f5c451;font-weight:800;letter-spacing:.4px;">
+            <span>📱 CANLI TELEFON ÖNİZLEME</span><span style="color:#94a3b8;">şimdi</span>
+          </div>
+          <div id="admPrevTitle" style="font-size:13.5px;font-weight:900;color:#f8fafc;">📢 KRD Ligi Duyuru</div>
+          <div id="admPrevBody" style="font-size:12px;color:#cbd5e1;line-height:1.45;">Mesajınız telefon ekranında bu şekilde görünecek.</div>
+          <img id="admPrevImg" alt="" style="display:none;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:4px;border:1px solid rgba(245,196,81,0.22);">
+        </div>
+        <button class="pri" style="width:100%;padding:12px 14px;border-radius:12px;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Bildirim At</button>
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(8,15,29,0.72);border:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;cursor:pointer;font-weight:700;"><input id="admRemEnabled" type="checkbox" ${adminReminderCfg&&adminReminderCfg.enabled?'checked':''}> ⏰ Günlük Hatırlatma</label>
+          <div style="display:flex;align-items:center;gap:6px;"><select id="admRemHour" style="padding:5px 8px;font-size:11.5px;">${hourOpts}</select><button type="button" class="sm" onclick="saveAdminReminderCfg()" style="padding:5px 10px;border-radius:8px;font-size:11px;font-weight:800;">Kaydet</button></div>
+        </div>
+      </div>
+    </div>
+    <div style="padding-top:10px;border-top:1px solid rgba(245,196,81,0.16);display:grid;gap:6px;">
+      <b style="font-size:12.5px;color:#f5c451;">🕒 Son Gönderilen Bildirimler</b>
       <div id="admPushHistList" style="display:grid;gap:6px;">${adminPushHistory===null?'<div style="font-size:12px;color:#94a3b8;">Yükleniyor...</div>':''}</div>
     </div>
   </form>`;

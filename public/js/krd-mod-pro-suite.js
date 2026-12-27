@@ -106,47 +106,47 @@
     st.id = 'krdProSuiteCss';
     st.textContent = [
       '.krdp-wrap{margin:10px 0 12px;display:grid;gap:10px;font-family:system-ui,-apple-system,Segoe UI,sans-serif}',
-      '.krdp-card{background:linear-gradient(155deg,rgba(15,23,42,.92),rgba(9,16,32,.96));border:1px solid rgba(56,189,248,.24);border-radius:16px;padding:12px 13px;box-shadow:0 10px 28px rgba(0,0,0,.32);color:#e2e8f0}',
+      '.krdp-card{background:linear-gradient(160deg,rgba(16,26,44,.95),rgba(10,16,28,.98));border:1px solid rgba(245,196,81,.26);border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.38);color:#f8fafc}',
       '.krdp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}',
-      '.krdp-title{font-size:13px;font-weight:900;letter-spacing:.2px;color:#f8fafc;display:flex;align-items:center;gap:6px}',
+      '.krdp-title{font-size:13.5px;font-weight:900;letter-spacing:.15px;color:#f8fafc;display:flex;align-items:center;gap:6px}',
       '.krdp-sub{font-size:11px;color:#94a3b8;font-weight:600}',
-      '.krdp-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}',
-      '.krdp-pill.gold{background:rgba(251,191,36,.15);color:#fde68a;border-color:rgba(251,191,36,.35)}',
-      '.krdp-pill.red{background:rgba(239,68,68,.16);color:#fecaca;border-color:rgba(239,68,68,.38)}',
-      '.krdp-pill.grn{background:rgba(16,185,129,.16);color:#a7f3d0;border-color:rgba(16,185,129,.35)}',
-      '.krdp-btn{border:1px solid rgba(56,189,248,.35);background:rgba(14,165,233,.16);color:#e0f2fe;border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:800;cursor:pointer;line-height:1.1}',
-      '.krdp-btn.pri{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border:none}',
-      '.krdp-btn.ok{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none}',
-      '.krdp-btn.dng{background:rgba(127,29,29,.42);border-color:rgba(248,113,113,.45);color:#fecaca}',
-      '.krdp-btn.sm{padding:5px 8px;font-size:11px;border-radius:8px}',
+      '.krdp-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(245,196,81,.12);color:#fde68a;border:1px solid rgba(245,196,81,.32)}',
+      '.krdp-pill.gold{background:rgba(245,196,81,.18);color:#fef08a;border-color:rgba(245,196,81,.48)}',
+      '.krdp-pill.red{background:rgba(244,63,94,.16);color:#fecdd3;border-color:rgba(244,63,94,.38)}',
+      '.krdp-pill.grn{background:rgba(34,224,138,.14);color:#86efac;border-color:rgba(34,224,138,.36)}',
+      '.krdp-btn{border:1px solid rgba(245,196,81,.3);background:rgba(22,35,56,.88);color:#f8fafc;border-radius:10px;padding:7px 12px;font-size:11.5px;font-weight:800;cursor:pointer;line-height:1.2;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex-shrink:0}',
+      '.krdp-btn.pri{background:linear-gradient(135deg,#f5c451,#d99b18);color:#0b1220;border:none;font-weight:900}',
+      '.krdp-btn.ok{background:linear-gradient(135deg,#22e08a,#10b981);color:#052216;border:none;font-weight:900}',
+      '.krdp-btn.dng{background:rgba(159,18,57,.42);border-color:rgba(251,113,133,.5);color:#ffe4e6}',
+      '.krdp-btn.sm{padding:6px 10px;font-size:11px;border-radius:8px;min-height:30px}',
       '.krdp-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.krdp-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
       '.krdp-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}',
       '@media(min-width:640px){.krdp-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}',
-      '.krdp-stat{background:rgba(30,41,59,.55);border:1px solid rgba(148,163,184,.18);border-radius:11px;padding:8px 9px;min-width:0}',
+      '.krdp-stat{background:rgba(8,15,29,.72);border:1px solid rgba(148,163,184,.18);border-radius:11px;padding:8px 10px;min-width:0}',
       '.krdp-stat .k{font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.4px}',
       '.krdp-stat .v{font-size:12.5px;color:#f8fafc;font-weight:900;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.krdp-form-dots{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}',
       '.krdp-dot{width:16px;height:16px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff}',
-      '.krdp-dot.G{background:#10b981}.krdp-dot.B{background:#f59e0b;color:#111827}.krdp-dot.M{background:#ef4444}',
-      '.krdp-myteam-hero{background:linear-gradient(135deg,rgba(14,165,233,.18),rgba(99,102,241,.16) 55%,rgba(15,23,42,.95));border-color:rgba(56,189,248,.42)}',
+      '.krdp-dot.G{background:#10b981}.krdp-dot.B{background:#f5c451;color:#0b1220}.krdp-dot.M{background:#f43f5e}',
+      '.krdp-myteam-hero{background:linear-gradient(135deg,rgba(245,196,81,.16),rgba(34,224,138,.1) 55%,rgba(10,16,28,.96));border-color:rgba(245,196,81,.44)}',
       '.krdp-react-bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center}',
-      '.krdp-react-btn,.krdp-logo-pick{border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.65);color:#e2e8f0;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:3px}',
+      '.krdp-react-btn,.krdp-logo-pick{border:1px solid rgba(245,196,81,.24);background:rgba(10,16,28,.75);color:#f1f5f9;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:3px}',
       '.krdp-react-btn:active,.krdp-logo-pick:active{transform:scale(.94)}',
-      '.krdp-scen-box{background:linear-gradient(135deg,rgba(251,191,36,.14),rgba(15,23,42,.92) 60%,rgba(56,189,248,.12));border:1px solid rgba(251,191,36,.4)}',
-      '.krdp-rematch{margin-top:5px;font-size:10.5px;font-weight:800;color:#fde68a;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.28);border-radius:8px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px}',
-      '.krdp-qrow{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;background:rgba(30,41,59,.52);border:1px solid rgba(148,163,184,.18);border-radius:11px;padding:8px;margin-bottom:6px}',
-      '.krdp-qteam{font-size:11.5px;font-weight:800;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.krdp-scen-box{background:linear-gradient(135deg,rgba(245,196,81,.16),rgba(10,16,28,.95) 62%,rgba(34,224,138,.1));border:1px solid rgba(245,196,81,.42)}',
+      '.krdp-rematch{margin-top:5px;font-size:10.5px;font-weight:800;color:#fef08a;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.3);border-radius:8px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px}',
+      '.krdp-qrow{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;background:rgba(16,26,44,.72);border:1px solid rgba(245,196,81,.18);border-radius:11px;padding:8px;margin-bottom:6px}',
+      '.krdp-qteam{font-size:11.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.krdp-qteam.r{text-align:right}',
       '.krdp-qscore{display:inline-flex;align-items:center;gap:4px}',
-      '.krdp-qnum{min-width:22px;text-align:center;font-size:15px;font-weight:900;color:#38bdf8}',
-      '.krdp-qpm{width:24px;height:24px;border-radius:7px;border:1px solid rgba(148,163,184,.3);background:#0f172a;color:#fff;font-weight:900;cursor:pointer;padding:0;line-height:1}',
-      '.krdp-sel,.krdp-inp{background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.32);border-radius:9px;padding:6px 8px;font-size:12px;width:100%;box-sizing:border-box}',
-      '.krdp-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.86);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}',
-      '.krdp-mbox{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0b1224;border:1px solid rgba(56,189,248,.38);border-radius:18px;padding:14px;color:#e2e8f0;box-shadow:0 24px 60px rgba(0,0,0,.65)}',
+      '.krdp-qnum{min-width:22px;text-align:center;font-size:15px;font-weight:900;color:#f5c451}',
+      '.krdp-qpm{width:26px;height:26px;border-radius:7px;border:1px solid rgba(245,196,81,.32);background:#080f1d;color:#fff;font-weight:900;cursor:pointer;padding:0;line-height:1}',
+      '.krdp-sel,.krdp-inp{background:#080f1d;color:#f8fafc;border:1px solid rgba(148,163,184,.3);border-radius:9px;padding:7px 9px;font-size:12px;width:100%;box-sizing:border-box}',
+      '.krdp-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(4,8,16,.88);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}',
+      '.krdp-mbox{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:linear-gradient(170deg,#0f192b,#080f1d);border:1px solid rgba(245,196,81,.38);border-radius:18px;padding:15px;color:#f8fafc;box-shadow:0 24px 64px rgba(0,0,0,.72)}',
       '.krdp-tbl{width:100%;border-collapse:collapse;font-size:11.5px}',
-      '.krdp-tbl th,.krdp-tbl td{padding:6px 5px;border-bottom:1px solid rgba(148,163,184,.14);text-align:left}',
-      '.krdp-tbl th{color:#94a3b8;font-weight:800;font-size:10px;text-transform:uppercase}',
+      '.krdp-tbl th,.krdp-tbl td{padding:7px 6px;border-bottom:1px solid rgba(148,163,184,.14);text-align:left}',
+      '.krdp-tbl th{color:#f5c451;font-weight:800;font-size:10px;text-transform:uppercase}',
       '.krdp-admin-fab{display:inline-flex;align-items:center;gap:5px}'
     ].join('\n');
     document.head.appendChild(st);
@@ -452,6 +452,16 @@
 
   function getCurrentWeek() {
     var w = Number((window.S && window.S.settings && window.S.settings.week) || 1);
+    if (hasS()) {
+      var unplayed = window.S.matches.filter(function (m) { return !m.played; });
+      if (unplayed.length) {
+        var hasUnplayedInW = unplayed.some(function (m) { return (Number(m.week) || 1) === w; });
+        if (!hasUnplayedInW) {
+          var minW = Math.min.apply(null, unplayed.map(function (m) { return Number(m.week) || 1; }));
+          if (minW > 0) return minW;
+        }
+      }
+    }
     return w > 0 ? w : 1;
   }
 
@@ -500,9 +510,9 @@
 
       if (curTab === 'quick') {
         html += '<div class="krdp-sub" style="margin-bottom:6px">Hafta ' + curW + ' oynanmamış maçları — tek ekrandan gir & bildir:</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
-          '<label style="font-size:11.5px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="krdQNotify" checked> Lider bilgisiyle push gönder</label>' +
-          '<input class="krdp-inp" id="krdQImg" placeholder="Opsiyonel görsel URL (https://...)" style="flex:1;min-width:170px">' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+          '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;color:#e2e8f0;font-weight:700"><input type="checkbox" id="krdQNotify" checked style="width:auto;margin:0"> Lider bilgisiyle push gönder</label>' +
+          '<input class="krdp-inp" id="krdQImg" placeholder="Opsiyonel görsel URL (https://...)" style="flex:1;min-width:190px">' +
           '</div>';
         if (!weekMatches.length) {
           html += '<div class="krdp-stat">🎉 Oynanmamış maç kalmadı!</div>';
@@ -923,6 +933,7 @@
     }
 
     modal.addEventListener('click', function (e) { if (e.target === modal) { modal.remove(); ADMIN_OPEN = false; } });
+    renderBox();
     loadAdminExtras(renderBox);
   };
 
@@ -1059,7 +1070,7 @@
         '<div class="krdp-head"><div class="krdp-title">' + esc(scen.title) + '</div></div>' +
         '<div style="font-size:12px;font-weight:800;color:#fef3c7;line-height:1.45">' + esc(scen.headline) + '</div>' +
         (scen.critical.length
-          ? '<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="krdp-sub">İlk 4 kritik:</span>' +
+          ? '<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="krdp-sub">İlk 4 yarışı kritik maçlar:</span>' +
             scen.critical.map(function (c) { return '<span class="krdp-pill">' + esc(c) + '</span>'; }).join('') + '</div>'
           : '') +
         '</div>';

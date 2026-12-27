@@ -1,0 +1,408 @@
+/* KRD Ligi — Premium Koyu + Altın/Zümrüt Tema & Gol Kutlama Motoru (Kış teması kaldırıldı) */
+(function () {
+  'use strict';
+  if (window.__krdPremiumThemeLoaded) return;
+  window.__krdPremiumThemeLoaded = true;
+
+  var STYLE_ID = 'krdPremiumThemeStyle';
+  var BANNER_ID = 'krdGoalBanner';
+  var CONFETTI_ID = 'krdGoalConfettiCanvas';
+
+  /* Eski kış teması kalıntıları varsa temizle */
+  ['krdWinter2027Style', 'krdWinterSnowCanvas', 'krdWinterLightsBar'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.remove();
+  });
+
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      ':root {',
+      '  --krd-bg: #080f1d;',
+      '  --krd-surface: #101a2c;',
+      '  --krd-surface-2: #162338;',
+      '  --krd-gold: #f5c451;',
+      '  --krd-gold-soft: rgba(245, 196, 81, 0.16);',
+      '  --krd-gold-line: rgba(245, 196, 81, 0.24);',
+      '  --krd-emerald: #22e08a;',
+      '  --krd-emerald-soft: rgba(34, 224, 138, 0.14);',
+      '  --krd-text: #f8fafc;',
+      '  --krd-muted: #94a3b8;',
+      '  --krd-line: rgba(148, 163, 184, 0.16);',
+      '  --g: #22e08a;',
+      '  --p: #f5c451;',
+      '}',
+
+      /* Temiz obsidian + hafif altın/zümrüt ambiyans (kar/kış efekti yok) */
+      'html, body {',
+      '  background-color: var(--krd-bg) !important;',
+      '  background-image:',
+      '    radial-gradient(900px 480px at 14% -8%, rgba(245, 196, 81, 0.09), transparent 62%),',
+      '    radial-gradient(820px 520px at 88% 4%, rgba(34, 224, 138, 0.08), transparent 60%),',
+      '    linear-gradient(180deg, #0a1222 0%, #070d19 100%) !important;',
+      '  background-attachment: fixed !important;',
+      '  color: var(--krd-text) !important;',
+      '  font-feature-settings: "cv02", "cv03", "cv04", "cv11";',
+      '}',
+
+      /* Yumuşak giriş animasyonu */
+      '@keyframes krdPremiumFadeUp {',
+      '  from { opacity: 0; transform: translateY(8px); }',
+      '  to { opacity: 1; transform: translateY(0); }',
+      '}',
+      '@keyframes krdGoldShimmer {',
+      '  0% { background-position: 0% 50%; }',
+      '  50% { background-position: 100% 50%; }',
+      '  100% { background-position: 0% 50%; }',
+      '}',
+      '@keyframes krdGoalSlide {',
+      '  0% { opacity: 0; transform: translate(-50%, -28px) scale(0.94); }',
+      '  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }',
+      '  86% { opacity: 1; transform: translate(-50%, 0) scale(1); }',
+      '  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }',
+      '}',
+
+      /* Ana başlık & üst bar uyumu */
+      '#app header, #app .top {',
+      '  border-color: var(--krd-gold-line) !important;',
+      '}',
+      '#app h1, #app h2, #app h3 {',
+      '  letter-spacing: -0.015em;',
+      '}',
+
+      /* Kartlar — ana sayfa & yönetici paneli tek dil */
+      '#app .card, .card {',
+      '  background: linear-gradient(165deg, rgba(16, 26, 44, 0.94), rgba(11, 18, 32, 0.96)) !important;',
+      '  border: 1px solid var(--krd-gold-line) !important;',
+      '  border-radius: 16px !important;',
+      '  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;',
+      '  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;',
+      '  animation: krdPremiumFadeUp 0.28s ease both;',
+      '}',
+      '#app .card:hover {',
+      '  border-color: rgba(245, 196, 81, 0.36) !important;',
+      '}',
+
+      /* Maç kartları */
+      '#app .m, #app .mcard {',
+      '  background: linear-gradient(160deg, rgba(18, 30, 50, 0.9), rgba(12, 20, 35, 0.95)) !important;',
+      '  border: 1px solid rgba(148, 163, 184, 0.18) !important;',
+      '  border-radius: 14px !important;',
+      '  transition: transform 0.18s ease, border-color 0.18s ease;',
+      '}',
+      '#app .m:hover, #app .mcard:hover {',
+      '  border-color: rgba(245, 196, 81, 0.35) !important;',
+      '  transform: translateY(-1px);',
+      '}',
+
+      /* Butonlar — Altın birincil, Zümrüt onay, Yakut tehlike */
+      'button.pri, #app button.pri {',
+      '  background: linear-gradient(135deg, #f5c451 0%, #eab308 55%, #d99b18 100%) !important;',
+      '  color: #0b1220 !important;',
+      '  border: 1px solid rgba(254, 240, 138, 0.55) !important;',
+      '  font-weight: 900 !important;',
+      '  box-shadow: 0 6px 18px rgba(245, 196, 81, 0.22) !important;',
+      '  transition: transform 0.15s ease, filter 0.15s ease;',
+      '}',
+      'button.pri:hover, #app button.pri:hover { filter: brightness(1.06); }',
+      'button.pri:active, #app button.pri:active { transform: scale(0.97); }',
+      'button.ok, #app button.ok {',
+      '  background: linear-gradient(135deg, #22e08a 0%, #10b981 100%) !important;',
+      '  color: #052216 !important;',
+      '  border: 1px solid rgba(110, 231, 183, 0.45) !important;',
+      '  font-weight: 900 !important;',
+      '}',
+      'button.dng, #app button.dng {',
+      '  background: linear-gradient(135deg, #f43f5e 0%, #dc2626 100%) !important;',
+      '  color: #fff !important;',
+      '  border: 1px solid rgba(251, 113, 133, 0.4) !important;',
+      '  font-weight: 800 !important;',
+      '}',
+
+      /* Input / Select / Textarea — okunaklı ve düzenli */
+      '#app input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), #app select, #app textarea {',
+      '  background: rgba(8, 15, 29, 0.9) !important;',
+      '  border: 1px solid rgba(148, 163, 184, 0.28) !important;',
+      '  color: #f8fafc !important;',
+      '  border-radius: 10px !important;',
+      '  transition: border-color 0.16s ease, box-shadow 0.16s ease;',
+      '}',
+      '#app input:focus, #app select:focus, #app textarea:focus {',
+      '  outline: none !important;',
+      '  border-color: var(--krd-gold) !important;',
+      '  box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.18) !important;',
+      '}',
+
+      /* Sekmeler */
+      '#app .tabs, #app nav.tabs { gap: 6px; flex-wrap: wrap; }',
+      '#app .tabs button.on, #app .tab.on, #app button.tab.active {',
+      '  background: linear-gradient(135deg, rgba(245, 196, 81, 0.22), rgba(34, 224, 138, 0.14)) !important;',
+      '  border-color: var(--krd-gold) !important;',
+      '  color: #fef08a !important;',
+      '  font-weight: 900 !important;',
+      '}',
+
+      /* Puan Tablosu okunaklılığı */
+      '#app table th {',
+      '  color: #f5c451 !important;',
+      '  font-weight: 800 !important;',
+      '  border-bottom: 1px solid rgba(245, 196, 81, 0.28) !important;',
+      '}',
+      '#app table tbody tr:nth-child(1) {',
+      '  background: linear-gradient(90deg, rgba(245, 196, 81, 0.14), rgba(245, 196, 81, 0.02)) !important;',
+      '}',
+      '#app table tbody tr:hover {',
+      '  background: rgba(245, 196, 81, 0.07) !important;',
+      '}',
+
+      /* Canlı Akış barı hizalama */
+      '#krdLiveTickerBar {',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  gap: 8px !important;',
+      '  background: linear-gradient(90deg, rgba(16, 26, 44, 0.96), rgba(11, 18, 32, 0.96)) !important;',
+      '  border: 1px solid var(--krd-gold-line) !important;',
+      '  border-radius: 12px !important;',
+      '  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;',
+      '}',
+
+      /* Kullanıcı oturum rozeti çakışma engeli */
+      '#krdUserSessionPill {',
+      '  position: static !important;',
+      '  display: inline-flex !important;',
+      '  align-items: center !important;',
+      '  gap: 6px !important;',
+      '  margin: 6px auto 4px !important;',
+      '  max-width: calc(100vw - 16px) !important;',
+      '  background: rgba(16, 26, 44, 0.95) !important;',
+      '  border: 1px solid var(--krd-gold-line) !important;',
+      '  border-radius: 999px !important;',
+      '}',
+
+      /* Bildirim Komuta Merkezi (Üst Düzey Düzenli Tasarım) */
+      '.krd-notif-hub {',
+      '  display: grid; gap: 14px; padding: 16px !important; margin-bottom: 20px !important;',
+      '  border: 1px solid rgba(245, 196, 81, 0.34) !important;',
+      '  background: linear-gradient(165deg, rgba(16, 26, 44, 0.96), rgba(9, 15, 28, 0.98)) !important;',
+      '  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42) !important;',
+      '}',
+      '.krd-notif-grid {',
+      '  display: grid; gap: 12px; grid-template-columns: 1fr;',
+      '}',
+      '@media (min-width: 720px) {',
+      '  .krd-notif-grid { grid-template-columns: 1.25fr 0.95fr; align-items: start; }',
+      '}',
+      '.krd-notif-kpi {',
+      '  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;',
+      '}',
+      '.krd-notif-kpi-box {',
+      '  padding: 10px 8px; border-radius: 12px; text-align: center;',
+      '  background: rgba(8, 15, 29, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);',
+      '}',
+      '.krd-notif-kpi-box.em { border-color: rgba(34, 224, 138, 0.35); background: rgba(6, 78, 59, 0.22); }',
+      '.krd-notif-kpi-box.gd { border-color: rgba(245, 196, 81, 0.38); background: rgba(120, 53, 15, 0.2); }',
+      '.krd-notif-tpls {',
+      '  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;',
+      '  scrollbar-width: thin;',
+      '}',
+      '.krd-notif-tpls button {',
+      '  flex-shrink: 0; white-space: nowrap; padding: 6px 11px !important;',
+      '  border-radius: 999px !important; font-size: 11.5px !important; font-weight: 700 !important;',
+      '  background: rgba(22, 35, 56, 0.92) !important;',
+      '  border: 1px solid rgba(245, 196, 81, 0.24) !important;',
+      '  color: #f1f5f9 !important;',
+      '}',
+      '.krd-notif-tpls button:hover {',
+      '  border-color: var(--krd-gold) !important; color: #fef08a !important;',
+      '}',
+      '.krd-notif-preview {',
+      '  padding: 12px; border-radius: 14px;',
+      '  background: linear-gradient(145deg, rgba(22, 35, 56, 0.95), rgba(10, 16, 28, 0.98));',
+      '  border: 1px solid rgba(245, 196, 81, 0.3);',
+      '  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);',
+      '  display: grid; gap: 5px;',
+      '}',
+
+      /* Gol Kutlama Banner */
+      '#' + BANNER_ID + ' {',
+      '  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);',
+      '  z-index: 2147483600; min-width: min(340px, 92vw); max-width: 94vw;',
+      '  padding: 13px 18px; border-radius: 16px;',
+      '  background: linear-gradient(135deg, rgba(16, 26, 44, 0.98), rgba(10, 16, 28, 0.98));',
+      '  border: 2px solid var(--krd-gold);',
+      '  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58), 0 0 28px rgba(245, 196, 81, 0.28);',
+      '  color: #f8fafc; text-align: center; pointer-events: none;',
+      '  animation: krdGoalSlide 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;',
+      '}',
+      '#' + BANNER_ID + ' .krd-gb-tag { font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: #f5c451; text-transform: uppercase; }',
+      '#' + BANNER_ID + ' .krd-gb-score { font-size: 18px; font-weight: 900; margin-top: 2px; color: #ffffff; }',
+      '#' + BANNER_ID + ' .krd-gb-sub { font-size: 12px; font-weight: 700; color: #22e08a; margin-top: 1px; }',
+      '#' + CONFETTI_ID + ' { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147483590; }',
+
+      '@media (prefers-reduced-motion: reduce) {',
+      '  #app .card, .card, #app .m, #app .mcard { animation: none !important; transition: none !important; }',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* Kullanıcı oturum rozetini akış içine al */
+  function moveSessionPill() {
+    var pill = document.getElementById('krdUserSessionPill');
+    var app = document.getElementById('app');
+    if (pill && app && pill.parentNode !== document.body && pill.parentNode !== app.parentNode) return;
+    if (pill && app && app.parentNode && pill.nextElementSibling !== app) {
+      app.parentNode.insertBefore(pill, app);
+    }
+  }
+
+  /* ── Gol Kutlaması: Web Audio + Titreşim + Konfeti + Banner ── */
+  function isFxEnabled() {
+    try { return localStorage.getItem('krd_goal_fx') !== '0'; } catch (e) { return true; }
+  }
+
+  window.krdToggleGoalFx = function () {
+    var next = !isFxEnabled();
+    try { localStorage.setItem('krd_goal_fx', next ? '1' : '0'); } catch (e) {}
+    if (typeof window.toast === 'function') {
+      window.toast(next ? '🎉 Gol kutlaması (ses + titreşim) açıldı' : '🔇 Gol kutlaması kapatıldı');
+    }
+    return next;
+  };
+
+  function playGoalChime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var now = ctx.currentTime;
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach(function (freq, i) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = i === 3 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(freq, now + i * 0.085);
+        g.gain.setValueAtTime(0.001, now + i * 0.085);
+        g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.085 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.36);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.085);
+        o.stop(now + i * 0.085 + 0.4);
+      });
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1200);
+    } catch (e) {}
+  }
+
+  function launchConfetti(teamColor) {
+    var old = document.getElementById(CONFETTI_ID);
+    if (old) old.remove();
+    var cv = document.createElement('canvas');
+    cv.id = CONFETTI_ID;
+    var W = window.innerWidth || 390;
+    var H = window.innerHeight || 844;
+    cv.width = W; cv.height = H;
+    document.body.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var palette = ['#f5c451', '#fde68a', '#22e08a', '#ffffff', teamColor || '#38bdf8'];
+    var parts = [];
+    for (var i = 0; i < 72; i++) {
+      parts.push({
+        x: W / 2 + (Math.random() - 0.5) * 140,
+        y: H * 0.16,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -Math.random() * 8 - 3,
+        size: 5 + Math.random() * 6,
+        color: palette[i % palette.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        life: 1
+      });
+    }
+    var start = performance.now();
+    function tick(now) {
+      var elapsed = now - start;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.vx *= 0.99;
+        p.rot += p.vrot;
+        p.life = Math.max(0, 1 - elapsed / 2200);
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      });
+      if (elapsed < 2250) requestAnimationFrame(tick);
+      else cv.remove();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.krdCelebrateGoal = function (homeName, awayName, hs, aws, teamColor, scorerLabel) {
+    if (!isFxEnabled()) return;
+    var oldB = document.getElementById(BANNER_ID);
+    if (oldB) oldB.remove();
+    var el = document.createElement('div');
+    el.id = BANNER_ID;
+    if (teamColor) el.style.borderColor = teamColor;
+    el.innerHTML =
+      '<div class="krd-gb-tag">⚽ GOL • KRD LİGİ</div>' +
+      '<div class="krd-gb-score">' + String(homeName || 'Ev').replace(/[<>&]/g, '') + ' ' + hs + ' - ' + aws + ' ' + String(awayName || 'Dep').replace(/[<>&]/g, '') + '</div>' +
+      '<div class="krd-gb-sub">' + String(scorerLabel || 'Canlı skor güncellendi!').replace(/[<>&]/g, '') + '</div>';
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 2700);
+    launchConfetti(teamColor);
+    playGoalChime();
+    try { if (navigator.vibrate) navigator.vibrate([80, 45, 130]); } catch (e) {}
+  };
+
+  /* Canlı skor değişimi izleyici (ilk yüklemede çalmaz, sonraki gollerde çalar) */
+  var lastScores = null;
+  function watchGoals() {
+    if (!window.S || !Array.isArray(window.S.matches) || !Array.isArray(window.S.teams)) return;
+    var next = {};
+    var triggered = null;
+    window.S.matches.forEach(function (m) {
+      var k = String(m.id);
+      var hs = Number(m.hs) || 0;
+      var aws = Number(m.aws) || 0;
+      next[k] = { hs: hs, aws: aws };
+      if (lastScores && lastScores[k]) {
+        var prev = lastScores[k];
+        if (hs > prev.hs || aws > prev.aws) {
+          var tmId = hs > prev.hs ? m.home_id : m.away_id;
+          var h = window.S.teams.find(function (t) { return Number(t.id) === Number(m.home_id); });
+          var a = window.S.teams.find(function (t) { return Number(t.id) === Number(m.away_id); });
+          var sc = window.S.teams.find(function (t) { return Number(t.id) === Number(tmId); });
+          triggered = {
+            h: h ? h.name : 'Ev Sahibi',
+            a: a ? a.name : 'Deplasman',
+            hs: hs, aws: aws,
+            color: sc && sc.color ? sc.color : '#f5c451',
+            sub: (sc ? sc.name : 'Takım') + ' ağları havalandırdı!'
+          };
+        }
+      }
+    });
+    lastScores = next;
+    if (triggered) {
+      window.krdCelebrateGoal(triggered.h, triggered.a, triggered.hs, triggered.aws, triggered.color, triggered.sub);
+    }
+  }
+
+  injectStyles();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { injectStyles(); moveSessionPill(); }, { once: true });
+  } else {
+    moveSessionPill();
+  }
+  setInterval(watchGoals, 1500);
+})();
