@@ -3668,8 +3668,8 @@ const server = http.createServer(async (req, res) => {
         one(`SELECT v FROM ${SETTINGS} WHERE k='krd_push_history'`).catch(() => null),
         one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_reactions'`).catch(() => null),
         one(`SELECT v FROM ${SETTINGS} WHERE k='krd_admin_snapshots'`).catch(() => null),
-        all(`SELECT id, name, short, color FROM ${TEAMS} ORDER BY id ASC`).catch(() => []),
-        all(`SELECT id, home_id, away_id, hs, aws, played FROM ${MATCHES}`).catch(() => [])
+        q(`SELECT id, name, short, color FROM ${TEAMS} ORDER BY id ASC`).catch(() => []),
+        q(`SELECT id, home_id, away_id, hs, aws, played FROM ${MATCHES}`).catch(() => [])
       ]);
       let logs = [], pushHist = [], reactions = {}, snaps = [];
       try { if (logsRow && logsRow.v) logs = JSON.parse(logsRow.v) || []; } catch {}
@@ -3762,7 +3762,7 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
       const b = await body(req);
       const label = clean(String((b && b.label) || 'Otomatik Yedek')).slice(0, 80);
-      const mRows = await all(`SELECT id, hs, aws, played, note FROM ${MATCHES} ORDER BY id ASC`);
+      const mRows = await q(`SELECT id, hs, aws, played, note FROM ${MATCHES} ORDER BY id ASC`);
       const pRow = await one(`SELECT v FROM ${SETTINGS} WHERE k='penalties'`).catch(() => null);
       let penalties = [];
       try { if (pRow && pRow.v) penalties = JSON.parse(pRow.v) || []; } catch {}
@@ -3833,7 +3833,7 @@ const server = http.createServer(async (req, res) => {
       const hourTR = Number(part('hour')) % 24;
       if (hourTR !== Number(cfg.hour)) return send(res, 200, { ok: 1, skipped: 'hour_mismatch', hourTR, targetHour: cfg.hour });
       if (cfg.lastSentDate === todayTR) return send(res, 200, { ok: 1, skipped: 'already_sent', todayTR });
-      const unplayed = await all(`SELECT id, week FROM ${MATCHES} WHERE played=0`);
+      const unplayed = await q(`SELECT id, week FROM ${MATCHES} WHERE played=0`);
       if (!unplayed || !unplayed.length) return send(res, 200, { ok: 1, skipped: 'no_unplayed_matches' });
       cfg.lastSentDate = todayTR;
       await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_reminder_cfg',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(cfg));
