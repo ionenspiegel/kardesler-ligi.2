@@ -1,4 +1,4 @@
-/* KRD Ligi — Premium Koyu + Altın/Zümrüt Tema & Gol Kutlama Motoru (Kış teması kaldırıldı) */
+﻿/* KRD Ligi — Premium Koyu + Altın/Zümrüt Tema & Gol Kutlama Motoru (Kış teması kaldırıldı) */
 (function () {
   'use strict';
   if (window.__krdPremiumThemeLoaded) return;
@@ -20,10 +20,10 @@
     st.id = STYLE_ID;
     st.textContent = [
       ':root {',
-      '  --krd-bg: #070d1a;',
-      '  --krd-bg-2: #0b1426;',
-      '  --krd-surface: #0f1b30;',
-      '  --krd-surface-2: #152540;',
+      '  --krd-bg: #0b110e;',
+      '  --krd-bg-2: #101814;',
+      '  --krd-surface: #121b17;',
+      '  --krd-surface-2: #18241e;',
       '  --krd-gold: #f5c451;',
       '  --krd-gold-2: #fde68a;',
       '  --krd-gold-deep: #d99b18;',
@@ -50,9 +50,9 @@
       '  background-image:',
       '    radial-gradient(960px 520px at 10% -6%, rgba(245, 196, 81, 0.12), transparent 58%),',
       '    radial-gradient(880px 540px at 90% 2%, rgba(34, 224, 138, 0.11), transparent 56%),',
-      '    radial-gradient(760px 520px at 52% 48%, rgba(56, 189, 248, 0.055), transparent 62%),',
+      '    radial-gradient(760px 520px at 52% 48%, rgba(34, 224, 138, 0.055), transparent 62%),',
       '    radial-gradient(840px 460px at 18% 96%, rgba(45, 212, 191, 0.075), transparent 58%),',
-      '    linear-gradient(168deg, #0b1427 0%, #070e1c 48%, #050a14 100%) !important;',
+      '    linear-gradient(168deg, #101814 0%, #0b110e 48%, #080c0a 100%) !important;',
       '  background-attachment: fixed !important;',
       '  color: var(--krd-text) !important;',
       '  font-feature-settings: "cv02", "cv03", "cv04", "cv11";',
@@ -94,7 +94,7 @@
       '  background:',
       '    radial-gradient(120% 90% at 0% 0%, rgba(245, 196, 81, 0.055), transparent 45%),',
       '    radial-gradient(110% 85% at 100% 0%, rgba(34, 224, 138, 0.05), transparent 48%),',
-      '    linear-gradient(162deg, rgba(17, 29, 50, 0.94) 0%, rgba(11, 20, 36, 0.96) 58%, rgba(8, 14, 26, 0.98) 100%) !important;',
+      '    linear-gradient(162deg, rgba(18, 28, 23, 0.94) 0%, rgba(12, 19, 16, 0.96) 58%, rgba(9, 14, 12, 0.98) 100%) !important;',
       '  border: 1px solid var(--krd-gold-line) !important;',
       '  border-radius: 16px !important;',
       '  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.075), inset 0 -1px 0 rgba(34, 224, 138, 0.05) !important;',
@@ -109,7 +109,7 @@
       /* Maç kartları */
       '#app .m, #app .mcard {',
       '  background:',
-      '    linear-gradient(148deg, rgba(20, 34, 58, 0.92) 0%, rgba(12, 22, 39, 0.96) 62%, rgba(9, 17, 31, 0.98) 100%) !important;',
+      '    linear-gradient(148deg, rgba(21, 33, 27, 0.92) 0%, rgba(13, 21, 18, 0.96) 62%, rgba(10, 16, 13, 0.98) 100%) !important;',
       '  border: 1px solid rgba(148, 163, 184, 0.18) !important;',
       '  border-radius: 14px !important;',
       '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);',
@@ -150,7 +150,7 @@
 
       /* Input / Select / Textarea — okunaklı ve düzenli */
       '#app input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), #app select, #app textarea {',
-      '  background: linear-gradient(180deg, rgba(7, 13, 26, 0.94), rgba(10, 18, 34, 0.92)) !important;',
+      '  background: linear-gradient(180deg, rgba(10, 16, 13, 0.94), rgba(13, 21, 18, 0.92)) !important;',
       '  border: 1px solid rgba(148, 163, 184, 0.26) !important;',
       '  color: #f8fafc !important;',
       '  border-radius: 10px !important;',
@@ -180,7 +180,7 @@
       '  color: #fde68a !important;',
       '  font-weight: 800 !important;',
       '  letter-spacing: 0.04em;',
-      '  background: linear-gradient(180deg, rgba(245, 196, 81, 0.08), rgba(15, 27, 48, 0.4)) !important;',
+      '  background: linear-gradient(180deg, rgba(245, 196, 81, 0.08), rgba(18, 29, 24, 0.4)) !important;',
       '  border-bottom: 1px solid rgba(245, 196, 81, 0.3) !important;',
       '}',
       '#app .card.tw tbody tr {',
@@ -220,7 +220,7 @@
       '  contain: layout style !important;',
       '  min-height: 40px !important;',
       '  max-height: 44px !important;',
-      '  background: linear-gradient(90deg, rgba(7, 13, 26, 0.98), rgba(11, 22, 39, 0.96)) !important;',
+      '  background: linear-gradient(90deg, rgba(10, 16, 13, 0.98), rgba(15, 27, 22, 0.96)) !important;',
       '  border: 1px solid rgba(245, 196, 81, 0.3) !important;',
       '  border-radius: 12px !important;',
       '  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;',
@@ -259,7 +259,7 @@
       '  align-items: center !important;',
       '  margin: 0 !important;',
       '  padding: 0 10px !important;',
-      '  background: rgba(7, 13, 26, 0.95) !important;',
+      '  background: rgba(10, 16, 13, 0.95) !important;',
       '}',
       '#krdLiveTickerBar .krd-ticker-track {',
       '  position: relative !important;',
@@ -314,22 +314,41 @@
       '  justify-content: flex-end !important;',
       '}',
       '@media (max-width: 899px) {',
-      '  #app .card.tw table { min-width: 470px !important; font-size: 12px !important; }',
+      '  #app .card.tw table { min-width: 340px !important; font-size: 11.5px !important; }',
       '  #app .card.tw th:nth-child(4), #app .card.tw td:nth-child(4),',
       '  #app .card.tw th:nth-child(5), #app .card.tw td:nth-child(5),',
-      '  #app .card.tw th:nth-child(6), #app .card.tw td:nth-child(6) { display: none !important; }',
-      '  #app .card.tw th:nth-child(2), #app .card.tw td:nth-child(2) { min-width: 148px !important; max-width: 195px !important; }',
-      '  #app .card.tw th:last-child, #app .card.tw td:last-child { min-width: 112px !important; padding-right: 10px !important; text-align: right !important; }',
-      '  #app .card.tw .fb { width: 18px !important; height: 18px !important; font-size: 10px !important; line-height: 18px !important; }',
-      '  #app .card.tw td, #app .card.tw th { padding: 8px 4px !important; }',
+      '  #app .card.tw th:nth-child(6), #app .card.tw td:nth-child(6),',
+      '  #app .card.tw th:nth-child(7), #app .card.tw td:nth-child(7),',
+      '  #app .card.tw th:nth-child(8), #app .card.tw td:nth-child(8) { display: none !important; }',
+      '  #app .card.tw th:nth-child(1), #app .card.tw td:nth-child(1) { width: 26px !important; min-width: 26px !important; padding: 6px 2px !important; }',
+      '  #app .card.tw th:nth-child(2), #app .card.tw td:nth-child(2) { min-width: 122px !important; max-width: 165px !important; }',
+      '  #app .card.tw th:nth-child(3), #app .card.tw td:nth-child(3),',
+      '  #app .card.tw th:nth-child(9), #app .card.tw td:nth-child(9),',
+      '  #app .card.tw th:nth-child(10), #app .card.tw td:nth-child(10) { width: 28px !important; min-width: 28px !important; padding: 6px 2px !important; text-align: center !important; }',
+      '  #app .card.tw th:last-child, #app .card.tw td:last-child { min-width: 96px !important; padding: 6px 6px 6px 2px !important; text-align: right !important; }',
+      '  #app .card.tw .fb { width: 17px !important; height: 17px !important; font-size: 9.5px !important; line-height: 17px !important; border-radius: 5px !important; }',
+      '  #app .card.tw td, #app .card.tw th { padding: 7px 3px !important; }',
+      '}',
+
+      /* AI FAB & Alt Menü — mavi/mor yerine Altın/Zümrüt/Antrasit */
+      '#krdAiFab {',
+      '  background: linear-gradient(135deg, #16261f 0%, #0e1814 60%, #1c1709 100%) !important;',
+      '  border: 1.5px solid rgba(245, 196, 81, 0.7) !important;',
+      '  color: #fde68a !important;',
+      '  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(34, 224, 138, 0.22) !important;',
+      '}',
+      '#krdMobileBottomNav, #krdBottomNav, .krd-bottom-nav, nav.bnav {',
+      '  background: linear-gradient(180deg, rgba(16, 25, 21, 0.97), rgba(9, 14, 12, 0.99)) !important;',
+      '  border-top: 1px solid rgba(245, 196, 81, 0.28) !important;',
+      '  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42) !important;',
       '}',
 
       /* Pro Hub buton & kart uyumu */
       '#krdProHub .krdp-btn.pri {',
-      '  background: linear-gradient(135deg, #f5c451 0%, #eab308 60%, #d99b18 100%) !important;',
-      '  color: #0b1220 !important;',
-      '  border: 1px solid rgba(254, 240, 138, 0.55) !important;',
-      '  box-shadow: 0 4px 14px rgba(245, 196, 81, 0.25) !important;',
+      '  background: linear-gradient(135deg, #fde68a 0%, #f5c451 55%, #d99b18 100%) !important;',
+      '  color: #161103 !important;',
+      '  border: 1px solid rgba(254, 240, 138, 0.6) !important;',
+      '  box-shadow: 0 4px 14px rgba(245, 196, 81, 0.26) !important;',
       '}',
       '#krdProHub .krdp-stat .v {',
       '  white-space: normal !important;',
@@ -339,24 +358,65 @@
       '  word-break: break-word !important;',
       '}',
 
-      /* Kullanıcı oturum rozeti çakışma engeli */
+      /* En üstteki şık Takım Oturum Çubuğu (Çıkış Yap butonu) */
       '#krdUserSessionPill {',
       '  position: static !important;',
+      '  inset: auto !important;',
+      '  transform: none !important;',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: space-between !important;',
+      '  gap: 10px !important;',
+      '  width: calc(100% - 20px) !important;',
+      '  max-width: 1036px !important;',
+      '  margin: 8px auto 6px !important;',
+      '  padding: 7px 9px 7px 14px !important;',
+      '  background: linear-gradient(105deg, rgba(19, 31, 26, 0.96) 0%, rgba(13, 21, 18, 0.97) 60%, rgba(28, 22, 9, 0.92) 100%) !important;',
+      '  border: 1px solid rgba(245, 196, 81, 0.34) !important;',
+      '  border-radius: 14px !important;',
+      '  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 248, 220, 0.08) !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '#krdUserSessionPill[style*="display: none"], #krdUserSessionPill[style*="display:none"] {',
+      '  display: none !important;',
+      '}',
+      '#krdUserSessionPill #krdUserSessionLabel {',
       '  display: inline-flex !important;',
       '  align-items: center !important;',
-      '  gap: 6px !important;',
-      '  margin: 6px auto 4px !important;',
-      '  max-width: calc(100vw - 16px) !important;',
-      '  background: rgba(16, 26, 44, 0.95) !important;',
-      '  border: 1px solid var(--krd-gold-line) !important;',
-      '  border-radius: 999px !important;',
+      '  gap: 7px !important;',
+      '  min-width: 0 !important;',
+      '  font-size: 13px !important;',
+      '  font-weight: 800 !important;',
+      '  color: #f7f5ee !important;',
+      '  white-space: nowrap !important;',
+      '  overflow: hidden !important;',
+      '  text-overflow: ellipsis !important;',
       '}',
+      '#krdUserSessionPill #krdUserLogoutBtn {',
+      '  flex-shrink: 0 !important;',
+      '  min-height: 32px !important;',
+      '  padding: 5px 13px !important;',
+      '  border-radius: 10px !important;',
+      '  background: linear-gradient(135deg, rgba(244, 63, 94, 0.22), rgba(220, 38, 38, 0.16)) !important;',
+      '  border: 1px solid rgba(251, 113, 133, 0.48) !important;',
+      '  color: #ffe4e6 !important;',
+      '  font-size: 12px !important;',
+      '  font-weight: 800 !important;',
+      '  letter-spacing: 0.02em;',
+      '  cursor: pointer !important;',
+      '  transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease !important;',
+      '}',
+      '#krdUserSessionPill #krdUserLogoutBtn:hover {',
+      '  background: linear-gradient(135deg, rgba(244, 63, 94, 0.36), rgba(220, 38, 38, 0.28)) !important;',
+      '  border-color: rgba(253, 164, 175, 0.72) !important;',
+      '}',
+      '#krdUserSessionPill #krdUserLogoutBtn:active { transform: scale(0.96); }',
 
       /* Bildirim Komuta Merkezi (Üst Düzey Düzenli Tasarım) */
       '.krd-notif-hub {',
       '  display: grid; gap: 14px; padding: 16px !important; margin-bottom: 20px !important;',
       '  border: 1px solid rgba(245, 196, 81, 0.34) !important;',
-      '  background: linear-gradient(165deg, rgba(16, 26, 44, 0.96), rgba(9, 15, 28, 0.98)) !important;',
+      '  background: linear-gradient(165deg, rgba(19, 31, 26, 0.96), rgba(11, 17, 14, 0.98)) !important;',
       '  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42) !important;',
       '}',
       '.krd-notif-grid {',
@@ -370,7 +430,7 @@
       '}',
       '.krd-notif-kpi-box {',
       '  padding: 10px 8px; border-radius: 12px; text-align: center;',
-      '  background: rgba(8, 15, 29, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);',
+      '  background: rgba(11, 17, 14, 0.8); border: 1px solid rgba(245, 196, 81, 0.2);',
       '}',
       '.krd-notif-kpi-box.em { border-color: rgba(34, 224, 138, 0.35); background: rgba(6, 78, 59, 0.22); }',
       '.krd-notif-kpi-box.gd { border-color: rgba(245, 196, 81, 0.38); background: rgba(120, 53, 15, 0.2); }',
@@ -381,16 +441,16 @@
       '.krd-notif-tpls button {',
       '  flex-shrink: 0; white-space: nowrap; padding: 6px 11px !important;',
       '  border-radius: 999px !important; font-size: 11.5px !important; font-weight: 700 !important;',
-      '  background: rgba(22, 35, 56, 0.92) !important;',
-      '  border: 1px solid rgba(245, 196, 81, 0.24) !important;',
-      '  color: #f1f5f9 !important;',
+      '  background: rgba(23, 35, 29, 0.94) !important;',
+      '  border: 1px solid rgba(245, 196, 81, 0.26) !important;',
+      '  color: #f7f5ee !important;',
       '}',
       '.krd-notif-tpls button:hover {',
       '  border-color: var(--krd-gold) !important; color: #fef08a !important;',
       '}',
       '.krd-notif-preview {',
       '  padding: 12px; border-radius: 14px;',
-      '  background: linear-gradient(145deg, rgba(22, 35, 56, 0.95), rgba(10, 16, 28, 0.98));',
+      '  background: linear-gradient(145deg, rgba(23, 35, 29, 0.95), rgba(11, 17, 14, 0.98));',
       '  border: 1px solid rgba(245, 196, 81, 0.3);',
       '  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);',
       '  display: grid; gap: 5px;',
@@ -401,10 +461,10 @@
       '  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);',
       '  z-index: 2147483600; min-width: min(340px, 92vw); max-width: 94vw;',
       '  padding: 13px 18px; border-radius: 16px;',
-      '  background: linear-gradient(135deg, rgba(16, 26, 44, 0.98), rgba(10, 16, 28, 0.98));',
+      '  background: linear-gradient(135deg, rgba(19, 31, 26, 0.98), rgba(11, 17, 14, 0.98));',
       '  border: 2px solid var(--krd-gold);',
       '  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58), 0 0 28px rgba(245, 196, 81, 0.28);',
-      '  color: #f8fafc; text-align: center; pointer-events: none;',
+      '  color: #f7f5ee; text-align: center; pointer-events: none;',
       '  animation: krdGoalSlide 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;',
       '}',
       '#' + BANNER_ID + ' .krd-gb-tag { font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: #f5c451; text-transform: uppercase; }',
@@ -419,13 +479,19 @@
     document.head.appendChild(st);
   }
 
-  /* Kullanıcı oturum rozetini akış içine al */
+  /* Kullanıcı oturum çubuğunu sayfanın en üstüne al ve Çıkış Yap butonunu şıklaştır */
   function moveSessionPill() {
     var pill = document.getElementById('krdUserSessionPill');
-    var app = document.getElementById('app');
-    if (pill && app && pill.parentNode !== document.body && pill.parentNode !== app.parentNode) return;
-    if (pill && app && app.parentNode && pill.nextElementSibling !== app) {
-      app.parentNode.insertBefore(pill, app);
+    if (!pill) return;
+    var btn = document.getElementById('krdUserLogoutBtn');
+    if (btn && btn.textContent.trim() === 'Çıkış') {
+      btn.textContent = '🚪 Çıkış Yap';
+    }
+    var anchor = document.getElementById('krdStudioHeader') || document.getElementById('krdLiveTickerBar') || document.getElementById('app');
+    if (anchor && anchor.parentNode && pill.nextElementSibling !== anchor) {
+      anchor.parentNode.insertBefore(pill, anchor);
+    } else if (!anchor && pill.parentNode !== document.body) {
+      document.body.insertBefore(pill, document.body.firstChild);
     }
   }
 

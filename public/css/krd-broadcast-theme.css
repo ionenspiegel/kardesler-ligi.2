@@ -1,25 +1,25 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap");
+﻿@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap");
 
 /* KRD FUTURE BROADCAST — single public theme layer */
 :root {
   color-scheme: dark;
-  --bg: #060914 !important;
-  --card: #0D1425 !important;
-  --card2: #121E34 !important;
-  --line: #283A59 !important;
-  --tx: #F5F8FF !important;
-  --mut: #BDCAE0 !important;
-  --g: #53E2B1 !important;
-  --y: #FFD166 !important;
+  --bg: #0B110E !important;
+  --card: #121B17 !important;
+  --card2: #18241E !important;
+  --line: rgba(245,196,81,0.24) !important;
+  --tx: #F7F5EE !important;
+  --mut: #B9C4BD !important;
+  --g: #22E08A !important;
+  --y: #F5C451 !important;
   --r: #FF667A !important;
-  --b: #43C9FF !important;
-  --krd-bg-deep: #060914;
-  --krd-cyan: #43C9FF;
-  --krd-cyan-soft: #8BE2FF;
-  --krd-blue: #4F7DFF;
-  --krd-violet: #A879FF;
-  --krd-mint: #53E2B1;
-  --krd-gold: #FFD166;
+  --b: #22E08A !important;
+  --krd-bg-deep: #0B110E;
+  --krd-cyan: #22E08A;
+  --krd-cyan-soft: #FDE68A;
+  --krd-blue: #10B981;
+  --krd-violet: #F5C451;
+  --krd-mint: #22E08A;
+  --krd-gold: #F5C451;
   --krd-gold-ink: #201604;
   --krd-shadow: 0 16px 42px rgb(0 0 0 / 38%);
   --krd-shadow-pop: 0 22px 55px rgb(0 0 0 / 48%);
@@ -29,9 +29,9 @@ html, body {
   color: var(--tx) !important;
   background-color: var(--krd-bg-deep) !important;
   background-image:
-    radial-gradient(ellipse at 12% 4%, rgb(34 111 255 / 18%), transparent 34%),
+    radial-gradient(ellipse at 12% 4%, rgb(245 196 81 / 18%), transparent 34%),
     radial-gradient(ellipse at 88% 18%, rgb(25 224 214 / 10%), transparent 30%),
-    radial-gradient(ellipse at 52% 62%, rgb(82 51 164 / 9%), transparent 48%) !important;
+    radial-gradient(ellipse at 52% 62%, rgb(16 185 129 / 9%), transparent 48%) !important;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
 body { line-height: 1.5; }
@@ -52,14 +52,14 @@ body { line-height: 1.5; }
   overflow: hidden !important;
   min-height: 172px;
   padding: clamp(24px, 4vw, 46px) clamp(20px, 4vw, 46px) !important;
-  color: #F5F8FF !important;
+  color: #F7F5EE !important;
   background:
-    radial-gradient(ellipse at 78% 16%, rgb(67 201 255 / 24%), transparent 30%),
-    radial-gradient(ellipse at 15% 110%, rgb(79 125 255 / 30%), transparent 42%),
-    linear-gradient(112deg, #10152B 0%, #101D38 45%, #102C42 100%) !important;
-  border: 1px solid rgb(101 196 255 / 40%) !important;
+    radial-gradient(ellipse at 78% 16%, rgb(245 196 81 / 24%), transparent 30%),
+    radial-gradient(ellipse at 15% 110%, rgb(34 224 138 / 30%), transparent 42%),
+    linear-gradient(112deg, #151E1A 0%, #111B16 45%, #0E211B 100%) !important;
+  border: 1px solid rgb(245 196 81 / 40%) !important;
   border-radius: 24px !important;
-  box-shadow: 0 0 0 1px rgb(67 201 255 / 8%), 0 20px 60px rgb(0 0 0 / 45%), inset 0 1px rgb(255 255 255 / 8%) !important;
+  box-shadow: 0 0 0 1px rgb(245 196 81 / 8%), 0 20px 60px rgb(0 0 0 / 45%), inset 0 1px rgb(255 255 255 / 8%) !important;
 }
 #krdStudioHeader::before {
   position: absolute;
@@ -71,7 +71,7 @@ body { line-height: 1.5; }
   background:
     linear-gradient(90deg, transparent 49.8%, rgb(139 226 255 / 28%) 50%, transparent 50.2%),
     linear-gradient(0deg, transparent 49.8%, rgb(139 226 255 / 24%) 50%, transparent 50.2%),
-    radial-gradient(ellipse at center, transparent 28%, rgb(67 201 255 / 18%) 28.2%, transparent 28.6%),
+    radial-gradient(ellipse at center, transparent 28%, rgb(245 196 81 / 18%) 28.2%, transparent 28.6%),
     repeating-linear-gradient(120deg, transparent 0 46px, rgb(139 226 255 / 6%) 47px 48px, transparent 49px 92px);
   mask-image: linear-gradient(90deg, transparent, #000 30%, #000);
 }
@@ -83,8 +83,8 @@ body { line-height: 1.5; }
   height: 2px;
   content: "";
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--krd-cyan), #B5F5FF, var(--krd-violet), transparent);
-  box-shadow: 0 0 22px rgb(67 201 255 / 82%);
+  background: linear-gradient(90deg, transparent, var(--krd-cyan), #FEF3C7, var(--krd-violet), transparent);
+  box-shadow: 0 0 22px rgb(245 196 81 / 82%);
 }
 .krd-studio-top-row { position: relative; z-index: 1; gap: 18px !important; }
 .krd-studio-brand { gap: 16px !important; }
@@ -94,7 +94,7 @@ body { line-height: 1.5; }
   width: clamp(56px, 8vw, 78px) !important;
   height: clamp(56px, 8vw, 78px) !important;
   color: var(--krd-gold) !important;
-  background: linear-gradient(145deg, rgb(255 209 102 / 20%), rgb(67 201 255 / 10%)) !important;
+  background: linear-gradient(145deg, rgb(255 209 102 / 20%), rgb(245 196 81 / 10%)) !important;
   border: 1px solid rgb(255 209 102 / 58%) !important;
   border-radius: 22px !important;
   box-shadow: 0 0 32px rgb(255 209 102 / 17%), inset 0 1px rgb(255 255 255 / 14%) !important;
@@ -106,7 +106,7 @@ body { line-height: 1.5; }
   font-weight: 900 !important;
   line-height: .92 !important;
   letter-spacing: .045em !important;
-  text-shadow: 0 0 26px rgb(67 201 255 / 28%);
+  text-shadow: 0 0 26px rgb(245 196 81 / 28%);
 }
 .krd-studio-sub {
   margin-top: 10px !important;
@@ -118,14 +118,14 @@ body { line-height: 1.5; }
 .krd-studio-actions { gap: 8px !important; }
 #krdStudioHeader .krd-studio-pill {
   min-height: 42px !important;
-  color: #F5F8FF !important;
+  color: #F7F5EE !important;
   background: rgb(7 15 31 / 72%) !important;
-  border: 1px solid rgb(113 188 237 / 38%) !important;
+  border: 1px solid rgb(245 196 81 / 38%) !important;
   border-radius: 999px !important;
   box-shadow: inset 0 1px rgb(255 255 255 / 8%);
   backdrop-filter: blur(10px);
 }
-#krdStudioHeader #krdStudioChatBtn { border-color: rgb(67 201 255 / 66%) !important; }
+#krdStudioHeader #krdStudioChatBtn { border-color: rgb(245 196 81 / 66%) !important; }
 #krdStudioHeader #krdStudioBellBtn.is-on {
   color: #C5FFE7 !important;
   background: rgb(18 105 88 / 72%) !important;
@@ -137,14 +137,14 @@ body { line-height: 1.5; }
   position: relative;
   overflow: hidden !important;
   color: var(--tx) !important;
-  background: linear-gradient(90deg, #10172B, #0A1C30 54%, #11152B) !important;
-  border: 1px solid rgb(67 201 255 / 34%) !important;
+  background: linear-gradient(90deg, #101814, #11211B 54%, #121B17) !important;
+  border: 1px solid rgb(245 196 81 / 34%) !important;
   border-radius: 13px !important;
   box-shadow: inset 3px 0 var(--krd-cyan), 0 8px 24px rgb(0 0 0 / 24%) !important;
 }
 #krdLiveTickerBar .krd-ticker-label {
   color: #071522 !important;
-  background: linear-gradient(100deg, #9BEAFF, var(--krd-cyan)) !important;
+  background: linear-gradient(100deg, #FDE68A, var(--krd-cyan)) !important;
   font-weight: 900 !important;
   letter-spacing: .13em !important;
 }
@@ -153,8 +153,8 @@ body { line-height: 1.5; }
   background: #FF687C !important;
   box-shadow: 0 0 12px rgb(255 104 124 / 88%);
 }
-#krdLiveTickerBar .krd-tick-item { color: #E6F4FF !important; }
-#krdLiveTickerBar .krd-tick-item b { color: var(--krd-cyan-soft) !important; background: rgb(67 201 255 / 13%) !important; }
+#krdLiveTickerBar .krd-tick-item { color: #F3F5F0 !important; }
+#krdLiveTickerBar .krd-tick-item b { color: var(--krd-cyan-soft) !important; background: rgb(245 196 81 / 13%) !important; }
 #krdLiveTickerBar .krd-tick-sep { color: var(--krd-cyan) !important; }
 
 /* Global surface language */
@@ -167,7 +167,7 @@ body { line-height: 1.5; }
 #app .card, #app .rem-card, #app .disc-card, #app .champ {
   position: relative;
   overflow: hidden;
-  background-color: #0D1425 !important;
+  background-color: #121B17 !important;
   background-image: linear-gradient(145deg, rgb(255 255 255 / 3%), transparent 56%) !important;
   border-radius: 17px !important;
   animation: none !important;
@@ -177,10 +177,10 @@ body { line-height: 1.5; }
   position: relative;
   margin: 18px 0 6px !important;
   padding-bottom: 6px !important;
-  border-bottom: 1px solid rgba(67, 201, 255, 0.28);
+  border-bottom: 1px solid rgba(245, 196, 81, 0.28);
 }
 #app .sh h2 {
-  color: #F5F8FF !important;
+  color: #F7F5EE !important;
   font-size: clamp(1.25rem, 2.8vw, 1.8rem) !important;
   font-weight: 800 !important;
   letter-spacing: .035em;
@@ -190,13 +190,13 @@ body { line-height: 1.5; }
   width: 4px !important;
   height: 1.2em !important;
   background: linear-gradient(180deg, var(--krd-cyan), var(--krd-violet)) !important;
-  box-shadow: 0 0 14px rgb(67 201 255 / 48%);
+  box-shadow: 0 0 14px rgb(245 196 81 / 48%);
 }
 #app .sh::after {
   display: none !important;
   content: none !important;
 }
-#app .mut, #app small, #app .story-sub { color: #BDCAE0 !important; }
+#app .mut, #app small, #app .story-sub { color: #B9C4BD !important; }
 
 /* Stat wall: different broadcast accent for each stat, with visible color. */
 #app .stats { gap: 12px !important; margin-top: 18px !important; }
@@ -205,8 +205,8 @@ body { line-height: 1.5; }
   overflow: hidden;
   min-height: 112px;
   padding: 17px 18px 16px 20px !important;
-  background: linear-gradient(135deg, #121D34, #0B1425 76%) !important;
-  border: 1px solid rgb(78 117 161 / 38%) !important;
+  background: linear-gradient(135deg, #17231D, #0E1612 76%) !important;
+  border: 1px solid rgb(245 196 81 / 38%) !important;
   border-radius: 16px !important;
   box-shadow: inset 0 1px rgb(255 255 255 / 4%), 0 10px 26px rgb(0 0 0 / 24%) !important;
   animation: none !important;
@@ -229,12 +229,12 @@ body { line-height: 1.5; }
   pointer-events: none;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--stat-accent, var(--krd-cyan)) 20%, transparent), transparent 70%);
 }
-#app .st:nth-child(6n+1) { --stat-accent: #43C9FF; }
-#app .st:nth-child(6n+2) { --stat-accent: #53E2B1; }
-#app .st:nth-child(6n+3) { --stat-accent: #FFD166; }
-#app .st:nth-child(6n+4) { --stat-accent: #A879FF; }
+#app .st:nth-child(6n+1) { --stat-accent: #22E08A; }
+#app .st:nth-child(6n+2) { --stat-accent: #22E08A; }
+#app .st:nth-child(6n+3) { --stat-accent: #F5C451; }
+#app .st:nth-child(6n+4) { --stat-accent: #F5C451; }
 #app .st:nth-child(6n+5) { --stat-accent: #FF7F9D; }
-#app .st:nth-child(6n)   { --stat-accent: #69A0FF; }
+#app .st:nth-child(6n)   { --stat-accent: #34D399; }
 #app .st small {
   position: relative;
   z-index: 1;
@@ -265,9 +265,9 @@ body { line-height: 1.5; }
   overflow: hidden;
   color: var(--tx) !important;
   background:
-    radial-gradient(ellipse at 50% 0%, rgb(67 201 255 / 12%), transparent 54%),
-    linear-gradient(145deg, #121D34, #0A1120 78%) !important;
-  border: 1px solid rgb(79 125 255 / 35%) !important;
+    radial-gradient(ellipse at 50% 0%, rgb(245 196 81 / 12%), transparent 54%),
+    linear-gradient(145deg, #17231D, #0D1411 78%) !important;
+  border: 1px solid rgb(34 224 138 / 35%) !important;
   border-radius: 18px !important;
   box-shadow: inset 0 1px rgb(255 255 255 / 5%), var(--krd-shadow) !important;
   animation: none !important;
@@ -280,16 +280,16 @@ body { line-height: 1.5; }
   right: 15%;
   height: 1px;
   content: "";
-  background: linear-gradient(90deg, transparent, rgb(67 201 255 / 80%), transparent);
+  background: linear-gradient(90deg, transparent, rgb(245 196 81 / 80%), transparent);
 }
-#app .m .t { position: relative; z-index: 1; min-width: 0; color: #F5F8FF !important; font-weight: 700; }
+#app .m .t { position: relative; z-index: 1; min-width: 0; color: #F7F5EE !important; font-weight: 700; }
 #app .m .t > span:not(.b), #app .m .t b { overflow-wrap: anywhere; }
 #app .m .t .b {
   width: 48px !important;
   height: 48px !important;
   color: white !important;
   border: 2px solid rgb(255 255 255 / 22%);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 35%), 0 0 18px color-mix(in srgb, var(--c, #43C9FF) 30%, transparent) !important;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%), 0 0 18px color-mix(in srgb, var(--c, #22E08A) 30%, transparent) !important;
 }
 #app .m .sc {
   position: relative;
@@ -297,10 +297,10 @@ body { line-height: 1.5; }
   min-width: 104px;
   padding: 11px 13px !important;
   color: var(--krd-gold) !important;
-  background: linear-gradient(180deg, #060B15, #101D31) !important;
+  background: linear-gradient(180deg, #090F0C, #15221C) !important;
   border: 1px solid rgb(255 209 102 / 55%) !important;
   border-radius: 14px !important;
-  box-shadow: inset 0 0 20px rgb(67 201 255 / 9%), 0 0 22px rgb(255 209 102 / 9%) !important;
+  box-shadow: inset 0 0 20px rgb(245 196 81 / 9%), 0 0 22px rgb(255 209 102 / 9%) !important;
   font-size: clamp(1.4rem, 3vw, 2rem) !important;
   font-weight: 900 !important;
   font-variant-numeric: tabular-nums;
@@ -322,14 +322,14 @@ body { line-height: 1.5; }
   box-shadow: 0 0 16px rgb(255 76 112 / 15%);
 }
 #app .m .mnote { color: #FFE6A9 !important; background: rgb(255 209 102 / 9%) !important; border: 1px solid rgb(255 209 102 / 20%); }
-#app .m .mgpill { color: #DDF7FF !important; background: rgb(67 201 255 / 10%) !important; border: 1px solid rgb(67 201 255 / 18%); }
+#app .m .mgpill { color: #DDF7FF !important; background: rgb(245 196 81 / 10%) !important; border: 1px solid rgb(245 196 81 / 18%); }
 
 /* Standings: broadcast table and distinct first-four qualification markers. */
 #app .card.tw {
   padding: 0 !important;
   overflow: hidden !important;
-  background: linear-gradient(145deg, #0D1527, #090F1C) !important;
-  border: 1px solid rgb(86 126 178 / 42%) !important;
+  background: linear-gradient(145deg, #121B17, #0C1310) !important;
+  border: 1px solid rgb(245 196 81 / 42%) !important;
   border-radius: 18px !important;
 }
 #app .card.tw table { width: 100%; border-collapse: separate; border-spacing: 0; }
@@ -339,8 +339,8 @@ body { line-height: 1.5; }
   z-index: 2;
   padding: 13px 9px !important;
   color: #B9CBE2 !important;
-  background: #0B1424 !important;
-  border-bottom: 1px solid rgb(67 201 255 / 26%) !important;
+  background: #0F1814 !important;
+  border-bottom: 1px solid rgb(245 196 81 / 26%) !important;
   font-size: .69rem !important;
   font-weight: 800 !important;
   letter-spacing: .1em;
@@ -350,61 +350,61 @@ body { line-height: 1.5; }
   padding: 12px 9px !important;
   color: #EEF5FF !important;
   border-top: 0 !important;
-  border-bottom: 1px solid rgb(56 82 120 / 35%) !important;
+  border-bottom: 1px solid rgb(255 255 255 / 35%) !important;
   font-variant-numeric: tabular-nums;
 }
 #app .card.tw tbody tr { animation: none !important; transition: background-color 150ms ease !important; }
 #app .card.tw tbody tr:nth-child(even) { background: rgb(255 255 255 / 2%) !important; }
 #app .card.tw tbody tr:nth-child(1) { background: linear-gradient(90deg, rgb(255 209 102 / 17%), rgb(255 209 102 / 4%) 48%, transparent) !important; }
-#app .card.tw tbody tr:nth-child(2) { background: linear-gradient(90deg, rgb(67 201 255 / 13%), rgb(67 201 255 / 3%) 45%, transparent) !important; }
+#app .card.tw tbody tr:nth-child(2) { background: linear-gradient(90deg, rgb(245 196 81 / 13%), rgb(245 196 81 / 3%) 45%, transparent) !important; }
 #app .card.tw tbody tr:nth-child(3) { background: linear-gradient(90deg, rgb(83 226 177 / 12%), rgb(83 226 177 / 3%) 45%, transparent) !important; }
-#app .card.tw tbody tr:nth-child(4) { background: linear-gradient(90deg, rgb(168 121 255 / 13%), rgb(168 121 255 / 3%) 45%, transparent) !important; }
-#app .card.tw tbody tr:nth-child(1) td:first-child { box-shadow: inset 4px 0 #FFD166 !important; }
-#app .card.tw tbody tr:nth-child(2) td:first-child { box-shadow: inset 4px 0 #43C9FF !important; }
-#app .card.tw tbody tr:nth-child(3) td:first-child { box-shadow: inset 4px 0 #53E2B1 !important; }
-#app .card.tw tbody tr:nth-child(4) td:first-child { box-shadow: inset 4px 0 #A879FF !important; }
+#app .card.tw tbody tr:nth-child(4) { background: linear-gradient(90deg, rgb(245 196 81 / 13%), rgb(245 196 81 / 3%) 45%, transparent) !important; }
+#app .card.tw tbody tr:nth-child(1) td:first-child { box-shadow: inset 4px 0 #F5C451 !important; }
+#app .card.tw tbody tr:nth-child(2) td:first-child { box-shadow: inset 4px 0 #22E08A !important; }
+#app .card.tw tbody tr:nth-child(3) td:first-child { box-shadow: inset 4px 0 #22E08A !important; }
+#app .card.tw tbody tr:nth-child(4) td:first-child { box-shadow: inset 4px 0 #F5C451 !important; }
 #app .card.tw .pts { color: #FFE08A !important; font-weight: 900 !important; }
-#app .card.tw .pos { color: #ECF5FF; background: #17243B; border: 1px solid rgb(113 155 202 / 22%); }
-#app .card.tw tbody tr:nth-child(1) .pos { color: var(--krd-gold-ink) !important; background: #FFD166 !important; border-color: #FFE5A3 !important; }
+#app .card.tw .pos { color: #ECF5FF; background: #1A2721; border: 1px solid rgb(245 196 81 / 22%); }
+#app .card.tw tbody tr:nth-child(1) .pos { color: var(--krd-gold-ink) !important; background: #F5C451 !important; border-color: #FFE5A3 !important; }
 
 /* Awards and podium receive a clear accent, not another generic dark card. */
-#app .sh + div > .card:nth-child(1) { --award-accent: #43C9FF; }
-#app .sh + div > .card:nth-child(2) { --award-accent: #FFD166; }
-#app .sh + div > .card:nth-child(3) { --award-accent: #53E2B1; }
+#app .sh + div > .card:nth-child(1) { --award-accent: #22E08A; }
+#app .sh + div > .card:nth-child(2) { --award-accent: #F5C451; }
+#app .sh + div > .card:nth-child(3) { --award-accent: #22E08A; }
 #app .sh + div > .card:nth-child(-n+3) {
   border-top: 2px solid var(--award-accent) !important;
   box-shadow: inset 0 12px 36px color-mix(in srgb, var(--award-accent) 8%, transparent), var(--krd-shadow) !important;
 }
 #krdPodium {
   padding: 17px !important;
-  background: linear-gradient(115deg, #111A2D, #10233A 55%, #19152F) !important;
-  border: 1px solid rgb(67 201 255 / 35%) !important;
+  background: linear-gradient(115deg, #131D18, #12221C 55%, #1A1C16) !important;
+  border: 1px solid rgb(245 196 81 / 35%) !important;
   border-radius: 18px !important;
 }
-#krdOddsPanel { border: 1px solid rgb(168 121 255 / 34%) !important; background: linear-gradient(140deg, #12172A, #101A2D) !important; }
+#krdOddsPanel { border: 1px solid rgb(245 196 81 / 34%) !important; background: linear-gradient(140deg, #131C18, #121C18) !important; }
 
 /* Buttons: channel controls, selected tabs, accessible contrast. */
 #app button, #krdStudioHeader button, #krdStaticKuralarWrapper button {
   min-height: 40px;
-  color: #F5F8FF !important;
-  background: linear-gradient(180deg, #172740, #101A2D) !important;
-  border: 1px solid rgb(108 151 198 / 34%) !important;
+  color: #F7F5EE !important;
+  background: linear-gradient(180deg, #1C2B24, #121C18) !important;
+  border: 1px solid rgb(245 196 81 / 34%) !important;
   border-radius: 999px !important;
   font-weight: 700;
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
 }
 #app button.pri, #app .tabs .on, #app button.on {
   color: #061522 !important;
-  background: linear-gradient(110deg, #8BE2FF, #43C9FF) !important;
-  border-color: #8BE2FF !important;
-  box-shadow: 0 0 20px rgb(67 201 255 / 22%) !important;
+  background: linear-gradient(110deg, #FDE68A, #22E08A) !important;
+  border-color: #FDE68A !important;
+  box-shadow: 0 0 20px rgb(245 196 81 / 22%) !important;
   animation: none !important;
 }
 #app button.dng { color: #FFDDE2 !important; background: rgb(255 76 112 / 16%) !important; border-color: rgb(255 102 122 / 38%) !important; }
 #krdStaticKuralarWrapper {
   overflow: hidden;
-  background: linear-gradient(120deg, #111A2D, #0D1D31 55%, #17152C) !important;
-  border: 1px solid rgb(168 121 255 / 34%) !important;
+  background: linear-gradient(120deg, #131D18, #11221B 55%, #181E17) !important;
+  border: 1px solid rgb(245 196 81 / 34%) !important;
   border-radius: 18px !important;
 }
 
@@ -419,15 +419,15 @@ body { line-height: 1.5; }
   max-height: 320px !important;
   margin: 16px auto 24px !important;
   color: var(--tx) !important;
-  background: linear-gradient(145deg, #0D182B, #0A1120) !important;
-  border: 1px solid rgb(67 201 255 / 28%) !important;
+  background: linear-gradient(145deg, #121C18, #0D1411) !important;
+  border: 1px solid rgb(245 196 81 / 28%) !important;
   border-radius: 18px !important;
   box-shadow: var(--krd-shadow) !important;
   z-index: auto !important;
 }
-#krdChatBox .krd-chat-head { color: var(--tx); background: linear-gradient(100deg, #142641, #121C31) !important; }
+#krdChatBox .krd-chat-head { color: var(--tx); background: linear-gradient(100deg, #182821, #131E19) !important; }
 #krdChatMsgs { min-height: 0; }
-#krdChatInput { color: var(--tx) !important; background: #080F1C !important; border-color: #344A69 !important; }
+#krdChatInput { color: var(--tx) !important; background: #0B120F !important; border-color: rgba(245,196,81,0.28) !important; }
 #krdOfficialRulesCard {
   position: relative !important;
   inset: auto !important;
@@ -439,13 +439,13 @@ body { line-height: 1.5; }
   padding: clamp(16px, 2.4vw, 24px) !important;
   color: var(--tx) !important;
   background:
-    radial-gradient(ellipse at 100% 0%, rgb(168 121 255 / 9%), transparent 42%),
-    linear-gradient(145deg, #111A2D, #0B1321) !important;
-  border: 1px solid rgb(86 126 178 / 36%) !important;
+    radial-gradient(ellipse at 100% 0%, rgb(245 196 81 / 9%), transparent 42%),
+    linear-gradient(145deg, #131D18, #0E1612) !important;
+  border: 1px solid rgb(245 196 81 / 36%) !important;
   border-radius: 18px !important;
   box-shadow: var(--krd-shadow) !important;
 }
-#krdOfficialRulesCard > div:first-child { border-color: rgb(67 201 255 / 24%) !important; }
+#krdOfficialRulesCard > div:first-child { border-color: rgb(245 196 81 / 24%) !important; }
 #krdOfficialRulesCard > div:first-child > div:first-child { color: #FFE08A !important; }
 
 /* Gentle GPU-friendly micro-interactions; no animated full-screen filters. */
@@ -456,13 +456,13 @@ body { line-height: 1.5; }
 @media (hover:hover) and (pointer:fine) {
   #app .card:not(.tw):hover, #app .st:hover, #app .m:hover, #app .rem-card:hover, #app .disc-card:hover {
     transform: translateY(-3px);
-    border-color: rgb(67 201 255 / 65%) !important;
-    box-shadow: var(--krd-shadow-pop), 0 0 26px rgb(67 201 255 / 12%) !important;
+    border-color: rgb(245 196 81 / 65%) !important;
+    box-shadow: var(--krd-shadow-pop), 0 0 26px rgb(245 196 81 / 12%) !important;
   }
   #app button:hover, #krdStudioHeader button:hover, #krdStaticKuralarWrapper button:hover {
     transform: translateY(-1px);
     border-color: var(--krd-cyan) !important;
-    box-shadow: 0 0 18px rgb(67 201 255 / 14%);
+    box-shadow: 0 0 18px rgb(245 196 81 / 14%);
   }
 }
 @media (max-width: 720px) {
@@ -471,7 +471,7 @@ body { line-height: 1.5; }
   .krd-studio-top-row { align-items: flex-start !important; flex-wrap: wrap; }
   .krd-studio-actions { width: 100%; }
   #app .card.tw { overflow-x: auto !important; }
-  #app .card.tw table { min-width: 760px; }
+  #app .card.tw table { min-width: 340px; }
   #app .m { gap: 7px; padding: 13px 9px !important; }
   #app .m .sc { min-width: 78px; padding: 9px 6px !important; }
   #krdChatBox, #krdOfficialRulesCard { width: calc(100% - 20px) !important; }
@@ -503,15 +503,15 @@ body { line-height: 1.5; }
   max-height: min(88dvh, 720px);
   overflow: auto;
   padding: clamp(22px, 5vw, 34px);
-  color: #F5F8FF;
-  background: radial-gradient(ellipse at 100% 0%, rgb(67 201 255 / 14%), transparent 40%), linear-gradient(145deg, #121E34, #0A1120 78%);
-  border: 1px solid rgb(67 201 255 / 40%);
+  color: #F7F5EE;
+  background: radial-gradient(ellipse at 100% 0%, rgb(245 196 81 / 14%), transparent 40%), linear-gradient(145deg, #18241E, #0D1411 78%);
+  border: 1px solid rgb(245 196 81 / 40%);
   border-radius: 22px;
   box-shadow: 0 30px 90px rgb(0 0 0 / 62%), inset 0 1px rgb(255 255 255 / 7%);
 }
 .krd-notif-kicker { color: var(--krd-cyan-soft); font-size: .68rem; font-weight: 900; letter-spacing: .18em; }
 .krd-notif-dialog h2 { margin: 7px 0 4px; color: #FFF; font-size: clamp(1.6rem, 5vw, 2.2rem); }
-.krd-notif-dialog > p { margin: 0; color: #BDCAE0; font-size: .9rem; }
+.krd-notif-dialog > p { margin: 0; color: #B9C4BD; font-size: .9rem; }
 .krd-notif-close {
   position: absolute;
   top: 14px;
@@ -522,7 +522,7 @@ body { line-height: 1.5; }
   place-items: center;
   color: #EAF5FF;
   background: #182842;
-  border: 1px solid #344A69;
+  border: 1px solid rgba(245,196,81,0.28);
   border-radius: 50%;
   font-size: 1.45rem;
   cursor: pointer;
@@ -534,7 +534,7 @@ body { line-height: 1.5; }
   justify-content: space-between;
   gap: 16px;
   padding: 14px 15px;
-  color: #F5F8FF;
+  color: #F7F5EE;
   background: rgb(255 255 255 / 3%);
   border: 1px solid #304461;
   border-radius: 14px;
@@ -542,13 +542,13 @@ body { line-height: 1.5; }
 }
 .krd-notif-option span { display: grid; gap: 4px; }
 .krd-notif-option b { font-size: .9rem; }
-.krd-notif-option small { color: #BDCAE0; font-size: .76rem; line-height: 1.4; }
-.krd-notif-option input { width: 21px; height: 21px; flex: 0 0 auto; accent-color: #43C9FF; }
+.krd-notif-option small { color: #B9C4BD; font-size: .76rem; line-height: 1.4; }
+.krd-notif-option input { width: 21px; height: 21px; flex: 0 0 auto; accent-color: #22E08A; }
 .krd-notif-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
 .krd-notif-actions button { min-height: 42px; padding: 10px 16px; border-radius: 999px; font-weight: 800; cursor: pointer; }
-.krd-notif-save { color: #061522; background: linear-gradient(110deg, #8BE2FF, #43C9FF); border: 1px solid #8BE2FF; }
+.krd-notif-save { color: #061522; background: linear-gradient(110deg, #FDE68A, #22E08A); border: 1px solid #FDE68A; }
 .krd-notif-save:disabled { opacity: .65; cursor: wait; }
-.krd-notif-cancel { color: #EAF5FF; background: #15243A; border: 1px solid #344A69; }
+.krd-notif-cancel { color: #EAF5FF; background: #15243A; border: 1px solid rgba(245,196,81,0.28); }
 .krd-notif-foot { margin-top: 14px; color: #A8B9D0; font-size: .72rem; }
 
 /* Unified, scrollable team detail with season and player panels */
@@ -566,55 +566,55 @@ body { line-height: 1.5; }
   overflow: visible !important;
   gap: 14px !important;
   padding: clamp(18px, 3vw, 28px) !important;
-  color: #F5F8FF !important;
-  background: radial-gradient(ellipse at 100% 0%, rgb(67 201 255 / 10%), transparent 38%), linear-gradient(145deg, #101B30, #09111F) !important;
-  border: 1px solid rgb(67 201 255 / 36%) !important;
+  color: #F7F5EE !important;
+  background: radial-gradient(ellipse at 100% 0%, rgb(245 196 81 / 10%), transparent 38%), linear-gradient(145deg, #101B30, #09111F) !important;
+  border: 1px solid rgb(245 196 81 / 36%) !important;
   border-radius: 22px !important;
   box-shadow: 0 28px 80px rgb(0 0 0 / 62%), inset 0 1px rgb(255 255 255 / 6%) !important;
 }
-.krd-team-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid rgb(67 201 255 / 20%); }
-.krd-team-profile-head button { width: 40px; height: 40px; flex: 0 0 auto; color: #F5F8FF; background: #182842; border: 1px solid #344A69; border-radius: 50%; font-size: 1.1rem; }
-.krd-team-season-label { color: #8BE2FF; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+.krd-team-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid rgb(245 196 81 / 20%); }
+.krd-team-profile-head button { width: 40px; height: 40px; flex: 0 0 auto; color: #F7F5EE; background: #182842; border: 1px solid rgba(245,196,81,0.28); border-radius: 50%; font-size: 1.1rem; }
+.krd-team-season-label { color: #FDE68A; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
 .krd-team-profile-name { margin-top: 3px; color: #FFF; font: 900 clamp(1.8rem, 5vw, 2.7rem)/1.05 "Barlow Condensed", Inter, sans-serif; }
 .krd-team-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; }
 .krd-team-summary > div { display: grid; gap: 3px; padding: 12px; background: linear-gradient(145deg, #162640, #101A2C); border: 1px solid #304561; border-radius: 13px; }
-.krd-team-summary small { color: #BDCAE0; font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.krd-team-summary small { color: #B9C4BD; font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .krd-team-summary b { color: #FFE08A; font-size: clamp(1.15rem, 3vw, 1.5rem); font-variant-numeric: tabular-nums; }
 .krd-team-form-block, .krd-team-profile-section { padding: 14px; background: rgb(255 255 255 / 2.5%); border: 1px solid rgb(74 103 140 / 42%); border-radius: 15px; }
 .krd-team-section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: #EAF5FF; font-size: .91rem; font-weight: 900; }
-.krd-team-section-title > span, .krd-team-section-title > small { color: #BDCAE0; font-size: .72rem; font-weight: 700; }
+.krd-team-section-title > span, .krd-team-section-title > small { color: #B9C4BD; font-size: .72rem; font-weight: 700; }
 .krd-wdl-bar { height: 10px !important; }
-.krd-team-rate-grid { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 9px; color: #BDCAE0; font-size: .77rem; }
-.krd-team-rate-grid b { color: #F5F8FF; font-variant-numeric: tabular-nums; }
+.krd-team-rate-grid { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 9px; color: #B9C4BD; font-size: .77rem; }
+.krd-team-rate-grid b { color: #F7F5EE; font-variant-numeric: tabular-nums; }
 .krd-team-player-list { display: grid; gap: 6px; }
 .krd-team-player-row { display: grid; grid-template-columns: 30px minmax(0,1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; background: #0C1627; border: 1px solid rgb(63 91 128 / 34%); border-radius: 10px; color: #D8E7F8; font-size: .78rem; }
-.krd-team-player-row > b { overflow: hidden; color: #F5F8FF; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+.krd-team-player-row > b { overflow: hidden; color: #F7F5EE; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
 .krd-team-player-row > span:not(.krd-team-player-rank) { color: #C5D9EE; font-variant-numeric: tabular-nums; }
-.krd-team-player-rank { display: grid; width: 25px; height: 25px; place-items: center; color: #061522; background: #43C9FF; border-radius: 8px; font-weight: 900; }
+.krd-team-player-rank { display: grid; width: 25px; height: 25px; place-items: center; color: #061522; background: #22E08A; border-radius: 8px; font-weight: 900; }
 .krd-team-upcoming { display: flex; flex-wrap: wrap; gap: 6px; }
 .krd-team-results, .krd-team-history-list { display: grid; gap: 6px; }
-.krd-team-result { display: grid; grid-template-columns: 78px 60px minmax(0,1fr) 25px; align-items: center; gap: 9px; padding: 8px 10px; color: #DAE8F8; background: #0C1627; border: 1px solid rgb(63 91 128 / 34%); border-left: 3px solid #43C9FF; border-radius: 10px; font-size: .76rem; }
-.krd-team-result.win { border-left-color: #53E2B1; }
+.krd-team-result { display: grid; grid-template-columns: 78px 60px minmax(0,1fr) 25px; align-items: center; gap: 9px; padding: 8px 10px; color: #DAE8F8; background: #0C1627; border: 1px solid rgb(63 91 128 / 34%); border-left: 3px solid #22E08A; border-radius: 10px; font-size: .76rem; }
+.krd-team-result.win { border-left-color: #22E08A; }
 .krd-team-result.loss { border-left-color: #FF667A; }
-.krd-team-result.draw { border-left-color: #FFD166; }
-.krd-team-result > span:first-child { color: #BDCAE0; font-size: .67rem; font-weight: 800; letter-spacing: .04em; }
+.krd-team-result.draw { border-left-color: #F5C451; }
+.krd-team-result > span:first-child { color: #B9C4BD; font-size: .67rem; font-weight: 800; letter-spacing: .04em; }
 .krd-team-result > b { color: #FFE08A; font-size: .95rem; font-variant-numeric: tabular-nums; }
 .krd-team-result > span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.krd-team-result > i { color: #53E2B1; font-style: normal; font-weight: 900; text-align: center; }
+.krd-team-result > i { color: #22E08A; font-style: normal; font-weight: 900; text-align: center; }
 .krd-team-result.loss > i { color: #FF8797; }
-.krd-team-result.draw > i { color: #FFD166; }
-.krd-team-history-card { padding: 11px; background: linear-gradient(110deg, rgb(79 125 255 / 8%), rgb(67 201 255 / 3%)); border: 1px solid rgb(86 126 178 / 30%); border-radius: 12px; }
+.krd-team-result.draw > i { color: #F5C451; }
+.krd-team-history-card { padding: 11px; background: linear-gradient(110deg, rgb(34 224 138 / 8%), rgb(245 196 81 / 3%)); border: 1px solid rgb(245 196 81 / 30%); border-radius: 12px; }
 .krd-team-history-head, .krd-team-history-stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 12px; }
-.krd-team-history-head b { color: #F5F8FF; font-size: .83rem; }
+.krd-team-history-head b { color: #F7F5EE; font-size: .83rem; }
 .krd-team-history-head span { color: #FFE08A; font-size: .71rem; font-weight: 800; }
 .krd-team-history-stats { justify-content: flex-start; margin-top: 8px; color: #C5D7EA; font-size: .7rem; }
-.krd-team-history-stats b { color: #8BE2FF; }
+.krd-team-history-stats b { color: #FDE68A; }
 .krd-team-history-results { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .krd-team-history-result { padding: 4px 7px; color: #D8E7F8; background: #0A1321; border: 1px solid #304461; border-radius: 7px; font-size: .65rem; }
 .krd-team-history-result.win { border-color: rgb(83 226 177 / 45%); }
 .krd-team-history-result.loss { border-color: rgb(255 102 122 / 45%); }
 .krd-team-history-result.draw { border-color: rgb(255 209 102 / 45%); }
-.krd-team-history-legacy, .krd-team-empty { color: #BDCAE0; font-size: .75rem; }
+.krd-team-history-legacy, .krd-team-empty { color: #B9C4BD; font-size: .75rem; }
 @media (max-width: 560px) {
   .krd-notif-overlay { padding: 10px; }
   .krd-team-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -682,7 +682,7 @@ body { line-height: 1.5; }
   min-width: 76px !important;
   min-height: 46px !important;
   padding: 0 11px !important;
-  color: #F5F8FF !important;
+  color: #F7F5EE !important;
   background: linear-gradient(145deg, #263B5A, #14243B) !important;
   border: 1px solid #6B85A8 !important;
   border-radius: 12px !important;
@@ -691,7 +691,7 @@ body { line-height: 1.5; }
 }
 #krdTeamModal .krd-team-profile-close span { font-size: 1.5rem; font-weight: 700; line-height: 1; }
 #krdTeamModal .krd-team-profile-close small { color: #D7E7F8; font-size: .62rem; font-weight: 900; letter-spacing: .08em; }
-#krdTeamModal .krd-team-profile-close:hover { border-color: #8BE2FF !important; background: #1C3554 !important; }
+#krdTeamModal .krd-team-profile-close:hover { border-color: #FDE68A !important; background: #1C3554 !important; }
 body.krd-modal-open { overflow: hidden !important; }
 @media (max-width: 600px) {
   #krdTeamModal,
