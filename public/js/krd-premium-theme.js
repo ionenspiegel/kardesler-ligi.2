@@ -643,3 +643,124 @@
   }
   setInterval(watchGoals, 1500);
 })();
+
+/* __KRD_AUDIT_POLISH_V28__ */
+(function () {
+  if (document.getElementById('krdAuditPolishV28')) return;
+  var s = document.createElement('style');
+  s.id = 'krdAuditPolishV28';
+  s.textContent = [
+    /* CANLI AKIS: disari tasmasin, yazi cakismasin, skorlar parlak okunsun */
+    '#krdLiveTickerBar {',
+    '  width: calc(100% - 20px) !important;',
+    '  max-width: 1036px !important;',
+    '  height: 42px !important;',
+    '  min-height: 42px !important;',
+    '  max-height: 42px !important;',
+    '  margin: 10px auto !important;',
+    '  box-sizing: border-box !important;',
+    '  display: flex !important;',
+    '  flex-wrap: nowrap !important;',
+    '  align-items: stretch !important;',
+    '  overflow: hidden !important;',
+    '  background: linear-gradient(90deg, #101814, #12211b 55%, #111815) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.36) !important;',
+    '  border-radius: 13px !important;',
+    '}',
+    '#krdLiveTickerBar .krd-ticker-label {',
+    '  position: relative !important;',
+    '  z-index: 40 !important;',
+    '  flex: 0 0 auto !important;',
+    '  display: inline-flex !important;',
+    '  align-items: center !important;',
+    '  gap: 7px !important;',
+    '  padding: 0 12px !important;',
+    '  background: linear-gradient(112deg, #fde68a 0%, #f5c451 58%, #d99b18 100%) !important;',
+    '  color: #161103 !important;',
+    '  font-weight: 900 !important;',
+    '  box-shadow: 6px 0 16px rgba(8, 12, 10, 0.92) !important;',
+    '}',
+    '#krdLiveTickerBar .krd-ticker-viewport {',
+    '  position: relative !important;',
+    '  z-index: 1 !important;',
+    '  flex: 1 1 0% !important;',
+    '  min-width: 0 !important;',
+    '  width: 0 !important;',
+    '  overflow: hidden !important;',
+    '  contain: strict !important;',
+    '  clip-path: inset(0) !important;',
+    '  -webkit-clip-path: inset(0) !important;',
+    '  display: flex !important;',
+    '  align-items: center !important;',
+    '  background: rgba(11, 17, 14, 0.96) !important;',
+    '}',
+    '#krdLiveTickerBar .krd-ticker-track, #krdLiveTickerBar .krd-tick-item {',
+    '  color: #f7f5ee !important;',
+    '  font-weight: 700 !important;',
+    '  opacity: 1 !important;',
+    '}',
+    '#krdLiveTickerBar .krd-tick-item b { color: #fde68a !important; }',
+
+    /* Kalan tum lacivert/mavi/cyan bilesenler -> Sicak Antrasit / Altin / Zumrut */
+    '#krdProducerBar, .krd-producer-bar, #krdTopCreatorBar,',
+    '#krdFcmBanner, .krd-fcm-bar, #krdPushStatusCard, .krd-push-card,',
+    '#krdOfficialRulesCard, #krdStaticKuralarWrapper, #krdOddsPanel, #krdPodium,',
+    '#krdProHub, #krdProHub .krdp-card, #krdProHub .krdp-stat, #krdProHub .krdp-mini,',
+    '.krdp-modal, .krdp-modal-box, .krdp-dialog, .ov .modal, #krdArchiveModal .modal {',
+    '  background: linear-gradient(158deg, #16231d 0%, #0e1612 72%) !important;',
+    '  border-color: rgba(245, 196, 81, 0.3) !important;',
+    '  color: #f7f5ee !important;',
+    '}',
+    '#krdProHub select, .krdp-modal select, .ov select {',
+    '  background: #0d1411 !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.34) !important;',
+    '  color: #f7f5ee !important;',
+    '}',
+    '#krdScrollTopBtn, #krdBackToTop, #krdQuickRefreshBtn, .krd-yt-pill {',
+    '  background: linear-gradient(145deg, #182620, #0f1814) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.42) !important;',
+    '  color: #fde68a !important;',
+    '}',
+
+    /* Disiplin Kurulu: tek kart olunca sola sikismasin */
+    '.disc-grid, #app .disc-grid {',
+    '  display: grid !important;',
+    '  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;',
+    '  gap: 12px !important;',
+    '}',
+
+    /* Mac tepki emojileri: tek yatay sira */
+    '.krdp-react-row, .krd-react-bar {',
+    '  display: flex !important;',
+    '  flex-wrap: nowrap !important;',
+    '  align-items: center !important;',
+    '  gap: 5px !important;',
+    '  overflow-x: auto !important;',
+    '  justify-content: flex-start !important;',
+    '}',
+
+    /* Arsiv modali masaustunde genis acilsin, M/AG/YG/AV/P kesilmesin */
+    '@media (min-width: 760px) {',
+    '  .ov .modal, .ov > div { max-width: 820px !important; width: min(820px, 94vw) !important; }',
+    '}',
+
+    /* Kapatma ikonlari bozuk kutucuk (▯) olarak cikmasin */
+    '.ov button, #krdClosePlayerModal, .krdp-close, [aria-label="Kapat"] {',
+    '  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(s);
+
+  /* Escape tusuyla acik modallari kapat */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var pm = document.getElementById('krdPlayerModal');
+    if (pm) { pm.remove(); return; }
+    var closeBtn = document.querySelector('.ov .modal button[aria-label="Kapat"], .ov button.krdp-close, #krdProModal .krdp-close');
+    if (closeBtn) { closeBtn.click(); return; }
+    if (typeof window.archView !== 'undefined' && window.archView) {
+      window.archView = null;
+      if (typeof window.render === 'function') window.render();
+    }
+  });
+})();

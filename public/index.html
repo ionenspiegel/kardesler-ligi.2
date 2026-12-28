@@ -4632,7 +4632,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=18b14b17-perf-v1"></script>
+<script defer src="/krd-master.js?v=817ed305-perf-v1"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -7030,7 +7030,7 @@ if ('serviceWorker' in navigator) {
     // Sadece Hikâye Kartı modalıysa çalış
     var titleEl = modal.querySelector('.top b, h3, h2');
     var titleTxt = titleEl ? (titleEl.textContent || '') : '';
-    if (!/Hik[âa]ye|Kart|Puan\s*Durumu|Payla[şs]/i.test(titleTxt) && !canvas) return;
+    if (!/Hik[âa]ye|Payla[şs]/i.test(titleTxt) || /Final\s*Puan\s*Durumu|Şampiyon/i.test(titleTxt)) return;
 
     modal.dataset.krdTikTokEnhanced = '1';
     if (titleEl && !/TikTok/i.test(titleEl.textContent)) {
@@ -10206,7 +10206,7 @@ if ('serviceWorker' in navigator) {
     }
   }
 </style>
-<script src="/js/krd-premium-theme.js?v=21a86baa" defer></script>
+<script src="/js/krd-premium-theme.js?v=a515cc9f" defer></script>
 <style id="krdKaydirmaFix">
   body { overflow: visible !important; }
 </style>

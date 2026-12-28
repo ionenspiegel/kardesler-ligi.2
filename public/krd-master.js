@@ -830,7 +830,7 @@
 })();
 
 
-// --- KRD PES LIGI SEZON 2027: HUKMEN 3-0 & HERKESIN KALAN MACI ---
+// --- KRD PES LIGI 4. SEZON: HUKMEN 3-0 & HERKESIN KALAN MACI ---
 (function krdSeason2027Engine() {
   if (typeof window === 'undefined') return;
   const REMOVED_PLAYERS = new Set(['mert', 'omer', 'ömer']);
@@ -915,7 +915,7 @@
 
 
 
-// --- KRD PES LIGI SEZON 2027: TEMIZ HUKMEN (3-0) & BUTON YERLESIMI ---
+// --- KRD PES LIGI 4. SEZON: TEMIZ HUKMEN (3-0) & BUTON YERLESIMI ---
 (function krdCleanSeason2027Fix() {
   if (typeof window === 'undefined') return;
   const EXCLUDED = ['mert', 'omer', 'ömer'];
@@ -1123,11 +1123,11 @@
     if (_ct) {
       items.unshift('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> 📢 ' + _ct.replace(/[<>&]/g, '') + '</span>');
     }
-    items.push('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ SEZON 2027 CANLI YAYIN AKIŞI AKTİF</span>');
+    items.push('<span class="krd-tick-item krd-tick-live"><span class="krd-dot-live"></span> KRD PES LİGİ 4. SEZON CANLI YAYIN AKIŞI AKTİF</span>');
     }
 
     const hero = Array.from(document.querySelectorAll('section, div')).find(el =>
-      (el.textContent || '').includes('KRD PES LİGİ') && (el.textContent || '').includes('Sezon 2027')
+      (el.textContent || '').includes('KRD PES LİGİ') && (el.textContent || '').includes('4. SEZON')
     );
     const host = hero ? hero.parentElement : (document.getElementById('main-content') || document.body);
     if (!host) return;
@@ -1630,39 +1630,61 @@
     var existing = document.getElementById('krdPlayerModal');
     if (existing) existing.remove();
 
-    var data = window.__lastLeagueData || window.DATA || {};
+    var data = (window.S && Array.isArray(window.S.matches) && window.S.matches.length)
+      ? window.S
+      : (window.__lastLeagueData || window.DATA || {});
+    var teams = Array.isArray(data.teams) ? data.teams : [];
     var matches = Array.isArray(data.matches) ? data.matches : [];
+
+    var norm = function(s) { return String(s || '').trim().toLocaleLowerCase('tr-TR'); };
+    var pNorm = norm(playerName);
+    var teamObj = teams.find(function(t) { return norm(t.name) === pNorm || norm(t.name).indexOf(pNorm) === 0; });
+    var tId = teamObj ? Number(teamObj.id) : null;
+    var displayName = teamObj ? teamObj.name : playerName;
+
+    var nameOf = function(idOrName) {
+      if (typeof idOrName === 'string' && isNaN(Number(idOrName))) return idOrName;
+      var found = teams.find(function(t) { return Number(t.id) === Number(idOrName); });
+      return found ? found.name : String(idOrName || 'Takım');
+    };
+
     var played = matches.filter(function(m) {
-      return m && m.played && (m.home === playerName || m.away === playerName || m.h === playerName || m.a === playerName);
+      if (!m || !m.played) return false;
+      if (tId != null && m.home_id != null && m.away_id != null) {
+        return Number(m.home_id) === tId || Number(m.away_id) === tId;
+      }
+      var hn = norm(m.home || m.h);
+      var an = norm(m.away || m.a);
+      return hn === pNorm || an === pNorm;
+    }).sort(function(a, b) {
+      return (Number(a.week) || 0) - (Number(b.week) || 0) || (Number(a.id) || 0) - (Number(b.id) || 0);
     });
 
     var w = 0, d = 0, l = 0, gf = 0, ga = 0;
     var recentHtml = '';
     played.slice(-6).reverse().forEach(function(m) {
-      var h = m.home || m.h, a = m.away || m.a;
-      var hs = Number(m.hs != null ? m.hs : m.hg) || 0;
-      var as = Number(m.as != null ? m.as : m.ag) || 0;
-      var isHome = (h === playerName);
+      var h = m.home_id != null ? nameOf(m.home_id) : (m.home || m.h);
+      var a = m.away_id != null ? nameOf(m.away_id) : (m.away || m.a);
+      var hs = Number(m.home_score != null ? m.home_score : (m.hs != null ? m.hs : m.hg)) || 0;
+      var as = Number(m.away_score != null ? m.away_score : (m.as != null ? m.as : m.ag)) || 0;
+      var isHome = (tId != null && m.home_id != null) ? (Number(m.home_id) === tId) : (norm(h) === pNorm);
       var myG = isHome ? hs : as, opG = isHome ? as : hs;
-      gf += myG; ga += opG;
-      var resBadge = '<span style="background:#64748b;color:#fff;padding:2px 6px;border-radius:5px;font-size:11px">B</span>';
-      if (myG > opG) { w++; resBadge = '<span style="background:#10b981;color:#fff;padding:2px 6px;border-radius:5px;font-size:11px">G</span>'; }
-      else if (myG < opG) { l++; resBadge = '<span style="background:#ef4444;color:#fff;padding:2px 6px;border-radius:5px;font-size:11px">M</span>'; }
-      else { d++; }
+      var resBadge = '<span style="background:rgba(245,196,81,0.2);color:#fde68a;border:1px solid rgba(245,196,81,0.4);padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800">B</span>';
+      if (myG > opG) { resBadge = '<span style="background:rgba(34,224,138,0.2);color:#6ee7b7;border:1px solid rgba(34,224,138,0.4);padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800">G</span>'; }
+      else if (myG < opG) { resBadge = '<span style="background:rgba(244,63,94,0.2);color:#fda4af;border:1px solid rgba(244,63,94,0.4);padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800">M</span>'; }
 
-      recentHtml += '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#1e293b;border-radius:8px;margin-bottom:6px;font-size:12px">' +
-        '<span><b>' + h + '</b> ' + hs + ' - ' + as + ' <b>' + a + '</b></span>' + resBadge +
+      recentHtml += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#192620;border:1px solid rgba(245,196,81,0.16);border-radius:10px;margin-bottom:6px;font-size:12px;color:#f7f5ee">' +
+        '<span><b>' + h + '</b> <span style="color:#fde68a;font-weight:800">' + hs + ' - ' + as + '</span> <b>' + a + '</b></span>' + resBadge +
       '</div>';
     });
 
-    // Tum maclardan toplam istatistik hesapla (son 6 disindakiler dahil)
-    w = 0; d = 0; l = 0; gf = 0; ga = 0;
     played.forEach(function(m) {
-      var h = m.home || m.h;
-      var hs = Number(m.hs != null ? m.hs : m.hg) || 0;
-      var as = Number(m.as != null ? m.as : m.ag) || 0;
-      var myG = (h === playerName) ? hs : as;
-      var opG = (h === playerName) ? as : hs;
+      var h = m.home_id != null ? nameOf(m.home_id) : (m.home || m.h);
+      var hs = Number(m.home_score != null ? m.home_score : (m.hs != null ? m.hs : m.hg)) || 0;
+      var as = Number(m.away_score != null ? m.away_score : (m.as != null ? m.as : m.ag)) || 0;
+      var isHome = (tId != null && m.home_id != null) ? (Number(m.home_id) === tId) : (norm(h) === pNorm);
+      var myG = isHome ? hs : as;
+      var opG = isHome ? as : hs;
       gf += myG; ga += opG;
       if (myG > opG) w++; else if (myG < opG) l++; else d++;
     });
@@ -1671,21 +1693,21 @@
 
     var modal = document.createElement('div');
     modal.id = 'krdPlayerModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,10,0.84);backdrop-filter:blur(8px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
     modal.innerHTML =
-      '<div style="width:100%;max-width:420px;background:#0f172a;border:1px solid rgba(56,189,248,0.4);border-radius:18px;padding:18px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.6)">' +
+      '<div style="width:100%;max-width:440px;background:linear-gradient(160deg,#15211b,#0c1310);border:1px solid rgba(245,196,81,0.38);border-radius:18px;padding:18px;color:#f7f5ee;box-shadow:0 24px 54px rgba(0,0,0,0.65)">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-          '<div><div style="font-size:11px;color:#38bdf8;font-weight:700">OYUNCU KARNESİ • SEZON 2027</div><h3 style="margin:2px 0 0;font-size:20px">' + playerName + '</h3></div>' +
-          '<button id="krdClosePlayerModal" style="background:#1e293b;color:#fff;border:none;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button>' +
+          '<div><div style="font-size:11px;color:#f5c451;font-weight:800;letter-spacing:.08em">OYUNCU KARNESİ • 4. SEZON</div><h3 style="margin:2px 0 0;font-size:20px;color:#fffdf7">' + displayName + '</h3></div>' +
+          '<button id="krdClosePlayerModal" type="button" aria-label="Kapat" style="font-family:system-ui,sans-serif;background:rgba(244,63,94,0.2);color:#ffe4e6;border:1px solid rgba(251,113,133,0.45);width:34px;height:34px;border-radius:10px;font-size:18px;line-height:1;cursor:pointer">×</button>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;text-align:center">' +
-          '<div style="background:#1e293b;padding:8px;border-radius:10px"><div style="font-size:10px;color:#94a3b8">MAÇ</div><b style="font-size:15px">' + played.length + '</b></div>' +
-          '<div style="background:#1e293b;padding:8px;border-radius:10px"><div style="font-size:10px;color:#94a3b8">G-B-M</div><b style="font-size:14px;color:#10b981">' + w + '-' + d + '-' + l + '</b></div>' +
-          '<div style="background:#1e293b;padding:8px;border-radius:10px"><div style="font-size:10px;color:#94a3b8">GOL</div><b style="font-size:14px;color:#38bdf8">' + gf + '/' + ga + '</b></div>' +
-          '<div style="background:#1e293b;padding:8px;border-radius:10px"><div style="font-size:10px;color:#94a3b8">GALİBİYET</div><b style="font-size:14px;color:#f59e0b">%' + winRate + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.18);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">MAÇ</div><b style="font-size:15px">' + played.length + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(34,224,138,0.22);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">G-B-M</div><b style="font-size:14px;color:#22e08a">' + w + '-' + d + '-' + l + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">GOL</div><b style="font-size:14px;color:#fde68a">' + gf + '/' + ga + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">GALİBİYET</div><b style="font-size:14px;color:#f5c451">%' + winRate + '</b></div>' +
         '</div>' +
-        '<div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:8px">Son Maç Performansı</div>' +
-        (recentHtml || '<div style="font-size:12px;color:#64748b">Henüz oynanmış maç kaydı bulunamadı.</div>') +
+        '<div style="font-size:12px;font-weight:800;color:#fde68a;margin-bottom:8px">Son Maç Performansı</div>' +
+        (recentHtml || '<div style="font-size:12px;color:#b9c4bd">Henüz oynanmış maç kaydı bulunamadı.</div>') +
       '</div>';
 
     document.body.appendChild(modal);
@@ -1736,7 +1758,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 52px sans-serif';
-    ctx.fillText('KRD PES LİGİ — SEZON 2027', 70, 155);
+    ctx.fillText('KRD PES LİGİ — 4. SEZON', 70, 155);
 
     // Puan tablosundan ilk 5 sirayi oku
     ctx.fillStyle = '#111827';
@@ -1784,7 +1806,7 @@
     ctx.font = 'bold 28px sans-serif';
     ctx.fillText('📰 HAFTANIN MANŞETİ & CANLI AKIŞ', 70, 825);
 
-    var tickerTxt = (window.__krdLiveTickerVal || 'KRD PES Ligi Sezon 2027 heyecanı tüm hızıyla devam ediyor!').trim();
+    var tickerTxt = (window.__krdLiveTickerVal || 'KRD PES Ligi 4. SEZON heyecanı tüm hızıyla devam ediyor!').trim();
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 30px sans-serif';
     var words = tickerTxt.split(' ');
@@ -1864,7 +1886,7 @@
     ctx.fillStyle = '#facc15';
     ctx.font = '900 26px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('KRD PES LİGİ • SEZON 2027 • MAÇ SONUCU', 540, 110);
+    ctx.fillText('KRD PES LİGİ • 4. SEZON • MAÇ SONUCU', 540, 110);
 
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 22px sans-serif';
