@@ -126,43 +126,48 @@
         font-size: 10px; font-weight: 900; align-items: center; justify-content: center;
         box-shadow: 0 2px 8px rgba(239,68,68,0.45);
       }
-      #krdLiveBanner {
-        position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 100050;
-        width: min(92vw, 430px); padding: 13px 15px; border-radius: 16px;
-        background: linear-gradient(145deg, rgba(11,17,14,0.97), rgba(18,29,23,0.97));
-        border: 1px solid rgba(245,196,81,0.55);
-        box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 24px rgba(34,224,138,0.16);
+      html body #krdLiveBanner {
+        position: fixed !important; top: 18px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 2147483647 !important;
+        width: min(92vw, 430px) !important; padding: 13px 15px !important; border-radius: 16px !important;
+        background: linear-gradient(145deg, rgba(11,17,14,0.98), rgba(18,29,23,0.98)) !important;
+        border: 1px solid rgba(245,196,81,0.55) !important;
+        box-shadow: 0 18px 46px rgba(0,0,0,0.68), 0 0 24px rgba(34,224,138,0.18) !important;
         display: none; cursor: pointer; animation: krdBannerIn .34s cubic-bezier(.22,1,.36,1);
         backdrop-filter: blur(12px);
       }
-      #krdNotifBackdrop {
-        position: fixed; inset: 0; z-index: 100040;
-        background: rgba(3,7,5,0.68); backdrop-filter: blur(6px);
+      html body #krdNotifBackdrop {
+        position: fixed !important; inset: 0 !important; z-index: 2147483645 !important;
+        background: rgba(3,7,5,0.72) !important; backdrop-filter: blur(6px);
         display: none; align-items: center; justify-content: center; padding: 14px;
       }
-      #krdNotifCenter {
+      html body #krdNotifCenter {
         width: min(96vw, 520px); max-height: 86vh; display: flex; flex-direction: column;
         border-radius: 20px; overflow: hidden;
-        background: linear-gradient(160deg, #0b110e 0%, #121c17 60%, #0a100d 100%);
-        border: 1px solid rgba(245,196,81,0.36);
-        box-shadow: 0 24px 64px rgba(0,0,0,0.72);
-        animation: krdNotifSlide .26s cubic-bezier(.22,1,.36,1);
+        background: linear-gradient(160deg, #0b110e 0%, #121c17 60%, #0a100d 100%) !important;
+        border: 1px solid rgba(245,196,81,0.38) !important;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+        animation: krdNotifSlide .24s cubic-bezier(.22,1,.36,1);
       }
       .krd-nc-head {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
         padding: 15px 17px; border-bottom: 1px solid rgba(245,196,81,0.16);
-        background: rgba(16,26,21,0.72);
+        background: rgba(16,26,21,0.78);
       }
       .krd-nc-controls {
         display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 16px;
-        border-bottom: 1px solid rgba(245,196,81,0.12); background: rgba(9,15,12,0.65);
+        border-bottom: 1px solid rgba(245,196,81,0.12); background: rgba(9,15,12,0.7);
       }
-      .krd-nc-chip {
-        padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; cursor: pointer;
-        border: 1px solid rgba(245,196,81,0.22); background: rgba(18,28,23,0.85); color: #b8ccc0;
-        transition: all .16s ease;
+      html body button#krdNcClose {
+        width: 34px !important; height: 34px !important; padding: 0 !important; border-radius: 10px !important;
+        background: rgba(245,196,81,0.14) !important; border: 1px solid rgba(245,196,81,0.38) !important;
+        color: #fde68a !important; font-size: 16px !important; font-weight: 900 !important; cursor: pointer !important;
       }
-      .krd-nc-chip.active { background: linear-gradient(135deg,#f5c451,#d49c24); color: #0b110e; border-color: #f5c451; }
+      html body button.krd-nc-chip {
+        padding: 6px 11px !important; border-radius: 999px !important; font-size: 11.5px !important; font-weight: 800 !important; cursor: pointer !important;
+        border: 1px solid rgba(245,196,81,0.24) !important; background: rgba(18,28,23,0.9) !important; color: #c2d4c9 !important;
+        transition: all .16s ease !important;
+      }
+      html body button.krd-nc-chip.active { background: linear-gradient(135deg,#f5c451,#d49c24) !important; color: #0b110e !important; border-color: #f5c451 !important; }
       .krd-nc-list { padding: 12px 15px; overflow-y: auto; display: grid; gap: 9px; flex: 1; }
       .krd-nc-item {
         padding: 12px 13px; border-radius: 14px; background: rgba(15,24,19,0.92);
@@ -347,6 +352,12 @@
     if (bg) bg.style.display = 'none';
   }
 
+  function toggleNotifCenter() {
+    const bg = document.getElementById('krdNotifBackdrop');
+    if (bg && bg.style.display === 'flex') closeNotifCenter();
+    else openNotifCenter();
+  }
+
   function mountBellPill() {
     injectStyles();
     if (document.getElementById('krdLiveBellPill')) return;
@@ -355,9 +366,13 @@
     pill.type = 'button';
     pill.title = 'Canlı Bildirim Merkezi';
     pill.innerHTML = '<span>🔔</span><span id="krdLiveBadge"></span>';
-    pill.onclick = openNotifCenter;
+    pill.onclick = toggleNotifCenter;
     document.body.appendChild(pill);
     updateBadge();
+    if (!window.__krdLiveEscBound) {
+      window.__krdLiveEscBound = true;
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotifCenter(); });
+    }
   }
 
   window.krdOpenNotifCenter = openNotifCenter;

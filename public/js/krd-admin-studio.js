@@ -227,7 +227,7 @@
     slot.dataset.krdLoaded = '1';
     try {
       const r = await fetch('/api/admin/krd-ai-control?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
+      if (!r.ok) { slot.dataset.krdLoaded = ''; return; }
       const d = await r.json();
       const s = d.stats || {};
       const apiCalls = Number(s.apiCalls || 0);
@@ -244,7 +244,9 @@
           </div>
         </div>
       `;
-    } catch {}
+    } catch {
+      slot.dataset.krdLoaded = '';
+    }
   }
 
   function scan() {
