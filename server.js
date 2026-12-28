@@ -2990,6 +2990,7 @@ const server = http.createServer(async (req, res) => {
     let raw = '';
     req.on('data', ch => { if (raw.length < 16384) raw += ch; });
     req.on('end', async () => {
+      let ep = '';
       try {
         if (!webpush) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'web-push yüklü değil' })); }
         if (!VAPID_PUBLIC) await initPush().catch(() => {});
@@ -2997,7 +2998,7 @@ const server = http.createServer(async (req, res) => {
         let b = {};
         try { b = JSON.parse(raw || '{}'); } catch {}
         let targetSub = (b && b.subscription && b.subscription.endpoint && b.subscription.keys) ? b.subscription : null;
-        const ep = String((b && b.endpoint) || (targetSub && targetSub.endpoint) || '').trim();
+        ep = String((b && b.endpoint) || (targetSub && targetSub.endpoint) || '').trim();
         if (!targetSub && ep) {
           const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='push_subs'`);
           let subs = [];
