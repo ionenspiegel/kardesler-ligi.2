@@ -344,14 +344,14 @@
 
     // 1. Aurora Acilis Butonu
     const fab = document.getElementById('krdAiFab');
-    if (fab && !fab.querySelector('.krd-fab-shell')) {
+    if (fab && !fab.querySelector('.krd-fab-text')) {
       fab.innerHTML =
         '<div class="krd-fab-shell">' +
           '<div class="krd-fab-inner">' +
             '<div class="krd-fab-orb">' +
               '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2L14.8 8.8L22 12L14.8 15.2L12 22L9.2 15.2L2 12L9.2 8.8L12 2Z"/></svg>' +
             '</div>' +
-            '<div style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;">' +
+            '<div class="krd-fab-text" style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;flex:0 0 auto;">' +
               '<span class="krd-fab-title">KRD AI</span>' +
               '<span class="krd-fab-sub"><span class="krd-live-dot"></span> Canlı Lig Zekâsı</span>' +
             '</div>' +

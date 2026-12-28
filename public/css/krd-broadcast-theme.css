@@ -556,7 +556,7 @@ body { line-height: 1.5; }
   align-items: flex-start !important;
   overflow-y: auto !important;
   padding: max(18px, 4vh) 14px !important;
-  background: rgb(2 7 18 / 82%) !important;
+  background: rgba(6, 10, 8, 0.86) !important;
   backdrop-filter: blur(12px) !important;
 }
 #krdTeamModal .krd-tm-card {
@@ -567,22 +567,22 @@ body { line-height: 1.5; }
   gap: 14px !important;
   padding: clamp(18px, 3vw, 28px) !important;
   color: #F7F5EE !important;
-  background: radial-gradient(ellipse at 100% 0%, rgb(245 196 81 / 10%), transparent 38%), linear-gradient(145deg, #101B30, #09111F) !important;
-  border: 1px solid rgb(245 196 81 / 36%) !important;
+  background: radial-gradient(ellipse at 100% 0%, rgba(245, 196, 81, 0.1), transparent 40%), linear-gradient(155deg, #131f1a, #0b110e) !important;
+  border: 1px solid rgba(245, 196, 81, 0.36) !important;
   border-radius: 22px !important;
-  box-shadow: 0 28px 80px rgb(0 0 0 / 62%), inset 0 1px rgb(255 255 255 / 6%) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), inset 0 1px rgba(255, 255, 255, 0.06) !important;
 }
-.krd-team-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid rgb(245 196 81 / 20%); }
-.krd-team-profile-head button { width: 40px; height: 40px; flex: 0 0 auto; color: #F7F5EE; background: #182842; border: 1px solid rgba(245,196,81,0.28); border-radius: 50%; font-size: 1.1rem; }
+.krd-team-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid rgba(245, 196, 81, 0.22); }
+.krd-team-profile-head button { width: 40px; height: 40px; flex: 0 0 auto; color: #F7F5EE; background: rgba(244, 63, 94, 0.22); border: 1px solid rgba(251, 113, 133, 0.48); border-radius: 50%; font-size: 1.1rem; }
 .krd-team-season-label { color: #FDE68A; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
-.krd-team-profile-name { margin-top: 3px; color: #FFF; font: 900 clamp(1.8rem, 5vw, 2.7rem)/1.05 "Barlow Condensed", Inter, sans-serif; }
+.krd-team-profile-name { margin-top: 3px; color: #FFFDF7; font: 900 clamp(1.8rem, 5vw, 2.7rem)/1.05 "Barlow Condensed", Inter, sans-serif; }
 .krd-team-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; }
-.krd-team-summary > div { display: grid; gap: 3px; padding: 12px; background: linear-gradient(145deg, #162640, #101A2C); border: 1px solid #304561; border-radius: 13px; }
+.krd-team-summary > div { display: grid; gap: 3px; padding: 12px; background: linear-gradient(145deg, #16241d, #0f1814); border: 1px solid rgba(245, 196, 81, 0.24); border-radius: 13px; }
 .krd-team-summary small { color: #B9C4BD; font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .krd-team-summary b { color: #FFE08A; font-size: clamp(1.15rem, 3vw, 1.5rem); font-variant-numeric: tabular-nums; }
-.krd-team-form-block, .krd-team-profile-section { padding: 14px; background: rgb(255 255 255 / 2.5%); border: 1px solid rgb(74 103 140 / 42%); border-radius: 15px; }
-.krd-team-section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: #EAF5FF; font-size: .91rem; font-weight: 900; }
-.krd-team-section-title > span, .krd-team-section-title > small { color: #B9C4BD; font-size: .72rem; font-weight: 700; }
+.krd-team-form-block, .krd-team-profile-section { padding: 14px; background: rgba(20, 31, 26, 0.72); border: 1px solid rgba(245, 196, 81, 0.2); border-radius: 15px; }
+.krd-team-section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: #FFFDF7; font-size: .91rem; font-weight: 900; }
+.krd-team-section-title > span, .krd-team-section-title > small { color: #86efac; font-size: .72rem; font-weight: 700; }
 .krd-wdl-bar { height: 10px !important; }
 .krd-team-rate-grid { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 9px; color: #B9C4BD; font-size: .77rem; }
 .krd-team-rate-grid b { color: #F7F5EE; font-variant-numeric: tabular-nums; }
