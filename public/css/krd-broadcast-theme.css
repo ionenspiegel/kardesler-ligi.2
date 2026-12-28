@@ -668,7 +668,8 @@ body { line-height: 1.5; }
   min-height: 76px !important;
   margin: 0 -2px 14px !important;
   padding: max(12px, env(safe-area-inset-top)) 2px 12px !important;
-  background: linear-gradient(180deg, #101B30 82%, rgb(16 27 48 / 94%)) !important;
+  background: linear-gradient(180deg, #131f1a 82%, rgba(11, 17, 14, 0.96)) !important;
+  border-bottom: 1.5px solid rgba(245, 196, 81, 0.28) !important;
   backdrop-filter: blur(12px) !important;
 }
 #krdTeamModal .krd-team-profile-head > div { min-width: 0; }
@@ -680,18 +681,18 @@ body { line-height: 1.5; }
   justify-content: center !important;
   gap: 5px !important;
   min-width: 76px !important;
-  min-height: 46px !important;
-  padding: 0 11px !important;
-  color: #F7F5EE !important;
-  background: linear-gradient(145deg, #263B5A, #14243B) !important;
-  border: 1px solid #6B85A8 !important;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  color: #ffe4e6 !important;
+  background: linear-gradient(145deg, rgba(244, 63, 94, 0.26), rgba(159, 18, 57, 0.22)) !important;
+  border: 1px solid rgba(251, 113, 133, 0.5) !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 32%) !important;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 36%) !important;
   cursor: pointer !important;
 }
-#krdTeamModal .krd-team-profile-close span { font-size: 1.5rem; font-weight: 700; line-height: 1; }
-#krdTeamModal .krd-team-profile-close small { color: #D7E7F8; font-size: .62rem; font-weight: 900; letter-spacing: .08em; }
-#krdTeamModal .krd-team-profile-close:hover { border-color: #FDE68A !important; background: #1C3554 !important; }
+#krdTeamModal .krd-team-profile-close span { font-size: 1.45rem; font-weight: 700; line-height: 1; }
+#krdTeamModal .krd-team-profile-close small { color: #ffe4e6 !important; font-size: .62rem; font-weight: 900; letter-spacing: .08em; }
+#krdTeamModal .krd-team-profile-close:hover { border-color: #fda4af !important; background: linear-gradient(145deg, rgba(244, 63, 94, 0.42), rgba(159, 18, 57, 0.34)) !important; }
 body.krd-modal-open { overflow: hidden !important; }
 @media (max-width: 600px) {
   #krdTeamModal,

@@ -2444,7 +2444,11 @@ if(!events)startPolling();
       const exStr = String(extra || '');
       const detStr = String(entry.detail || '');
       const isExpectedAccessAuthErr = exStr.includes('/api/access/login') && /\[Sunucu 40[01]\]|Takım seçin|Oturum yetkisi reddedildi/i.test(detStr);
-      if (!exStr.includes('/api/krd-client-error') && !isExpectedAccessAuthErr) {
+      const isTransientOffline = (navigator.onLine === false) || /Bağlantı Hatası|Sunucuya ulaşılamıyor/i.test(detStr);
+      const prevNetErrAt = window.__krdLastNetErrPostAt || 0;
+      const shouldSkipBurst = isTransientOffline && (now - prevNetErrAt < 20000);
+      if (!exStr.includes('/api/krd-client-error') && !isExpectedAccessAuthErr && !shouldSkipBurst) {
+        if (isTransientOffline) window.__krdLastNetErrPostAt = now;
         origFetch('/api/krd-client-error', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

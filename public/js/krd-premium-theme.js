@@ -1117,3 +1117,74 @@ window.krdFilterFixtures = function (raw) {
   ].join('\n');
   document.head.appendChild(st);
 })();
+
+/* __KRD_POLISH_FIX_V36__ */
+(function () {
+  if (document.getElementById('krdPolishFixV36')) return;
+  var st = document.createElement('style');
+  st.id = 'krdPolishFixV36';
+  st.textContent = [
+    /* Toast ("Guncel veriler yuklendi"): saydam/mavi yerine tam opak antrasit-altin, basligin ustune binmesin */
+    '#toast, .toast, .krd-toast {',
+    '  position: fixed !important;',
+    '  top: auto !important;',
+    '  bottom: 84px !important;',
+    '  left: 50% !important;',
+    '  transform: translateX(-50%) !important;',
+    '  z-index: 2147483630 !important;',
+    '  max-width: min(340px, 88vw) !important;',
+    '  width: auto !important;',
+    '  padding: 10px 18px !important;',
+    '  background: linear-gradient(135deg, #13211b 0%, #0b110e 100%) !important;',
+    '  border: 1.5px solid var(--krd-my-team-color, #f5c451) !important;',
+    '  border-radius: 999px !important;',
+    '  color: #fffdf7 !important;',
+    '  font-size: 12.5px !important;',
+    '  font-weight: 800 !important;',
+    '  line-height: 1.25 !important;',
+    '  white-space: nowrap !important;',
+    '  box-shadow: 0 14px 36px rgba(0,0,0,0.72), 0 0 18px rgba(245,196,81,0.18) !important;',
+    '  backdrop-filter: blur(10px) !important;',
+    '}',
+
+    /* Takim Detay Modali dis kabuk (.krd-tm-card) kesin sicak tema */
+    '#krdTeamModal .krd-tm-card {',
+    '  background: linear-gradient(168deg, #131f1a 0%, #0b110e 65%, #080c0a 100%) !important;',
+    '  border: 1.5px solid rgba(245,196,81,0.34) !important;',
+    '  color: #f7f5ee !important;',
+    '}',
+
+    /* Sag ust Yenile & sag alt Yukari Cik butonlari */
+    '#krdQuickRefreshBtn, .krd-refresh-btn, #krdScrollTop, #krdScrollTopBtn, #scrollTopBtn, #krdBackToTop {',
+    '  background: linear-gradient(145deg, #16241d 0%, #0d1512 100%) !important;',
+    '  border: 1px solid rgba(245,196,81,0.42) !important;',
+    '  color: #fde68a !important;',
+    '  box-shadow: 0 8px 22px rgba(0,0,0,0.5) !important;',
+    '}',
+
+    /* Mobil Puan Tablosu: isimler O sutununa yapismasin, kesilme azalsin */
+    '@media (max-width: 899px) {',
+    '  #app .card.tw th:nth-child(2), #app .card.tw td:nth-child(2) {',
+    '    min-width: 102px !important;',
+    '    max-width: 126px !important;',
+    '    padding-right: 4px !important;',
+    '    overflow: hidden !important;',
+    '    text-overflow: ellipsis !important;',
+    '  }',
+    '  #app .card.tw th:nth-child(3), #app .card.tw td:nth-child(3),',
+    '  #app .card.tw th:nth-child(4), #app .card.tw td:nth-child(4),',
+    '  #app .card.tw th:nth-child(5), #app .card.tw td:nth-child(5),',
+    '  #app .card.tw th:nth-child(6), #app .card.tw td:nth-child(6),',
+    '  #app .card.tw th:nth-child(9), #app .card.tw td:nth-child(9),',
+    '  #app .card.tw th:nth-child(10), #app .card.tw td:nth-child(10) {',
+    '    width: 22px !important;',
+    '    min-width: 22px !important;',
+    '    font-size: 10.5px !important;',
+    '  }',
+    '  #app .card.tw th:last-child, #app .card.tw td:last-child {',
+    '    min-width: 88px !important;',
+    '  }',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
