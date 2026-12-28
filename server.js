@@ -115,17 +115,21 @@ async function init() {
   let schemaExists = true;
   try {
     await q(`SELECT 1 FROM ${SETTINGS} LIMIT 1`);
-  } catch (_) {
-    schemaExists = false;
+  } catch (e) {
+    if (e && e.code === '42P01') {
+      schemaExists = false;
+    } else {
+      throw e;
+    }
   }
   if (!schemaExists) {
     await tx(async t => {
       await t.run('SELECT pg_advisory_xact_lock(724119)');
       for (const s of DDL) await t.run(s);
       for (const [k, v] of Object.entries(DEF)) await t.run(`INSERT INTO ${SETTINGS}(k,v) VALUES($1,$2) ON CONFLICT DO NOTHING`, k, v);
+      await t.run(`CREATE INDEX IF NOT EXISTS ${MATCHES}_week_id_idx ON ${MATCHES}(week,id)`);
     });
   }
-  await run(`CREATE INDEX IF NOT EXISTS ${MATCHES}_week_id_idx ON ${MATCHES}(week,id)`);
   dbInitialized = true;
 }
 
