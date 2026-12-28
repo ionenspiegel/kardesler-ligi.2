@@ -1691,22 +1691,74 @@
     });
 
     var winRate = played.length ? Math.round((w / played.length) * 100) : 0;
+    var pts = w * 3 + d;
+    var teamClr = (teamObj && teamObj.color && /^#[0-9a-f]{3,8}$/i.test(teamObj.color)) ? teamObj.color : '#f5c451';
+
+    var chartHtml = '';
+    if (played.length >= 2) {
+      var cum = 0;
+      var series = played.map(function(m, idx) {
+        var h = m.home_id != null ? nameOf(m.home_id) : (m.home || m.h);
+        var hs = Number(m.home_score != null ? m.home_score : (m.hs != null ? m.hs : m.hg)) || 0;
+        var as = Number(m.away_score != null ? m.away_score : (m.as != null ? m.as : m.ag)) || 0;
+        var isHome = (tId != null && m.home_id != null) ? (Number(m.home_id) === tId) : (norm(h) === pNorm);
+        var myG = isHome ? hs : as, opG = isHome ? as : hs;
+        cum += (myG > opG ? 3 : (myG === opG ? 1 : 0));
+        return { w: Number(m.week) || (idx + 1), p: cum };
+      });
+      var W = 360, H = 96, padX = 14, padY = 14;
+      var maxP = Math.max(3, series[series.length - 1].p);
+      var stepX = (W - padX * 2) / Math.max(1, series.length - 1);
+      var coords = series.map(function(pt, i) {
+        return { x: padX + i * stepX, y: H - padY - ((pt.p / maxP) * (H - padY * 2)), w: pt.w, p: pt.p };
+      });
+      var polyPts = coords.map(function(c) { return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ');
+      var areaPath = 'M ' + coords[0].x.toFixed(1) + ',' + (H - padY) + ' ' +
+        coords.map(function(c) { return 'L ' + c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') +
+        ' L ' + coords[coords.length - 1].x.toFixed(1) + ',' + (H - padY) + ' Z';
+      var dots = coords.map(function(c, i) {
+        var last = i === coords.length - 1;
+        return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (last ? '4.5' : '2.6') + '" fill="' + (last ? '#f5c451' : '#22e08a') + '" stroke="#0b110e" stroke-width="1.2"><title>H' + c.w + ': ' + c.p + 'P</title></circle>';
+      }).join('');
+      chartHtml =
+        '<div style="background:linear-gradient(155deg,#111c17,#0a100d);border:1px solid rgba(245,196,81,0.22);border-radius:14px;padding:10px 10px 6px;margin-bottom:13px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
+            '<span style="font-size:10.5px;font-weight:900;letter-spacing:.06em;color:#fde68a">📈 PUAN GELİŞİM GRAFİĞİ</span>' +
+            '<span style="font-size:11px;font-weight:900;color:#22e08a">' + pts + ' PUAN</span>' +
+          '</div>' +
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:88px;display:block;overflow:visible">' +
+            '<defs><linearGradient id="krdPtGrad" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="' + teamClr + '" stop-opacity="0.42"/>' +
+              '<stop offset="100%" stop-color="#22e08a" stop-opacity="0.02"/>' +
+            '</linearGradient></defs>' +
+            '<line x1="' + padX + '" y1="' + (H - padY) + '" x2="' + (W - padX) + '" y2="' + (H - padY) + '" stroke="rgba(245,196,81,0.18)" stroke-dasharray="3 3"/>' +
+            '<path d="' + areaPath + '" fill="url(#krdPtGrad)"/>' +
+            '<polyline points="' + polyPts + '" fill="none" stroke="#f5c451" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            dots +
+          '</svg>' +
+          '<div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;font-weight:700;padding:0 2px">' +
+            '<span>H' + series[0].w + '</span><span>' + series.length + ' maç</span><span>H' + series[series.length - 1].w + '</span>' +
+          '</div>' +
+        '</div>';
+    }
 
     var modal = document.createElement('div');
     modal.id = 'krdPlayerModal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,10,0.84);backdrop-filter:blur(8px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
     modal.innerHTML =
-      '<div style="width:100%;max-width:440px;background:linear-gradient(160deg,#15211b,#0c1310);border:1px solid rgba(245,196,81,0.38);border-radius:18px;padding:18px;color:#f7f5ee;box-shadow:0 24px 54px rgba(0,0,0,0.65)">' +
+      '<div style="width:100%;max-width:440px;background:linear-gradient(160deg,#15211b,#0c1310);border:1.5px solid ' + teamClr + ';border-radius:20px;padding:18px;color:#f7f5ee;box-shadow:0 24px 54px rgba(0,0,0,0.68),0 0 28px rgba(245,196,81,0.12);position:relative;overflow:hidden">' +
+        '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,' + teamClr + ',#22e08a,transparent)"></div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
           '<div><div style="font-size:11px;color:#f5c451;font-weight:800;letter-spacing:.08em">OYUNCU KARNESİ • 4. SEZON</div><h3 style="margin:2px 0 0;font-size:20px;color:#fffdf7">' + displayName + '</h3></div>' +
           '<button id="krdClosePlayerModal" type="button" aria-label="Kapat" style="font-family:system-ui,sans-serif;background:rgba(244,63,94,0.2);color:#ffe4e6;border:1px solid rgba(251,113,133,0.45);width:34px;height:34px;border-radius:10px;font-size:18px;line-height:1;cursor:pointer">×</button>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;text-align:center">' +
-          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.18);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">MAÇ</div><b style="font-size:15px">' + played.length + '</b></div>' +
-          '<div style="background:#192620;border:1px solid rgba(34,224,138,0.22);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">G-B-M</div><b style="font-size:14px;color:#22e08a">' + w + '-' + d + '-' + l + '</b></div>' +
-          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">GOL</div><b style="font-size:14px;color:#fde68a">' + gf + '/' + ga + '</b></div>' +
-          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:10px"><div style="font-size:10px;color:#b9c4bd">GALİBİYET</div><b style="font-size:14px;color:#f5c451">%' + winRate + '</b></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px;text-align:center">' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.18);padding:8px;border-radius:12px"><div style="font-size:10px;color:#b9c4bd">MAÇ</div><b style="font-size:15px">' + played.length + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(34,224,138,0.22);padding:8px;border-radius:12px"><div style="font-size:10px;color:#b9c4bd">G-B-M</div><b style="font-size:14px;color:#22e08a">' + w + '-' + d + '-' + l + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:12px"><div style="font-size:10px;color:#b9c4bd">GOL</div><b style="font-size:14px;color:#fde68a">' + gf + '/' + ga + '</b></div>' +
+          '<div style="background:#192620;border:1px solid rgba(245,196,81,0.2);padding:8px;border-radius:12px"><div style="font-size:10px;color:#b9c4bd">GALİBİYET</div><b style="font-size:14px;color:#f5c451">%' + winRate + '</b></div>' +
         '</div>' +
+        chartHtml +
         '<div style="font-size:12px;font-weight:800;color:#fde68a;margin-bottom:8px">Son Maç Performansı</div>' +
         (recentHtml || '<div style="font-size:12px;color:#b9c4bd">Henüz oynanmış maç kaydı bulunamadı.</div>') +
       '</div>';

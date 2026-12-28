@@ -818,3 +818,206 @@ window.krdFilterFixtures = function (raw) {
     countEl.style.display = q ? 'inline-flex' : 'none';
   }
 };
+
+/* __KRD_LUXURY_BROADCAST_V33__ */
+(function () {
+  var isForfeitNote = function (m) {
+    var n = String((m && m.note) || '').toLocaleLowerCase('tr-TR');
+    return /hükmen|hukmen|forfeit|walkover|ayrıl|ayril|diskalifiye|çekil|cekil|ihraç|ihrac/.test(n);
+  };
+
+  /* 1. Tek tikla "Haftanin Ozeti" bildirim sablonu doldurucu */
+  window.krdFillWeeklySummaryPush = function () {
+    var data = (window.S && Array.isArray(window.S.teams)) ? window.S : {};
+    var teams = Array.isArray(data.teams) ? data.teams : [];
+    var matches = Array.isArray(data.matches) ? data.matches : [];
+    var tMap = {};
+    teams.forEach(function (t) { tMap[Number(t.id)] = t; });
+    var played = matches.filter(function (m) { return m && m.played && !isForfeitNote(m); });
+    var week = (data.settings && Number(data.settings.week)) || 1;
+
+    var ptsMap = {};
+    teams.forEach(function (t) { ptsMap[Number(t.id)] = { name: t.name, p: 0, gf: 0, ga: 0, color: t.color || '#F5C451' }; });
+    matches.filter(function (m) { return m && m.played; }).forEach(function (m) {
+      var hs = Number(m.hs != null ? m.hs : m.home_score) || 0;
+      var as = Number(m.aws != null ? m.aws : m.away_score) || 0;
+      var h = ptsMap[Number(m.home_id)], a = ptsMap[Number(m.away_id)];
+      if (!h || !a) return;
+      h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
+      if (hs > as) h.p += 3; else if (as > hs) a.p += 3; else { h.p += 1; a.p += 1; }
+    });
+    var sorted = Object.keys(ptsMap).map(function (k) { return ptsMap[k]; }).sort(function (x, y) {
+      return (y.p - x.p) || ((y.gf - y.ga) - (x.gf - x.ga)) || (y.gf - x.gf);
+    });
+    var leader = sorted[0] || { name: 'Lider', p: 0 };
+    var topMatch = played.slice().sort(function (a, b) {
+      var ga = (Number(a.hs != null ? a.hs : a.home_score) || 0) + (Number(a.aws != null ? a.aws : a.away_score) || 0);
+      var gb = (Number(b.hs != null ? b.hs : b.home_score) || 0) + (Number(b.aws != null ? b.aws : b.away_score) || 0);
+      return gb - ga || (Number(b.week) || 0) - (Number(a.week) || 0);
+    })[0];
+    var matchLine = '';
+    if (topMatch) {
+      var hn = (tMap[Number(topMatch.home_id)] || {}).name || 'Ev';
+      var an = (tMap[Number(topMatch.away_id)] || {}).name || 'Dep';
+      var hs2 = Number(topMatch.hs != null ? topMatch.hs : topMatch.home_score) || 0;
+      var as2 = Number(topMatch.aws != null ? topMatch.aws : topMatch.away_score) || 0;
+      matchLine = ' Haftanın maçı: ' + hn + ' ' + hs2 + '-' + as2 + ' ' + an + '.';
+    }
+    var titleEl = document.getElementById('admPushTitle');
+    var bodyEl = document.getElementById('admPushBody');
+    var urlEl = document.getElementById('admPushUrl');
+    if (titleEl) titleEl.value = '📊 KRD Ligi • H' + week + ' Haftanın Özeti';
+    if (bodyEl) bodyEl.value = ('Lider: ' + leader.name + ' (' + leader.p + 'P).' + matchLine + ' Oynanan: ' + played.length + ' maç.').slice(0, 200);
+    if (urlEl) urlEl.value = '/#puan';
+    if (typeof window.updatePushPreview === 'function') window.updatePushPreview();
+    if (typeof window.toast === 'function') window.toast('📊 Haftanın özeti hazır! Göndermeye hazır.');
+  };
+
+  /* 2. Giris yapilan takimin rengini bildirimlere & ust bara uygula */
+  function applyMyTeamColor() {
+    var teams = (window.S && Array.isArray(window.S.teams)) ? window.S.teams : [];
+    var lbl = document.getElementById('krdUserSessionLabel');
+    var myName = lbl ? String(lbl.textContent || '').replace(/^[^\wÇĞİÖŞÜçğıöşü]+/, '').trim().toLocaleLowerCase('tr-TR') : '';
+    var team = myName ? teams.find(function (t) {
+      var tn = String(t.name || '').trim().toLocaleLowerCase('tr-TR');
+      return tn === myName || (myName.length >= 3 && tn.indexOf(myName) === 0);
+    }) : null;
+    var clr = (team && team.color && /^#[0-9a-f]{6}$/i.test(team.color)) ? team.color : '#f5c451';
+    window.__krdMyTeamColor = clr;
+    var root = document.documentElement;
+    root.style.setProperty('--krd-my-team-color', clr);
+    var pill = document.getElementById('krdUserSessionPill');
+    if (pill) {
+      pill.style.borderColor = clr;
+      pill.style.boxShadow = '0 8px 24px rgba(0,0,0,0.4), inset 3px 0 0 ' + clr;
+    }
+    var hero = document.querySelector('.krdp-myteam-hero');
+    if (hero) {
+      hero.style.borderColor = clr;
+      hero.style.boxShadow = '0 12px 32px rgba(0,0,0,0.42), inset 4px 0 0 ' + clr;
+    }
+  }
+  setInterval(applyMyTeamColor, 2000);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyMyTeamColor, { once: true });
+  } else {
+    applyMyTeamColor();
+  }
+
+  /* 3. Luxury Broadcast V33 — Cekici sekiller, butonlar, podyum kalkanlari ve uluslararasi KRD AI butonu */
+  if (document.getElementById('krdLuxuryShapesV33')) return;
+  var st = document.createElement('style');
+  st.id = 'krdLuxuryShapesV33';
+  st.textContent = [
+    ':root { --krd-my-team-color: #f5c451; }',
+
+    /* Uluslararasi Broadcast KRD AI Butonu (mobil + masaustu, ezilen yumurta sekli tamamen bitti!) */
+    'html body button#krdAiFab {',
+    '  width: auto !important;',
+    '  height: auto !important;',
+    '  min-width: 0 !important;',
+    '  min-height: 0 !important;',
+    '  padding: 0 !important;',
+    '  border-radius: 999px !important;',
+    '  right: 14px !important;',
+    '  bottom: 84px !important;',
+    '  background: transparent !important;',
+    '  border: none !important;',
+    '  box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 22px rgba(245,196,81,0.28) !important;',
+    '}',
+    'html body button#krdAiFab span, html body button#krdAiFab .krd-fab-title, html body button#krdAiFab .krd-fab-sub, html body button#krdAiFab > div:not(:first-child) {',
+    '  display: flex !important;',
+    '}',
+    'html body button#krdAiFab .krd-fab-shell {',
+    '  display: inline-flex !important;',
+    '  align-items: center !important;',
+    '  padding: 5px 13px 5px 5px !important;',
+    '  border-radius: 999px !important;',
+    '}',
+    'html body button#krdAiFab .krd-fab-orb {',
+    '  width: 30px !important;',
+    '  height: 30px !important;',
+    '  flex: 0 0 30px !important;',
+    '  background: radial-gradient(circle at 30% 25%, #fef08a 0%, #f5c451 50%, #0f5132 100%) !important;',
+    '  border: 1.5px solid rgba(254,240,138,0.8) !important;',
+    '}',
+
+    /* Takim rengini alan Toast bildirimi */
+    '#toast {',
+    '  border: 1.5px solid var(--krd-my-team-color, #f5c451) !important;',
+    '  background: linear-gradient(135deg, rgba(17,28,23,0.98), rgba(10,16,13,0.99)) !important;',
+    '  color: #fffdf7 !important;',
+    '  border-radius: 14px !important;',
+    '  box-shadow: 0 14px 36px rgba(0,0,0,0.58), inset 4px 0 0 var(--krd-my-team-color, #f5c451) !important;',
+    '}',
+
+    /* Sculpted kart sekilleri ve isikli ust kenar cizgisi */
+    '#app .card, .card, #krdProHub .krdp-card {',
+    '  position: relative;',
+    '  border-radius: 20px 12px 20px 12px !important;',
+    '  border-top: 1.5px solid rgba(245,196,81,0.42) !important;',
+    '  overflow: hidden;',
+    '}',
+    '#app .card::after {',
+    '  content: "";',
+    '  position: absolute;',
+    '  top: 0; left: 16px; right: 16px; height: 2px;',
+    '  background: linear-gradient(90deg, transparent, rgba(245,196,81,0.55), rgba(34,224,138,0.45), transparent);',
+    '  pointer-events: none;',
+    '}',
+
+    /* Cekici stadium-pill butonlar */
+    'button.pri, #app button.pri, #krdProHub .krdp-btn.pri {',
+    '  border-radius: 999px !important;',
+    '  letter-spacing: 0.02em !important;',
+    '  text-transform: none !important;',
+    '  box-shadow: 0 8px 22px rgba(245,196,81,0.3), inset 0 1.5px 0 rgba(255,255,255,0.6) !important;',
+    '}',
+    '#krdProHub .krdp-btn:not(.pri), #app button.sm {',
+    '  border-radius: 999px !important;',
+    '  border: 1px solid rgba(245,196,81,0.32) !important;',
+    '  background: linear-gradient(145deg, rgba(24,38,32,0.96), rgba(13,21,18,0.96)) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08) !important;',
+    '}',
+
+    /* Puan Tablosu: Isikli Podyum Kalkanlari (#1-#4) & Altin P Rozeti */
+    '#app .card.tw tbody tr td:first-child .rk, #app .card.tw tbody tr td:first-child > span {',
+    '  display: inline-flex !important;',
+    '  align-items: center !important;',
+    '  justify-content: center !important;',
+    '  width: 24px !important;',
+    '  height: 24px !important;',
+    '  border-radius: 8px 4px 8px 4px !important;',
+    '  font-weight: 900 !important;',
+    '}',
+    '#app .card.tw tbody tr:nth-child(1) td:first-child {',
+    '  color: #161103 !important;',
+    '}',
+    '#app .card.tw tbody tr:nth-child(1) td:first-child .rk, #app .card.tw tbody tr:nth-child(1) td:first-child > span {',
+    '  background: linear-gradient(140deg, #fef08a 0%, #f5c451 55%, #b45309 100%) !important;',
+    '  color: #161103 !important;',
+    '  box-shadow: 0 0 14px rgba(245,196,81,0.5) !important;',
+    '}',
+    '#app .card.tw tbody tr:nth-child(2) td:first-child .rk, #app .card.tw tbody tr:nth-child(2) td:first-child > span {',
+    '  background: linear-gradient(140deg, #d1fae5 0%, #22e08a 58%, #047857 100%) !important;',
+    '  color: #042116 !important;',
+    '  box-shadow: 0 0 12px rgba(34,224,138,0.38) !important;',
+    '}',
+    '#app .card.tw tbody tr:nth-child(3) td:first-child .rk, #app .card.tw tbody tr:nth-child(3) td:first-child > span {',
+    '  background: linear-gradient(140deg, #fed7aa 0%, #fb923c 55%, #9a3412 100%) !important;',
+    '  color: #1c0a00 !important;',
+    '  box-shadow: 0 0 12px rgba(251,146,60,0.35) !important;',
+    '}',
+    '#app .card.tw tbody tr:nth-child(4) td:first-child .rk, #app .card.tw tbody tr:nth-child(4) td:first-child > span {',
+    '  background: linear-gradient(140deg, #a7f3d0 0%, #10b981 100%) !important;',
+    '  color: #042116 !important;',
+    '}',
+    '#app .card.tw td.pts {',
+    '  text-shadow: 0 0 12px rgba(245,196,81,0.32) !important;',
+    '}',
+    '/* Sira degisim rozetleri */',
+    '.krd-mv-up, .mv-up { background: rgba(34,224,138,0.18) !important; color: #6ee7b7 !important; border: 1px solid rgba(34,224,138,0.42) !important; border-radius: 999px !important; padding: 1px 5px !important; font-size: 9.5px !important; font-weight: 900 !important; }',
+    '.krd-mv-dn, .mv-dn { background: rgba(244,63,94,0.18) !important; color: #fda4af !important; border: 1px solid rgba(244,63,94,0.42) !important; border-radius: 999px !important; padding: 1px 5px !important; font-size: 9.5px !important; font-weight: 900 !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+})();

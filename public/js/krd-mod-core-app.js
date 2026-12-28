@@ -948,6 +948,7 @@ function adminNotifyTab(){
         <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">APK (Firebase) ve Web cihazlarına düzenli, tek tıkla anlık bildirim</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="sm" onclick="window.krdFillWeeklySummaryPush&&window.krdFillWeeklySummaryPush()" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;border-color:rgba(245,196,81,0.45);color:#fde68a;">📊 Haftanın Özeti</button>
         <button type="button" class="sm" onclick="window.krdCelebrateGoal&&window.krdCelebrateGoal('Ev Sahibi','Deplasman',3,1,'#f5c451','Test kutlaması!')" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">🎉 Kutlama Testi</button>
         <button type="button" class="sm" onclick="window.krdToggleGoalFx&&window.krdToggleGoalFx()" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">🔊 Ses / Titreşim</button>
         <button type="button" class="sm" onclick="loadAdminPushMeta(true)" style="padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;">↻ Yenile</button>
@@ -1013,7 +1014,7 @@ function adminNotifyTab(){
           <img id="admPrevImg" alt="" style="display:none;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:4px;border:1px solid rgba(245,196,81,0.22);">
         </div>
         <button class="pri" style="width:100%;padding:12px 14px;border-radius:12px;font-size:13.5px;">🚀 Duyuruyu Yayınla &amp; Bildirim At</button>
-        <div style="padding:10px 12px;border-radius:12px;background:rgba(8,15,29,0.72);border:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(11,17,14,0.82);border:1px solid rgba(245,196,81,0.22);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;cursor:pointer;font-weight:700;"><input id="admRemEnabled" type="checkbox" ${adminReminderCfg&&adminReminderCfg.enabled?'checked':''}> ⏰ Günlük Hatırlatma</label>
           <div style="display:flex;align-items:center;gap:6px;"><select id="admRemHour" style="padding:5px 8px;font-size:11.5px;">${hourOpts}</select><button type="button" class="sm" onclick="saveAdminReminderCfg()" style="padding:5px 10px;border-radius:8px;font-size:11px;font-weight:800;">Kaydet</button></div>
         </div>
@@ -1038,9 +1039,11 @@ async function sendAdminPush(e){
   const teamId=document.getElementById('admPushTeam')?.value||null;
   const url=document.getElementById('admPushUrl')?.value||'/';
   const image=document.getElementById('admPushImage')?.value?.trim()||'';
+  const pickedTeam=(teamId && window.S && Array.isArray(window.S.teams)) ? window.S.teams.find(t=>Number(t.id)===Number(teamId)) : null;
+  const color=(pickedTeam && pickedTeam.color && /^#[0-9a-f]{6}$/i.test(pickedTeam.color)) ? pickedTeam.color : (window.__krdMyTeamColor || '#F5C451');
   if(!body) return false;
   await act(async()=>{
-    const r=await api('POST','/api/admin/announce',{title,body,target,teamId:teamId?Number(teamId):null,url,image});
+    const r=await api('POST','/api/admin/announce',{title,body,target,teamId:teamId?Number(teamId):null,url,image,color});
     document.getElementById('admPushBody').value='';
     adminSubCount=r.count;
     adminSubCountFetchedAt=Date.now();

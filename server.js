@@ -2440,6 +2440,9 @@ async function sendFcmAll(payload) {
   const body = String((payload && payload.body) || 'Ligde yeni bir gelişme var!').slice(0, 240);
   const targetUrl = String((payload && payload.url) || '/').slice(0, 180);
   const imageUrl = (payload && payload.image && /^https:\/\//i.test(String(payload.image).trim())) ? String(payload.image).trim().slice(0, 300) : '';
+  const notifColor = (payload && payload.color && /^#[0-9a-f]{6}$/i.test(String(payload.color).trim()))
+    ? String(payload.color).trim().toUpperCase()
+    : '#F5C451';
   let ok = 0, expired = 0, failed = 0;
   const dead = new Set();
   await Promise.all(list.map(async entry => {
@@ -2448,8 +2451,8 @@ async function sendFcmAll(payload) {
     try {
       const notifObj = imageUrl ? { title, body, image: imageUrl } : { title, body };
       const androidNotif = imageUrl
-        ? { channel_id: 'krd_ligi_alerts', sound: 'default', image: imageUrl }
-        : { channel_id: 'krd_ligi_alerts', sound: 'default' };
+        ? { channel_id: 'krd_ligi_alerts', sound: 'default', color: notifColor, image: imageUrl }
+        : { channel_id: 'krd_ligi_alerts', sound: 'default', color: notifColor };
       const r = await fetch(url, {
         method: 'POST',
         headers: {
