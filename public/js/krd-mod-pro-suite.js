@@ -155,8 +155,13 @@
   /* ── Compute Form & Streak Badges ───────────────────────── */
   function computeTeamForm(teamId) {
     if (!hasS()) return { form: [], badges: [], unbeaten: 0, gf3: 0, awayWins: 0, winStreak: 0 };
+    var isForfeitOrRemoved = function (m) {
+      return /h[üu]kmen|forfeit|walkover|ayr[ıi]l|diskalifiye|[çc]ekil|ihra[çc]/i.test(String((m && m.note) || ''));
+    };
     var played = window.S.matches
-      .filter(function (m) { return m.played && (Number(m.home_id) === Number(teamId) || Number(m.away_id) === Number(teamId)); })
+      .filter(function (m) {
+        return m.played && !isForfeitOrRemoved(m) && (Number(m.home_id) === Number(teamId) || Number(m.away_id) === Number(teamId));
+      })
       .sort(function (a, b) { return (Number(a.week) - Number(b.week)) || (Number(a.id) - Number(b.id)); });
     var form = [];
     var gf = 0, awayWins = 0, awayPlayed = 0, gf3 = 0;

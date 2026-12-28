@@ -218,8 +218,9 @@
     const table = run(played), nowR = {}, prevR = {}, streaks = {};
     table.forEach((r, i) => { nowR[r.id] = i + 1; });
     run(played.filter(x => Number(x.week || 1) < maxW)).forEach((r, i) => { prevR[r.id] = i + 1; });
+    const isForfeitOrRemoved = x => /h[üu]kmen|forfeit|walkover|ayr[ıi]l|diskalifiye|[çc]ekil|ihra[çc]/i.test(String((x && x.note) || ''));
     teams.forEach(t => {
-      const my = played.filter(x => x.home_id === t.id || x.away_id === t.id).sort((a, b) => (+a.week - +b.week) || (+a.id - +b.id));
+      const my = played.filter(x => !isForfeitOrRemoved(x) && (x.home_id === t.id || x.away_id === t.id)).sort((a, b) => (+a.week - +b.week) || (+a.id - +b.id));
       let unb = 0, win = 0;
       for (let i = my.length - 1; i >= 0; i--) {
         const gf = my[i].home_id === t.id ? +my[i].hs : +my[i].aws, ga = my[i].home_id === t.id ? +my[i].aws : +my[i].hs;

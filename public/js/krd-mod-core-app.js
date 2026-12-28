@@ -127,7 +127,8 @@ function liveStandings(){
 }
 
 function formOf(id){
- return S.matches.filter(m=>m.played&&(m.home_id===id||m.away_id===id))
+ const isForfeitOrRemoved=m=>/h[üu]kmen|forfeit|walkover|ayr[ıi]l|diskalifiye|[çc]ekil|ihra[çc]/i.test(String((m&&m.note)||''));
+ return S.matches.filter(m=>m.played&&!isForfeitOrRemoved(m)&&(m.home_id===id||m.away_id===id))
   .sort((a,b)=>(a.updated||'').localeCompare(b.updated||'')||a.week-b.week||a.id-b.id)
   .slice(-5).map(m=>{const h=m.home_id===id,g1=h?m.hs:m.aws,g2=h?m.aws:m.hs;return g1>g2?'G':g1<g2?'M':'B'});
 }
