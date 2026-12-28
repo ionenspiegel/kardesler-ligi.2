@@ -1021,3 +1021,99 @@ window.krdFilterFixtures = function (raw) {
   ].join('\n');
   document.head.appendChild(st);
 })();
+
+/* __KRD_FULL_WARM_PALETTE_V34__ */
+(function () {
+  if (document.getElementById('krdFullWarmPaletteV34')) return;
+  var st = document.createElement('style');
+  st.id = 'krdFullWarmPaletteV34';
+  st.textContent = [
+    /* 1. Takim Detay Modali (#krdTeamModal & .krd-team-*) -> Sicak Antrasit / Altin / Zumrut */
+    '#krdTeamModal {',
+    '  background: rgba(6, 10, 8, 0.86) !important;',
+    '  backdrop-filter: blur(10px) !important;',
+    '  -webkit-backdrop-filter: blur(10px) !important;',
+    '}',
+    '#krdTeamModal .krd-team-modal-card, #krdTeamModal .krd-modal-panel, #krdTeamModal > div {',
+    '  background: linear-gradient(165deg, #131f1a 0%, #0b110e 65%, #080c0a 100%) !important;',
+    '  border: 1.5px solid rgba(245, 196, 81, 0.36) !important;',
+    '  color: #f7f5ee !important;',
+    '  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;',
+    '}',
+    '#krdTeamModalBody .krd-team-profile-head {',
+    '  background: linear-gradient(100deg, rgba(18, 30, 24, 0.98) 0%, rgba(12, 20, 16, 0.98) 65%, rgba(28, 22, 9, 0.94) 100%) !important;',
+    '  border-bottom: 1.5px solid rgba(245, 196, 81, 0.28) !important;',
+    '}',
+    '#krdTeamModalBody .krd-team-season-label { color: #f5c451 !important; }',
+    '#krdTeamModalBody .krd-team-profile-name { color: #fffdf7 !important; }',
+    '#krdTeamModalBody .krd-team-profile-close {',
+    '  background: linear-gradient(145deg, rgba(244, 63, 94, 0.22), rgba(220, 38, 38, 0.14)) !important;',
+    '  border: 1px solid rgba(251, 113, 133, 0.45) !important;',
+    '  color: #ffe4e6 !important;',
+    '  border-radius: 12px !important;',
+    '}',
+    '#krdTeamModalBody .krd-team-summary > div,',
+    '#krdTeamModalBody .krd-team-form-block,',
+    '#krdTeamModalBody .krd-team-profile-section,',
+    '#krdTeamModalBody .krd-team-history-card,',
+    '#krdTeamModalBody .krd-team-result-row,',
+    '#krdTeamModalBody .krd-team-results > div {',
+    '  background: linear-gradient(155deg, rgba(21, 33, 27, 0.94) 0%, rgba(12, 19, 16, 0.96) 100%) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.22) !important;',
+    '  border-radius: 16px !important;',
+    '  color: #f7f5ee !important;',
+    '}',
+    '#krdTeamModalBody .krd-team-summary small { color: #a7b3ab !important; }',
+    '#krdTeamModalBody .krd-team-summary b { color: #fde68a !important; }',
+    '#krdTeamModalBody .krd-team-section-title { color: #fffdf7 !important; }',
+    '#krdTeamModalBody .krd-team-section-title span, #krdTeamModalBody .krd-team-section-title small { color: #86efac !important; }',
+    '#krdTeamModalBody .krd-team-empty { color: #a7b3ab !important; }',
+
+    /* 2. Alt Navigasyon Menusu (Ana Sayfa / Puan / Takimlar / Fikstur / Muze) -> Sicak Antrasit & Altin */
+    '.krd-native-bottom-nav, #krdNativeBottomNav, #krdBottomNavBar, #krdBottomNav, .krd-bottom-nav, #krdMobileBottomNav, nav.bnav, body.krd-has-bottom-nav nav:last-of-type {',
+    '  background: linear-gradient(180deg, rgba(16, 25, 21, 0.98) 0%, rgba(9, 14, 12, 0.99) 100%) !important;',
+    '  border-top: 1.5px solid rgba(245, 196, 81, 0.34) !important;',
+    '  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 248, 220, 0.06) !important;',
+    '}',
+    '.krd-native-bottom-nav > *, #krdNativeBottomNav > *, #krdBottomNavBar > *, #krdBottomNav > *, .krd-bottom-nav > *, #krdMobileBottomNav > *, nav.bnav > *, body.krd-has-bottom-nav nav:last-of-type > * {',
+    '  color: #a7b3ab !important;',
+    '  background: transparent !important;',
+    '  border-radius: 14px !important;',
+    '  transition: background 0.2s ease, color 0.2s ease !important;',
+    '}',
+    '.krd-native-bottom-nav > .active, .krd-native-bottom-nav > .on, .krd-native-bottom-nav > [aria-current="page"],',
+    '#krdNativeBottomNav > .active, #krdNativeBottomNav > .on, #krdNativeBottomNav > [aria-current="page"],',
+    '#krdBottomNavBar > .active, #krdBottomNavBar > .on, #krdBottomNavBar > [aria-current="page"],',
+    '#krdBottomNav > .active, #krdBottomNav > .on, #krdBottomNav > [aria-current="page"],',
+    '.krd-bottom-nav > .active, .krd-bottom-nav > .on, .krd-bottom-nav > [aria-current="page"],',
+    '#krdMobileBottomNav > .active, #krdMobileBottomNav > .on, #krdMobileBottomNav > [aria-current="page"],',
+    'nav.bnav > .active, nav.bnav > .on, nav.bnav > [aria-current="page"],',
+    'body.krd-has-bottom-nav nav:last-of-type > .active, body.krd-has-bottom-nav nav:last-of-type > .on, body.krd-has-bottom-nav nav:last-of-type > [aria-current="page"] {',
+    '  background: linear-gradient(145deg, rgba(245, 196, 81, 0.22) 0%, rgba(34, 224, 138, 0.14) 100%) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.48) !important;',
+    '  color: #fde68a !important;',
+    '  font-weight: 900 !important;',
+    '  box-shadow: 0 4px 14px rgba(245, 196, 81, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;',
+    '}',
+
+    /* 3. KRD AI Kurallar & Kapat butonlari + Ust/Admin Menuleri */
+    '#krdAiRulesToggleBtn {',
+    '  background: rgba(245, 196, 81, 0.16) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.45) !important;',
+    '  color: #fde68a !important;',
+    '}',
+    '#krdAiClose {',
+    '  background: rgba(244, 63, 94, 0.18) !important;',
+    '  border: 1px solid rgba(251, 113, 133, 0.45) !important;',
+    '  color: #ffe4e6 !important;',
+    '}',
+    '#krdStudioHeader, #krdAdmTopStudioBar, .krd-adm-tabs, #krdAdminTabs {',
+    '  background: linear-gradient(135deg, rgba(16, 25, 21, 0.98), rgba(10, 16, 13, 0.99)) !important;',
+    '  border-color: rgba(245, 196, 81, 0.3) !important;',
+    '}',
+    '.tabs button, .krd-tabs button, .krd-adm-tabs button {',
+    '  border-radius: 999px !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
