@@ -764,3 +764,26 @@
     }
   });
 })();
+
+/* __KRD_FX_SEARCH_FIX__ */
+(function () {
+  var st = document.createElement('style');
+  st.id = 'krdFxSearchFixV29';
+  st.textContent = [
+    'div:has(> #krdFxSearchInp), div:has(> div > #krdFxSearchInp) {',
+    '  display: flex !important;',
+    '  visibility: visible !important;',
+    '  opacity: 1 !important;',
+    '  height: auto !important;',
+    '}',
+    '#krdFxSearchInp {',
+    '  display: block !important;',
+    '  visibility: visible !important;',
+    '  opacity: 1 !important;',
+    '  background: rgba(11, 17, 14, 0.94) !important;',
+    '  border: 1px solid rgba(245, 196, 81, 0.36) !important;',
+    '  color: #f7f5ee !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();

@@ -159,12 +159,13 @@
       .filter(function (m) { return m.played && (Number(m.home_id) === Number(teamId) || Number(m.away_id) === Number(teamId)); })
       .sort(function (a, b) { return (Number(a.week) - Number(b.week)) || (Number(a.id) - Number(b.id)); });
     var form = [];
-    var gf = 0, awayWins = 0, gf3 = 0;
+    var gf = 0, awayWins = 0, awayPlayed = 0, gf3 = 0;
     played.forEach(function (m) {
       var isHome = Number(m.home_id) === Number(teamId);
       var myG = Number(isHome ? m.hs : m.aws) || 0;
       var opG = Number(isHome ? m.aws : m.hs) || 0;
       gf += myG;
+      if (!isHome) awayPlayed++;
       if (myG > opG) { form.push('G'); if (!isHome) awayWins++; }
       else if (myG === opG) form.push('B');
       else form.push('M');
@@ -187,7 +188,7 @@
     if (winStreak >= 3) badges.push({ label: '🔥 ' + winStreak + 'G Seri', cls: 'grn' });
     else if (unbeaten >= 3) badges.push({ label: '🛡️ ' + unbeaten + ' maçtır yenilmiyor', cls: 'grn' });
     if (last3.length >= 3 && gf3 >= 10) badges.push({ label: '⚡ Son 3 maçta ' + gf3 + ' gol', cls: 'gold' });
-    if (awayWins >= 2) badges.push({ label: '✈️ Deplasman canavarı', cls: '' });
+    if (awayPlayed >= 3 && awayWins >= 2 && (awayWins / awayPlayed) >= 0.5) badges.push({ label: '✈️ Deplasman canavarı', cls: '' });
     if (form.length >= 3 && form.slice(-3).every(function (x) { return x === 'M'; })) badges.push({ label: '❄️ Zor dönem', cls: 'red' });
     return { form: form.slice(-5), badges: badges, unbeaten: unbeaten, winStreak: winStreak, gf3: gf3, awayWins: awayWins };
   }
@@ -195,11 +196,14 @@
   /* ── Compute Weekly Highlights (Haftanın En'leri) ───────── */
   function computeWeeklyHighlights() {
     if (!hasS()) return null;
+    var isForfeit = function (m) { return /h[üu]kmen|forfeit|walkover/i.test(String((m && m.note) || '')); };
     var played = window.S.matches.filter(function (m) { return m.played; });
     if (!played.length) return null;
-    var weeks = played.map(function (m) { return Number(m.week) || 1; });
+    var realPlayed = played.filter(function (m) { return !isForfeit(m); });
+    var pool = realPlayed.length ? realPlayed : played;
+    var weeks = pool.map(function (m) { return Number(m.week) || 1; });
     var maxW = Math.max.apply(null, weeks);
-    var wm = played.filter(function (m) { return (Number(m.week) || 1) === maxW; });
+    var wm = pool.filter(function (m) { return (Number(m.week) || 1) === maxW; });
     var rows = getStandings();
     var leader = rows[0] ? (rows[0].name + ' (' + rows[0].pts + 'P)') : '-';
 
