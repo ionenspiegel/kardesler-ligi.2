@@ -1211,3 +1211,225 @@ window.krdFilterFixtures = function (raw) {
   ].join('\n');
   document.head.appendChild(st);
 })();
+
+/* __KRD_ZERO_NAVY_FINAL_V38__ */
+(function () {
+  var STYLE_ID = 'krdZeroNavyFinalV38';
+  function ensureV38() {
+    var old = document.getElementById(STYLE_ID);
+    var st = old || document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      /* 1. KRD AI Kapsulu — KESIN tam genislik (38px kirpma sorununu %100 bitirir!) */
+      'html body button#krdAiFab {',
+      '  width: 170px !important;',
+      '  min-width: 170px !important;',
+      '  max-width: none !important;',
+      '  height: 44px !important;',
+      '  min-height: 44px !important;',
+      '  max-height: none !important;',
+      '  padding: 0 !important;',
+      '  overflow: visible !important;',
+      '  border-radius: 999px !important;',
+      '  display: inline-flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: center !important;',
+      '  right: 12px !important;',
+      '  bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;',
+      '  z-index: 2147483640 !important;',
+      '}',
+      'html body button#krdAiFab .krd-fab-shell {',
+      '  width: 100% !important;',
+      '  min-width: 100% !important;',
+      '  height: 100% !important;',
+      '  min-height: 42px !important;',
+      '  padding: 4px 13px 4px 5px !important;',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: flex-start !important;',
+      '  border-radius: 999px !important;',
+      '  overflow: hidden !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      'html body button#krdAiFab .krd-fab-inner {',
+      '  width: auto !important;',
+      '  min-width: max-content !important;',
+      '  height: auto !important;',
+      '  display: flex !important;',
+      '  flex-wrap: nowrap !important;',
+      '  align-items: center !important;',
+      '  gap: 8px !important;',
+      '  position: relative !important;',
+      '  z-index: 2 !important;',
+      '}',
+      'html body button#krdAiFab .krd-fab-orb {',
+      '  width: 30px !important;',
+      '  height: 30px !important;',
+      '  flex: 0 0 30px !important;',
+      '}',
+      'html body button#krdAiFab .krd-fab-text {',
+      '  display: flex !important;',
+      '  flex-direction: column !important;',
+      '  align-items: flex-start !important;',
+      '  justify-content: center !important;',
+      '  flex: 0 0 auto !important;',
+      '  width: auto !important;',
+      '  min-width: max-content !important;',
+      '  visibility: visible !important;',
+      '  opacity: 1 !important;',
+      '}',
+      'html body button#krdAiFab .krd-fab-title, html body button#krdAiFab .krd-fab-sub {',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  white-space: nowrap !important;',
+      '  visibility: visible !important;',
+      '  opacity: 1 !important;',
+      '}',
+      '@media (max-width: 899px) {',
+      '  html body button#krdAiFab {',
+      '    width: 154px !important;',
+      '    min-width: 154px !important;',
+      '    height: 40px !important;',
+      '    min-height: 40px !important;',
+      '    right: 10px !important;',
+      '    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;',
+      '  }',
+      '  html body button#krdAiFab .krd-fab-orb { width: 28px !important; height: 28px !important; flex: 0 0 28px !important; }',
+      '  html body button#krdAiFab .krd-fab-title { font-size: 11.5px !important; }',
+      '  html body button#krdAiFab .krd-fab-sub { font-size: 8.5px !important; }',
+      '}',
+
+      /* 2. Ust & Alt Barlar, Yapimci Seridi, Yenile & Zil */
+      'html body #krdPresenterRibbon {',
+      '  background: linear-gradient(90deg, #0b110e 0%, #16241d 50%, #0b110e 100%) !important;',
+      '  border-bottom: 1px solid rgba(245,196,81,0.28) !important;',
+      '  color: #f7f5ee !important;',
+      '}',
+      'html body #krdTopNav {',
+      '  background: rgba(11,17,14,0.94) !important;',
+      '  border-bottom: 1px solid rgba(245,196,81,0.24) !important;',
+      '}',
+      'html body #krdTopRefreshBtn, html body #krdBackBtn, html body #krdManualRefreshBtn, html body #krdStudioBellBtn {',
+      '  background: linear-gradient(145deg, #16241d 0%, #0d1512 100%) !important;',
+      '  border: 1px solid rgba(245,196,81,0.44) !important;',
+      '  color: #fde68a !important;',
+      '}',
+      'html body #krdBottomNavBar {',
+      '  background: linear-gradient(180deg, rgba(16,25,21,0.98), rgba(9,14,12,0.99)) !important;',
+      '  border-top: 1.5px solid rgba(245,196,81,0.34) !important;',
+      '}',
+      'html body #krdBottomNavBar .krd-bnav-item.active {',
+      '  background: linear-gradient(145deg, rgba(245,196,81,0.22), rgba(34,224,138,0.14)) !important;',
+      '  border: 1px solid rgba(245,196,81,0.46) !important;',
+      '  color: #fde68a !important;',
+      '  border-radius: 12px !important;',
+      '}',
+
+      /* 3. Bildirimler Karti, Kurallar Karti, Haber Kartlari, Aciklama Kutusu, YT Etiketleri */
+      'html body #krdPushStatusBar {',
+      '  background: linear-gradient(150deg, #16241d 0%, #0d1512 100%) !important;',
+      '  border: 1px solid rgba(245,196,81,0.34) !important;',
+      '  color: #f7f5ee !important;',
+      '}',
+      'html body #krdPushStatusBar > span, html body #krdPushStatusBar .krd-push-dot {',
+      '  background: #22e08a !important;',
+      '  box-shadow: 0 0 10px rgba(34,224,138,0.5) !important;',
+      '}',
+      'html body #krdRulesTopCard, html body .news-item, html body #krdCupRelegationLegend, html body .krd-yt-tag {',
+      '  background: linear-gradient(158deg, #15221c 0%, #0d1512 100%) !important;',
+      '  border-color: rgba(245,196,81,0.26) !important;',
+      '  color: #f7f5ee !important;',
+      '}',
+      'html body #krdRulesTopCard .krd-rule-row {',
+      '  background: rgba(11,17,14,0.82) !important;',
+      '  border-color: rgba(245,196,81,0.16) !important;',
+      '  color: #e7e5dd !important;',
+      '}',
+      'html body #krdRulesTopCard h3, html body #krdRulesTopCard h4, html body #krdRulesTopCard b, html body .krd-rules-body h4 {',
+      '  color: #fde68a !important;',
+      '}',
+      'html body .krd-team-badge-pill {',
+      '  background: rgba(245,196,81,0.14) !important;',
+      '  border: 1px solid rgba(245,196,81,0.38) !important;',
+      '  color: #fde68a !important;',
+      '}',
+      'html body #app table th { color: #fde68a !important; }',
+      'html body #app table td { color: #f7f5ee !important; }',
+      'html body #krdLiveTickerBar .krd-ticker-label { color: #161103 !important; }',
+      'html body #krdLiveTickerBar .krd-ticker-track { color: #f7f5ee !important; }',
+
+      /* 4. Istatistik Modali (#krdTeamStatsModal) */
+      'html body #krdTeamStatsModal { background: rgba(6,10,8,0.86) !important; }',
+      'html body #krdTeamStatsModal .krd-stat-card, html body #krdTeamStatsBody {',
+      '  background: linear-gradient(160deg, #131f1a 0%, #0b110e 100%) !important;',
+      '  border: 1px solid rgba(245,196,81,0.3) !important;',
+      '  color: #f7f5ee !important;',
+      '}',
+
+      /* 5. KRD AI Cekmecesi ICINDEKI 15 mavi/lacivert buton ve input! */
+      'html body #krdAiDrawer #krdPubBtnLite,',
+      'html body #krdAiDrawer #krdPubBtnPro,',
+      'html body #krdAiDrawer .krd-chart-trigger-btn,',
+      'html body #krdAiDrawer #krdAiSettingsBtn,',
+      'html body #krdAiDrawer .krd-v2-tone,',
+      'html body #krdAiDrawer .krd-v2-simbtn,',
+      'html body #krdAiDrawer .krd-v2-scen,',
+      'html body #krdAiDrawer #krdScenBrief,',
+      'html body #krdAiDrawer #krdScenSim,',
+      'html body #krdAiDrawer #krdScenH2h,',
+      'html body #krdAiDrawer #krdScenBull {',
+      '  background: linear-gradient(145deg, #182620 0%, #0f1814 100%) !important;',
+      '  border: 1px solid rgba(245,196,81,0.36) !important;',
+      '  color: #fde68a !important;',
+      '  box-shadow: none !important;',
+      '}',
+      'html body #krdAiDrawer .krd-v2-tone.on,',
+      'html body #krdAiDrawer #krdPubBtnPro.active-pro {',
+      '  background: linear-gradient(135deg, #f5c451 0%, #d99b18 100%) !important;',
+      '  border-color: #fef08a !important;',
+      '  color: #161103 !important;',
+      '  box-shadow: 0 3px 12px rgba(245,196,81,0.35) !important;',
+      '}',
+      'html body #krdAiDrawer #krdPubBtnLite.active-lite {',
+      '  background: linear-gradient(135deg, #10b981 0%, #22e08a 100%) !important;',
+      '  border-color: #a7f3d0 !important;',
+      '  color: #042116 !important;',
+      '}',
+      'html body #krdAiDrawer input, html body #krdAiDrawer select {',
+      '  background: #0b110e !important;',
+      '  border: 1px solid rgba(245,196,81,0.36) !important;',
+      '  color: #fffdf7 !important;',
+      '}'
+    ].join('\n');
+    if (!old) document.head.appendChild(st);
+    else if (document.head.lastElementChild !== st) document.head.appendChild(st);
+
+    /* Inline JS safeguard: #krdAiFab asla 38px'e dusmesin */
+    var fab = document.getElementById('krdAiFab');
+    if (fab) {
+      var isMob = (window.innerWidth || 1024) < 900;
+      fab.style.setProperty('width', isMob ? '154px' : '170px', 'important');
+      fab.style.setProperty('min-width', isMob ? '154px' : '170px', 'important');
+      fab.style.setProperty('height', isMob ? '40px' : '44px', 'important');
+      fab.style.setProperty('padding', '0', 'important');
+      fab.style.setProperty('overflow', 'visible', 'important');
+      var sh = fab.querySelector('.krd-fab-shell');
+      if (sh) {
+        sh.style.setProperty('width', '100%', 'important');
+        sh.style.setProperty('min-width', '100%', 'important');
+        sh.style.setProperty('height', '100%', 'important');
+      }
+      var tx = fab.querySelector('.krd-fab-text');
+      if (tx) {
+        tx.style.setProperty('display', 'flex', 'important');
+        tx.style.setProperty('visibility', 'visible', 'important');
+        tx.style.setProperty('opacity', '1', 'important');
+      }
+    }
+  }
+  ensureV38();
+  setInterval(ensureV38, 1500);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureV38, { once: true });
+  }
+})();
