@@ -92,18 +92,34 @@
       @keyframes krdBannerIn { from { transform: translate(-50%, -28px) scale(.94); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
       @keyframes krdNotifSlide { from { transform: translateY(20px) scale(.98); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
       @keyframes krdLivePulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(34,224,138,.65); } 50% { box-shadow: 0 0 0 7px rgba(34,224,138,0); } }
-      #krdLiveBellPill {
-        position: fixed; right: 16px; bottom: 132px; z-index: 9992;
-        display: inline-flex; align-items: center; gap: 6px;
-        height: 40px; padding: 0 13px; border-radius: 999px;
-        background: linear-gradient(135deg, #101b15 0%, #16241d 100%);
-        border: 1px solid rgba(245,196,81,0.45);
-        color: #fde68a; font-weight: 900; font-size: 12px; cursor: pointer;
-        box-shadow: 0 10px 26px rgba(0,0,0,0.48), 0 0 18px rgba(245,196,81,0.12);
-        transition: transform .18s ease, box-shadow .18s ease;
+      html body button#krdLiveBellPill {
+        position: fixed !important; right: 12px !important; left: auto !important; top: auto !important;
+        bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+        z-index: 2147483639 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+        width: auto !important; min-width: 44px !important; max-width: 140px !important;
+        height: 42px !important; min-height: 42px !important; max-height: 42px !important;
+        padding: 0 13px !important; margin: 0 !important; flex: 0 0 auto !important;
+        border-radius: 999px !important; box-sizing: border-box !important;
+        background: linear-gradient(135deg, #101b15 0%, #192920 100%) !important;
+        border: 1px solid rgba(245,196,81,0.52) !important;
+        color: #fde68a !important; font-weight: 900 !important; font-size: 13px !important; cursor: pointer !important;
+        box-shadow: 0 10px 26px rgba(0,0,0,0.52), 0 0 18px rgba(245,196,81,0.16) !important;
+        transition: transform .18s ease, box-shadow .18s ease !important;
       }
-      #krdLiveBellPill:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 30px rgba(0,0,0,0.58), 0 0 22px rgba(245,196,81,0.22); }
-      @media (max-width: 768px) { #krdLiveBellPill { bottom: 136px; right: 12px; height: 38px; padding: 0 11px; } }
+      html body button#krdLiveBellPill:hover {
+        transform: translateY(-2px) scale(1.04) !important;
+        background: linear-gradient(135deg, #16261e 0%, #213429 100%) !important;
+        border-color: #f5c451 !important;
+        box-shadow: 0 14px 30px rgba(0,0,0,0.6), 0 0 22px rgba(245,196,81,0.28) !important;
+      }
+      @media (max-width: 899px) {
+        html body button#krdLiveBellPill {
+          bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+          right: 10px !important; height: 38px !important; min-height: 38px !important; max-height: 38px !important;
+          min-width: 40px !important; padding: 0 11px !important;
+        }
+      }
       #krdLiveBadge {
         display: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
         background: linear-gradient(135deg,#ef4444,#b91c1c); color: #fff;
