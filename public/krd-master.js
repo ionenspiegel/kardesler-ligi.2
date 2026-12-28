@@ -1803,7 +1803,7 @@
     // Alt Imza
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('✦ YAPIMCI: İONENSPIEGEL (@ionenspiegel) • kardesler-ligi-2.onrender.com', 70, 1270);
+    ctx.fillText('✦ YAPIMCI: İONENSPIEGEL (@ionenspiegel) • krd-ligi.vercel.app', 70, 1270);
 
     var a = document.createElement('a');
     a.download = 'ionenspiegel-krd-bulten.png';
@@ -1918,7 +1918,7 @@
     // Alt IonenSpiegel Imza
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('✦ YAPIMCI: İONENSPIEGEL (@ionenspiegel) • kardesler-ligi-2.onrender.com', 540, 980);
+    ctx.fillText('✦ YAPIMCI: İONENSPIEGEL (@ionenspiegel) • krd-ligi.vercel.app', 540, 980);
 
     var a = document.createElement('a');
     a.download = 'krd-' + home + '-' + hs + '-' + as + '-' + away + '.png';

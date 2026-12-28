@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="tr"><head>
 <link rel="preconnect" id="krdPerfPreconnect" href="https://fonts.googleapis.com" crossorigin>
 
@@ -3250,18 +3250,19 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     transition: none !important;
   }
   @media (max-width: 899px) {
-    #app .card.tw { overflow-x: hidden !important; padding: 8px 6px !important; }
-    #app .card.tw table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 11.5px !important; }
+    #app .card.tw { overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; padding: 10px 8px !important; }
+    #app .card.tw table { width: 100% !important; min-width: 470px !important; table-layout: auto !important; font-size: 12px !important; border-collapse: separate !important; border-spacing: 0 !important; }
     #app .card.tw table th:nth-child(4), #app .card.tw table td:nth-child(4),
     #app .card.tw table th:nth-child(5), #app .card.tw table td:nth-child(5),
     #app .card.tw table th:nth-child(6), #app .card.tw table td:nth-child(6) { display: none !important; }
-    #app .card.tw table th:nth-child(1), #app .card.tw table td:nth-child(1) { width: 24px !important; padding-left: 2px !important; padding-right: 2px !important; text-align: center !important; }
-    #app .card.tw table th:nth-child(2), #app .card.tw table td:nth-child(2) { width: auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    #app .card.tw table th:nth-child(1), #app .card.tw table td:nth-child(1) { width: 30px !important; min-width: 30px !important; padding-left: 4px !important; padding-right: 4px !important; text-align: center !important; }
+    #app .card.tw table th:nth-child(2), #app .card.tw table td:nth-child(2) { min-width: 148px !important; max-width: 195px !important; white-space: nowrap !important; }
     #app .card.tw table th:nth-child(3), #app .card.tw table td:nth-child(3),
     #app .card.tw table th:nth-child(7), #app .card.tw table td:nth-child(7),
     #app .card.tw table th:nth-child(8), #app .card.tw table td:nth-child(8),
     #app .card.tw table th:nth-child(9), #app .card.tw table td:nth-child(9),
-    #app .card.tw table th:nth-child(10), #app .card.tw table td:nth-child(10) { width: 29px !important; padding-left: 2px !important; padding-right: 2px !important; text-align: center !important; font-variant-numeric: tabular-nums; }
+    #app .card.tw table th:nth-child(10), #app .card.tw table td:nth-child(10) { min-width: 32px !important; padding-left: 4px !important; padding-right: 4px !important; text-align: center !important; font-variant-numeric: tabular-nums; }
+    #app .card.tw table th:last-child, #app .card.tw table td:last-child { min-width: 112px !important; padding-right: 10px !important; text-align: right !important; white-space: nowrap !important; }
     #krdAiFab { width: 50px !important; height: 50px !important; min-width: 50px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; bottom: 82px !important; right: 14px !important; }
     #krdAiFab span, #krdAiFab small, #krdAiFab .krd-ai-label, #krdAiFab > div:not(:first-child) { display: none !important; }
   }
@@ -3579,7 +3580,7 @@ body.krd-obs-broadcast-mode #krdObsExitBanner {
     </div>
   </div>
 </div><div class="wrap" id="app"></div><div id="toast"></div>
-<script src="/js/krd-mod-core-app.js?v=332d503d"></script>
+<script src="/js/krd-mod-core-app.js?v=54e3a7b3"></script>
 <script src="/js/draw.js"></script>
 <style>
   .krd-push-btn {
@@ -4631,7 +4632,7 @@ var isAdm = window.isAdm;
   };
 })();
 </script>
-<script defer src="/krd-master.js?v=20261221-perf-v1"></script>
+<script defer src="/krd-master.js?v=18b14b17-perf-v1"></script>
 
 <script id="krdSilentLiveSync">
 (function(){
@@ -5618,7 +5619,7 @@ if ('serviceWorker' in navigator) {
     box-shadow: 0 16px 40px rgba(0,0,0,.55);
   }
 </style>
-<script src="/js/krd-ai-studio.js?v=20261224-v5" defer></script>
+<script src="/js/krd-ai-studio.js?v=91de0ad3-v5" defer></script>
 <style id="krdMasterArena2026">
   /* === KRD CHAMPIONS ARENA 2026 — TEK PARCA MODERN ARAYUZ === */
   :root {
@@ -10205,7 +10206,7 @@ if ('serviceWorker' in navigator) {
     }
   }
 </style>
-<script src="/js/krd-premium-theme.js?v=a87d1d6f" defer></script>
+<script src="/js/krd-premium-theme.js?v=2907edb4" defer></script>
 <style id="krdKaydirmaFix">
   body { overflow: visible !important; }
 </style>

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "name": "KRD PES Ligi — Sezon 2027",
   "description": "KRD PES Ligi resmi puan durumu, fikstür, istatistikler ve canlı maç platformu.",
-  "url": "https://kardesler-ligi-2.onrender.com",
+  "url": "https://krd-ligi.vercel.app",
   "endpoints": [
     {
       "path": "/api/league",

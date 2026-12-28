@@ -187,7 +187,7 @@
     });
 
     ctx.fillStyle = '#94a3b8'; ctx.font = '700 21px system-ui, sans-serif';
-    ctx.fillText('kardesler-ligi-2.onrender.com  •  KRD AI Studio', 75, H - 64);
+    ctx.fillText('krd-ligi.vercel.app  •  KRD AI Studio', 75, H - 64);
 
     const link = document.createElement('a');
     link.download = 'KRD-PES-Ligi-Analiz-' + Date.now() + '.png';
