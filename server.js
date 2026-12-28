@@ -2191,11 +2191,15 @@ Kurallar:
       const m = await matchData(b);
       const r = await run(`INSERT INTO ${MATCHES}(week,home_id,away_id,hs,aws,played,updated,note) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, m.week, m.home_id, m.away_id, m.hs, m.aws, m.played, new Date().toISOString(), m.note);
       if (m.played) {
-        const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
-        const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
-        await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, category: 'live' });
+        const autoCfg = await getAutoPushCfg();
+        const ht = await one(`SELECT name, color FROM ${TEAMS} WHERE id=$1`, m.home_id);
+        const at = await one(`SELECT name, color FROM ${TEAMS} WHERE id=$1`, m.away_id);
+        const winColor = m.hs > m.aws ? (ht && ht.color) : (m.aws > m.hs ? (at && at.color) : '#f5c451');
+        if (autoCfg.matchResult && !(autoCfg.quietHours && isIstanbulQuietHour())) {
+          await sendPushAll({ title: '⚽ Maç Sonucu — KRD Ligi', body: `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, url: '/#fikstur', category: 'live', color: winColor || '#f5c451' });
+        }
         if (typeof sendAdminAuditEmail === 'function') sendAdminAuditEmail('Yönetici', `⚽ Maç Sonucu: ${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`, '').catch(() => {});
-        await checkMatchDrama(prevLeaderId, m);
+        await checkMatchDrama(prevLeaderId, m, prevTbl);
       } else {
         const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
         const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
@@ -2210,21 +2214,25 @@ Kurallar:
       const prevLeaderId = prevTbl.length ? prevTbl[0].id : null;
       const m = await matchData(b, old);
       await run(`UPDATE ${MATCHES} SET week=$1,home_id=$2,away_id=$3,hs=$4,aws=$5,played=$6,updated=$7,note=$8 WHERE id=$9`, m.week, m.home_id, m.away_id, m.hs, m.aws, m.played, new Date().toISOString(), m.note, id);
-      const ht = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.home_id);
-      const at = await one(`SELECT name FROM ${TEAMS} WHERE id=$1`, m.away_id);
+      const ht = await one(`SELECT name, color FROM ${TEAMS} WHERE id=$1`, m.home_id);
+      const at = await one(`SELECT name, color FROM ${TEAMS} WHERE id=$1`, m.away_id);
       const mLabel = `${ht ? ht.name : 'Ev'} ${m.hs} - ${m.aws} ${at ? at.name : 'Dep'}`;
       const skipPush = Boolean(b.silent || b.noPush);
       if (!skipPush && m.played && (!old.played || old.hs !== m.hs || old.aws !== m.aws || String(old.note || '') !== String(m.note || ''))) {
-        let extra = m.note ? ` • ${String(m.note).slice(0, 80)}` : '';
-        if (b.includeLeader) {
-          const newTbl = await standings().catch(() => []);
-          if (newTbl && newTbl.length) extra += ` • Lider: ${newTbl[0].name} (${newTbl[0].pts}P)`;
+        const autoCfg = await getAutoPushCfg();
+        if (autoCfg.matchResult && !(autoCfg.quietHours && isIstanbulQuietHour())) {
+          let extra = m.note ? ` • ${String(m.note).slice(0, 80)}` : '';
+          if (b.includeLeader) {
+            const newTbl = await standings().catch(() => []);
+            if (newTbl && newTbl.length) extra += ` • Lider: ${newTbl[0].name} (${newTbl[0].pts}P)`;
+          }
+          const winColor = m.hs > m.aws ? (ht && ht.color) : (m.aws > m.hs ? (at && at.color) : '#f5c451');
+          const pushPayload = { title: '⚽ Maç Sonucu — KRD Ligi', body: `${mLabel}${extra}`, url: '/#fikstur', category: 'live', color: winColor || '#f5c451' };
+          const pushImg = b.pushImage && /^https?:\/\//i.test(String(b.pushImage).trim()) ? String(b.pushImage).trim() : '';
+          if (pushImg) pushPayload.image = pushImg;
+          await sendPushAll(pushPayload);
         }
-        const pushPayload = { title: '⚽ Maç Sonucu — KRD Ligi', body: `${mLabel}${extra}`, category: 'live' };
-        const pushImg = b.pushImage && /^https?:\/\//i.test(String(b.pushImage).trim()) ? String(b.pushImage).trim() : '';
-        if (pushImg) pushPayload.image = pushImg;
-        await sendPushAll(pushPayload);
-        await checkMatchDrama(prevLeaderId, m);
+        await checkMatchDrama(prevLeaderId, m, prevTbl);
       } else if (!skipPush && !m.played && old.played) {
         await sendPushAll({ title: '↩️ Maç Durumu Güncellendi — KRD Ligi', body: `H${m.week}: ${ht ? ht.name : 'Ev'} vs ${at ? at.name : 'Dep'} tekrar oynanacak olarak işaretlendi.`, category: 'fixtures' });
       } else if (!skipPush && !m.played && (Number(old.week) !== Number(m.week) || Number(old.home_id) !== Number(m.home_id) || Number(old.away_id) !== Number(m.away_id))) {
@@ -2590,6 +2598,7 @@ async function sendPushAll(payload) {
       body: String((payload && payload.body) || '').slice(0, 220),
       url: String((payload && payload.url) || '/').slice(0, 120),
       category: category || 'general',
+      color: (payload && /^#[0-9a-f]{6}$/i.test(String(payload.color || ''))) ? String(payload.color) : '#f5c451',
       target,
       ts: new Date().toISOString(),
       sent: combinedOk,
@@ -2598,7 +2607,7 @@ async function sendPushAll(payload) {
       total: combinedTotal,
       expired: combinedExpired
     });
-    if (hist.length > 30) hist.length = 30;
+    if (hist.length > 40) hist.length = 40;
     await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_push_history',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(hist));
   } catch (hErr) {
     console.error('Push gecmis kayit hatasi:', hErr && hErr.message);
@@ -2606,12 +2615,53 @@ async function sendPushAll(payload) {
   return { ok: combinedOk, failed: combinedFailed, expired: combinedExpired, total: combinedTotal, fcm: fcmRes, web: webRes };
 }
 
-async function checkMatchDrama(prevLeaderId, m) {
+const DEFAULT_AUTO_PUSH_CFG = {
+  matchResult: true,
+  rankChange: true,
+  top3Change: true,
+  historicDiff: true,
+  quietHours: false,
+  soundDefault: true
+};
+
+async function getAutoPushCfg() {
+  try {
+    const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_auto_push_cfg'`);
+    const raw = row && row.v ? JSON.parse(row.v) : {};
+    return {
+      matchResult: raw.matchResult !== false,
+      rankChange: raw.rankChange !== false,
+      top3Change: raw.top3Change !== false,
+      historicDiff: raw.historicDiff !== false,
+      quietHours: Boolean(raw.quietHours),
+      soundDefault: raw.soundDefault !== false
+    };
+  } catch {
+    return { ...DEFAULT_AUTO_PUSH_CFG };
+  }
+}
+
+function isIstanbulQuietHour() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    const h = Number((parts.find(p => p.type === 'hour') || {}).value || 0);
+    const m = Number((parts.find(p => p.type === 'minute') || {}).value || 0);
+    const mins = h * 60 + m;
+    return mins >= (23 * 60 + 30) || mins < (8 * 60 + 30);
+  } catch {
+    return false;
+  }
+}
+
+async function checkMatchDrama(prevLeaderId, m, prevTblOpt) {
   try {
     if (!m || !m.played) return;
+    const cfg = await getAutoPushCfg();
+    if (cfg.quietHours && isIstanbulQuietHour()) return;
     const tbl = await standings();
-    const teams = await q(`SELECT id, name FROM ${TEAMS}`);
+    const teams = await q(`SELECT id, name, color FROM ${TEAMS}`);
     const tMap = Object.fromEntries(teams.map(t => [t.id, t.name]));
+    const tColor = Object.fromEntries(teams.map(t => [t.id, t.color || '#f5c451']));
     const ht = tMap[m.home_id] || 'Ev Sahibi';
     const at = tMap[m.away_id] || 'Deplasman';
     const diff = Math.abs(m.hs - m.aws);
@@ -2619,15 +2669,43 @@ async function checkMatchDrama(prevLeaderId, m) {
     let alertText = '';
     let alertTag = 'SON DAKİKA';
 
-    if (tbl.length && prevLeaderId && tbl[0].id !== prevLeaderId) {
+    if (cfg.rankChange && tbl.length && prevLeaderId && tbl[0].id !== prevLeaderId) {
       alertTag = 'LİDER DEĞİŞTİ';
-      alertText = `🚨 LİDER DEĞİŞTİ! ${tbl[0].name} (${tbl[0].pts} P) zirveyi ele geçirdi!`;
-      sendPushAll({ title: '🚨 LİDER DEĞİŞTİ! — KRD Ligi', body: alertText });
-    } else if (diff >= 5) {
+      alertText = `👑 LİDER DEĞİŞTİ! ${tbl[0].name} (${tbl[0].pts} P) zirveyi ele geçirdi!`;
+      await sendPushAll({
+        title: '👑 LİDER DEĞİŞTİ! — KRD Ligi',
+        body: alertText,
+        url: '/#puan',
+        category: 'standings',
+        color: tColor[tbl[0].id] || '#f5c451'
+      });
+    } else if (cfg.top3Change && Array.isArray(prevTblOpt) && prevTblOpt.length >= 3 && tbl.length >= 3) {
+      const prevTop3 = new Set(prevTblOpt.slice(0, 3).map(x => Number(x.id)));
+      const newcomer = tbl.slice(0, 3).find(x => !prevTop3.has(Number(x.id)));
+      if (newcomer) {
+        const newRank = tbl.findIndex(x => Number(x.id) === Number(newcomer.id)) + 1;
+        await sendPushAll({
+          title: '🥉 PODYUM DEĞİŞTİ! — KRD Ligi',
+          body: `${newcomer.name} ilk 3'e yükseldi! (#${newRank} • ${newcomer.pts} P)`,
+          url: '/#puan',
+          category: 'standings',
+          color: tColor[newcomer.id] || '#22e08a'
+        });
+      }
+    }
+
+    if (!alertText && cfg.historicDiff && diff >= 5) {
       const winner = m.hs > m.aws ? ht : at;
+      const winId = m.hs > m.aws ? m.home_id : m.away_id;
       alertTag = 'TARİHİ FARK';
       alertText = `💥 TARİHİ FARK! ${winner}, rakibini ${m.hs}-${m.aws} mağlup etti!`;
-      sendPushAll({ title: '💥 TARİHİ FARK! — KRD Ligi', body: alertText });
+      await sendPushAll({
+        title: '💥 TARİHİ FARK! — KRD Ligi',
+        body: alertText,
+        url: '/#fikstur',
+        category: 'live',
+        color: tColor[winId] || '#f5c451'
+      });
     }
 
     if (alertText) {
@@ -3538,8 +3616,9 @@ const server = http.createServer(async (req, res) => {
       const rawImg = String(b.image || '').trim();
       const image = rawImg.toLowerCase().startsWith('https://') ? rawImg.slice(0, 300) : '';
       if (!bodyTxt) throw E(400, 'Duyuru metni boş olamaz');
-      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt, url: urlPath, image, teamId }));
-      const pushRes = await sendPushAll({ title, body: bodyTxt, url: urlPath, target, teamId, image });
+      const color = (b && /^#[0-9a-f]{6}$/i.test(String(b.color || ''))) ? String(b.color) : '#f5c451';
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_last_broadcast',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify({ id: Date.now(), title, body: bodyTxt, url: urlPath, image, teamId, color }));
+      const pushRes = await sendPushAll({ title, body: bodyTxt, url: urlPath, target, teamId, image, color, category: 'announcements' });
       if (typeof notifyClients === 'function') notifyClients();
       const fcm = pushRes.fcm || { ok: 0, total: 0, expired: 0, failed: 0 };
       const web = pushRes.web || { ok: pushRes.ok || 0, total: pushRes.total || 0, expired: pushRes.expired || 0, failed: pushRes.failed || 0 };
@@ -3556,6 +3635,34 @@ const server = http.createServer(async (req, res) => {
         failed: Number(fcm.failed || 0) + Number(web.failed || 0),
         expired: Number(fcm.expired || 0) + Number(web.expired || 0)
       });
+    }
+
+    if (u.pathname === '/api/admin/auto-push-settings' && req.method === 'GET') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const cfg = await getAutoPushCfg();
+      return send(res, 200, { ok: 1, cfg });
+    }
+
+    if (u.pathname === '/api/admin/auto-push-settings' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const raw = await new Promise((resolve, reject) => {
+        let d = '';
+        req.on('data', ch => { d += ch; if (d.length > 4096) reject(E(413, 'Veri çok büyük')); });
+        req.on('end', () => resolve(d));
+        req.on('error', reject);
+      });
+      let b = {};
+      try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
+      const next = {
+        matchResult: b.matchResult !== false,
+        rankChange: b.rankChange !== false,
+        top3Change: b.top3Change !== false,
+        historicDiff: b.historicDiff !== false,
+        quietHours: Boolean(b.quietHours),
+        soundDefault: b.soundDefault !== false
+      };
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_auto_push_cfg',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(next));
+      return send(res, 200, { ok: 1, cfg: next });
     }
 
     if (u.pathname === '/api/admin/push-teams' && req.method === 'GET') {
