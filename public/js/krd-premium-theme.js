@@ -314,18 +314,18 @@
       '  justify-content: flex-end !important;',
       '}',
       '@media (max-width: 899px) {',
-      '  #app .card.tw table { min-width: 340px !important; font-size: 11.5px !important; }',
+      '  #app .card.tw table { min-width: 404px !important; font-size: 11px !important; }',
+      '  #app .card.tw th:nth-child(7), #app .card.tw td:nth-child(7),',
+      '  #app .card.tw th:nth-child(8), #app .card.tw td:nth-child(8) { display: none !important; }',
+      '  #app .card.tw th:nth-child(1), #app .card.tw td:nth-child(1) { width: 24px !important; min-width: 24px !important; padding: 6px 2px !important; text-align: center !important; }',
+      '  #app .card.tw th:nth-child(2), #app .card.tw td:nth-child(2) { min-width: 118px !important; max-width: 155px !important; }',
+      '  #app .card.tw th:nth-child(3), #app .card.tw td:nth-child(3),',
       '  #app .card.tw th:nth-child(4), #app .card.tw td:nth-child(4),',
       '  #app .card.tw th:nth-child(5), #app .card.tw td:nth-child(5),',
       '  #app .card.tw th:nth-child(6), #app .card.tw td:nth-child(6),',
-      '  #app .card.tw th:nth-child(7), #app .card.tw td:nth-child(7),',
-      '  #app .card.tw th:nth-child(8), #app .card.tw td:nth-child(8) { display: none !important; }',
-      '  #app .card.tw th:nth-child(1), #app .card.tw td:nth-child(1) { width: 26px !important; min-width: 26px !important; padding: 6px 2px !important; }',
-      '  #app .card.tw th:nth-child(2), #app .card.tw td:nth-child(2) { min-width: 122px !important; max-width: 165px !important; }',
-      '  #app .card.tw th:nth-child(3), #app .card.tw td:nth-child(3),',
       '  #app .card.tw th:nth-child(9), #app .card.tw td:nth-child(9),',
-      '  #app .card.tw th:nth-child(10), #app .card.tw td:nth-child(10) { width: 28px !important; min-width: 28px !important; padding: 6px 2px !important; text-align: center !important; }',
-      '  #app .card.tw th:last-child, #app .card.tw td:last-child { min-width: 96px !important; padding: 6px 6px 6px 2px !important; text-align: right !important; }',
+      '  #app .card.tw th:nth-child(10), #app .card.tw td:nth-child(10) { display: table-cell !important; width: 24px !important; min-width: 24px !important; padding: 6px 1px !important; text-align: center !important; }',
+      '  #app .card.tw th:last-child, #app .card.tw td:last-child { min-width: 96px !important; padding: 6px 5px 6px 2px !important; text-align: right !important; }',
       '  #app .card.tw .fb { width: 17px !important; height: 17px !important; font-size: 9.5px !important; line-height: 17px !important; border-radius: 5px !important; }',
       '  #app .card.tw td, #app .card.tw th { padding: 7px 3px !important; }',
       '}',
@@ -787,3 +787,34 @@
   ].join('\n');
   document.head.appendChild(st);
 })();
+/* __KRD_FAST_FX_FILTER__ */
+window.krdFilterFixtures = function (raw) {
+  var q = String(raw || '').trim().toLocaleLowerCase('tr-TR');
+  window.__krdFxQuery = String(raw || '');
+  var grid = document.getElementById('krdFxGrid');
+  var countEl = document.getElementById('krdFxCount');
+  if (!grid || !window.S || !Array.isArray(window.S.matches)) return;
+  var teams = Array.isArray(window.S.teams) ? window.S.teams : [];
+  var tMap = {};
+  teams.forEach(function (t) { tMap[Number(t.id)] = t; });
+  var wkMatch = q.match(/^(?:h|hafta\s*)?(\d{1,3})$/);
+  var played = window.S.matches.filter(function (m) { return m.played; }).sort(function (a, b) { return b.week - a.week || b.id - a.id; });
+  var rem = window.S.matches.filter(function (m) { return !m.played; }).sort(function (a, b) { return a.week - b.week || a.id - b.id; });
+  var all = rem.concat(played);
+  var list = q ? all.filter(function (m) {
+    if (wkMatch) return Number(m.week) === Number(wkMatch[1]);
+    var hn = String((tMap[Number(m.home_id)] || {}).name || '').toLocaleLowerCase('tr-TR');
+    var an = String((tMap[Number(m.away_id)] || {}).name || '').toLocaleLowerCase('tr-TR');
+    var nt = String(m.note || '').toLocaleLowerCase('tr-TR');
+    return hn.indexOf(q) !== -1 || an.indexOf(q) !== -1 || nt.indexOf(q) !== -1 || ('hafta ' + m.week).indexOf(q) !== -1;
+  }) : all;
+  if (typeof window.mcard === 'function') {
+    grid.innerHTML = list.length
+      ? list.map(function (m) { return window.mcard(m); }).join('')
+      : '<div class="card empty">🔎 "' + String(raw || '').replace(/[<>&"]/g, '') + '" ile eşleşen maç bulunamadı.</div>';
+  }
+  if (countEl) {
+    countEl.textContent = list.length + ' maç bulundu';
+    countEl.style.display = q ? 'inline-flex' : 'none';
+  }
+};
