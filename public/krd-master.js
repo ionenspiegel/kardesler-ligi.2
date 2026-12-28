@@ -2208,7 +2208,7 @@
   function findTickerMarquee() {
     var tickerBar = document.getElementById('krdLiveTickerBar') || document.querySelector('.ticker');
     if (!tickerBar) return null;
-    return tickerBar.querySelector('marquee, .marquee, span:last-child, div:last-child');
+    return tickerBar.querySelector('.krd-ticker-track, marquee, .marquee');
   }
 
   function applyCombinedTicker() {
@@ -2247,8 +2247,14 @@
       var teamMap = {};
       data.teams.forEach(function(t) { teamMap[String(t.id)] = t.name; });
 
-      var played = data.matches
-        .filter(function(m) { return Number(m.played) === 1; })
+      var isForfeit = function(m) {
+        return /h[üu]kmen|forfeit|walkover/i.test(String((m && m.note) || ''));
+      };
+      var allPlayed = data.matches.filter(function(m) { return Number(m.played) === 1; });
+      var realPlayed = allPlayed.filter(function(m) { return !isForfeit(m); });
+      var source = realPlayed.length ? realPlayed : allPlayed;
+
+      var played = source
         .sort(function(a, b) {
           var wb = Number(b.week) - Number(a.week);
           if (wb !== 0) return wb;
