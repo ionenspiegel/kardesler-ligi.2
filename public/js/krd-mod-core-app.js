@@ -2437,7 +2437,10 @@ if(!events)startPolling();
     }
 
     try {
-      if (!String(extra || '').includes('/api/krd-client-error')) {
+      const exStr = String(extra || '');
+      const detStr = String(entry.detail || '');
+      const isExpectedAccessAuthErr = exStr.includes('/api/access/login') && /\[Sunucu 40[01]\]|Takım seçin|Oturum yetkisi reddedildi/i.test(detStr);
+      if (!exStr.includes('/api/krd-client-error') && !isExpectedAccessAuthErr) {
         origFetch('/api/krd-client-error', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

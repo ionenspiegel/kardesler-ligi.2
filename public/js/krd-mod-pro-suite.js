@@ -1094,13 +1094,18 @@
       var nameTd = tr.querySelector('td:nth-child(2)') || tr.querySelector('td');
       if (!nameTd) return;
       tr.setAttribute('data-krd-form', '1');
+      var tbl = tr.closest('table');
+      var hdrTxt = tbl && tbl.querySelector('thead') ? (tbl.querySelector('thead').innerText || '') : '';
+      var hasSon5Col = /SON\s*5|FORM/i.test(hdrTxt);
+      var compact = hasSon5Col || (window.innerWidth && window.innerWidth <= 520);
+      var badgeHtml = f.badges.slice(0, 1).map(function (b) { return '<span class="krdp-pill ' + b.cls + '" style="padding:1px 5px;font-size:8.5px;line-height:1.15">' + esc(b.label) + '</span>'; }).join('');
+      if (compact && !badgeHtml) return;
       var holder = document.createElement('div');
       holder.className = 'krdp-form-line';
-      holder.style.cssText = 'margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;';
-      holder.innerHTML = '<span class="krdp-form-dots">' +
+      holder.style.cssText = 'margin-top:3px;display:flex;align-items:center;gap:3px;flex-wrap:wrap;';
+      holder.innerHTML = (compact ? '' : '<span class="krdp-form-dots">' +
         f.form.map(function (c) { return '<span class="krdp-dot ' + c + '">' + c + '</span>'; }).join('') +
-        '</span>' +
-        (f.badges.slice(0, 1).map(function (b) { return '<span class="krdp-pill ' + b.cls + '" style="padding:1px 5px;font-size:9px">' + esc(b.label) + '</span>'; }).join(''));
+        '</span>') + badgeHtml;
       nameTd.appendChild(holder);
     });
   }
@@ -1206,6 +1211,16 @@
       }).catch(function () {});
   }
 
+  function shouldShowProHub() {
+    var h = String(location.hash || '').toLowerCase();
+    var p = String(location.pathname || '').toLowerCase();
+    if (h.indexOf('krd-kontrol') !== -1 || h.indexOf('yonetici') !== -1 || p.indexOf('krd-kontrol') !== -1 || p.indexOf('yonetici') !== -1) return false;
+    if (document.body && (document.body.classList.contains('krd-admin-page') || document.body.classList.contains('adm'))) return false;
+    if (isAdminMode()) return false;
+    if (h && h !== '#' && h !== '#anasayfa' && h !== '#ana-sayfa' && h !== '#home') return false;
+    return true;
+  }
+
   function mountAll() {
     if (!hasS()) return;
     injectCss();
@@ -1215,22 +1230,27 @@
     var app = document.getElementById('app');
     if (app) {
       var hub = document.getElementById('krdProHub');
-      if (!hub) {
-        hub = document.createElement('div');
-        hub.id = 'krdProHub';
-        hub.className = 'krdp-wrap';
-        app.insertBefore(hub, app.firstChild);
-      }
-      var newHtml = buildHubHtml();
-      if (hub.getAttribute('data-hash') !== String(newHtml.length) + ':' + (isAdminMode() ? '1' : '0') + ':' + (getActiveTeam() ? getActiveTeam().id : '0')) {
-        hub.innerHTML = newHtml;
-        hub.setAttribute('data-hash', String(newHtml.length) + ':' + (isAdminMode() ? '1' : '0') + ':' + (getActiveTeam() ? getActiveTeam().id : '0'));
-        var pngBtn = hub.querySelector('#krdpWkPngBtn');
-        if (pngBtn) pngBtn.addEventListener('click', downloadWeeklyHighlightsPng);
-        var h2hBtn = hub.querySelector('#krdpH2HBtn');
-        if (h2hBtn) h2hBtn.addEventListener('click', function () { window.krdOpenH2H(); });
-        var admBtn = hub.querySelector('#krdpAdmBtn');
-        if (admBtn) admBtn.addEventListener('click', function () { window.krdOpenAdminProSuite(); });
+      if (!shouldShowProHub()) {
+        if (hub) hub.remove();
+      } else {
+        if (!hub) {
+          hub = document.createElement('div');
+          hub.id = 'krdProHub';
+          hub.className = 'krdp-wrap';
+          app.insertBefore(hub, app.firstChild);
+        }
+        var newHtml = buildHubHtml();
+        var nextHash = String(newHtml.length) + ':' + (isAdminMode() ? '1' : '0') + ':' + (getActiveTeam() ? getActiveTeam().id : '0');
+        if (hub.getAttribute('data-hash') !== nextHash) {
+          hub.innerHTML = newHtml;
+          hub.setAttribute('data-hash', nextHash);
+          var pngBtn = hub.querySelector('#krdpWkPngBtn');
+          if (pngBtn) pngBtn.addEventListener('click', downloadWeeklyHighlightsPng);
+          var h2hBtn = hub.querySelector('#krdpH2HBtn');
+          if (h2hBtn) h2hBtn.addEventListener('click', function () { window.krdOpenH2H(); });
+          var admBtn = hub.querySelector('#krdpAdmBtn');
+          if (admBtn) admBtn.addEventListener('click', function () { window.krdOpenAdminProSuite(); });
+        }
       }
     }
     decorateStandings();
