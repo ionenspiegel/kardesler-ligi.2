@@ -3476,16 +3476,16 @@ if(!events)startPolling();
       dr.innerHTML = `
         <div class="krd-ai-head" style="flex:0 0 auto;min-height:46px;box-sizing:border-box;">
           <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:8px;min-width:0;">
-            <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">✦ KRD AI</span>
-            <button type="button" id="krdAiRulesToggleBtn" style="background:rgba(59,130,246,0.2);border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">📋 Kurallar</button>
+            <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#fde68a;">✦ KRD AI</span>
+            <button type="button" id="krdAiRulesToggleBtn" style="background:rgba(245,196,81,0.16);border:1px solid rgba(245,196,81,0.45);color:#fde68a;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">📋 Kurallar</button>
           </div>
-          <button type="button" id="krdAiClose" aria-label="Kapat" style="flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.4);border-radius:10px;color:#f8fafc;font-size:16px;font-weight:800;cursor:pointer;pointer-events:auto;position:relative;z-index:20;">✕</button>
+          <button type="button" id="krdAiClose" aria-label="Kapat" style="flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:rgba(244,63,94,0.18);border:1px solid rgba(251,113,133,0.45);border-radius:10px;color:#ffe4e6;font-size:16px;font-weight:800;cursor:pointer;pointer-events:auto;position:relative;z-index:20;">×</button>
         </div>
         <div class="krd-ai-teamrow">
-          <span style="color:#94a3b8;font-weight:700;">Takımım:</span>
+          <span style="color:#a7b3ab;font-weight:700;">Takımım:</span>
           <select id="krdAiTeamSelect"><option value="">Seçilmedi (Genel)</option></select>
         </div>
-        <div id="krdAiPublicRulesPanel" style="display:none;background:#081024;border-bottom:1px solid #1e293b;padding:9px 12px;font-size:11.5px;line-height:1.45;color:#cbd5e1;white-space:pre-wrap;max-height:140px;overflow-y:auto;">Kurallar yükleniyor...</div>
+        <div id="krdAiPublicRulesPanel" style="display:none;background:#0d1512;border-bottom:1px solid rgba(245,196,81,0.22);padding:9px 12px;font-size:11.5px;line-height:1.45;color:#e7e5dd;white-space:pre-wrap;max-height:140px;overflow-y:auto;">Kurallar yükleniyor...</div>
         <div class="krd-ai-msgs" id="krdAiMsgs"></div>
         <div class="krd-ai-chips">
           <button type="button" class="krd-ai-chip" data-q="Benim maçım var mı?">📅 Maçım var mı?</button>

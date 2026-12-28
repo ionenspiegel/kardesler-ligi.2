@@ -392,7 +392,7 @@
 
         const chartSlot = document.createElement('div');
         chartSlot.id = 'krdPubChartSlot';
-        chartSlot.style.cssText = 'display:none;padding:9px 11px;background:#030712;border-bottom:1px solid #1e293b;max-height:240px;overflow-y:auto;';
+        chartSlot.style.cssText = 'display:none;padding:9px 11px;background:#0b110e;border-bottom:1px solid rgba(245,196,81,0.22);max-height:240px;overflow-y:auto;';
         msgsBox.parentElement.insertBefore(chartSlot, msgsBox);
         syncTierButtons();
       }
@@ -409,7 +409,7 @@
         el.setAttribute('data-krd-msg-text', cleaned);
 
         let htmlOut =
-          '<div style="font-size:11px;font-weight:900;color:#38bdf8;margin-bottom:5px;">✦ KRD AI • ' + ((window.__krdAiTier || 'lite') === 'pro' ? '💎 Pro' : '⚡ Lite') + '</div>' +
+          '<div style="font-size:11px;font-weight:900;color:#f5c451;margin-bottom:5px;letter-spacing:.03em;">✦ KRD AI • ' + ((window.__krdAiTier || 'lite') === 'pro' ? '💎 Pro' : '⚡ Lite') + '</div>' +
           '<div>' + formatAiRichHtml(cleaned) + '</div>';
 
         if (!isWelcome) {
