@@ -11,6 +11,7 @@
   let activeFilter = 'all';
   let pollTimer = null;
   let unreadCount = 0;
+  let lastBannerId = 0;
 
   function isSoundOn() { return localStorage.getItem(STORE_SOUND) !== '0'; }
   function isVibOn() { return localStorage.getItem(STORE_VIB) !== '0'; }
@@ -90,12 +91,13 @@
     st.id = 'krdLiveCenterCss';
     st.textContent = `
       @keyframes krdBannerIn { from { transform: translate(-50%, -28px) scale(.94); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+      @keyframes krdBannerOut { from { transform: translate(-50%, 0) scale(1); opacity: 1; } to { transform: translate(-50%, -24px) scale(.95); opacity: 0; } }
       @keyframes krdNotifSlide { from { transform: translateY(20px) scale(.98); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
       @keyframes krdLivePulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(34,224,138,.65); } 50% { box-shadow: 0 0 0 7px rgba(34,224,138,0); } }
       html body button#krdLiveBellPill {
         position: fixed !important; right: 12px !important; left: auto !important; top: auto !important;
-        bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
-        z-index: 2147483639 !important;
+        bottom: calc(182px + env(safe-area-inset-bottom, 0px)) !important;
+        z-index: 2147483639 !important; pointer-events: auto !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
         width: auto !important; min-width: 44px !important; max-width: 140px !important;
         height: 42px !important; min-height: 42px !important; max-height: 42px !important;
@@ -115,7 +117,7 @@
       }
       @media (max-width: 899px) {
         html body button#krdLiveBellPill {
-          bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+          bottom: calc(178px + env(safe-area-inset-bottom, 0px)) !important;
           right: 10px !important; height: 38px !important; min-height: 38px !important; max-height: 38px !important;
           min-width: 40px !important; padding: 0 11px !important;
         }
@@ -128,12 +130,23 @@
       }
       html body #krdLiveBanner {
         position: fixed !important; top: 18px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 2147483647 !important;
-        width: min(92vw, 430px) !important; padding: 13px 15px !important; border-radius: 16px !important;
+        width: min(92vw, 430px) !important; padding: 12px 14px !important; border-radius: 16px !important;
         background: linear-gradient(145deg, rgba(11,17,14,0.98), rgba(18,29,23,0.98)) !important;
         border: 1px solid rgba(245,196,81,0.55) !important;
         box-shadow: 0 18px 46px rgba(0,0,0,0.68), 0 0 24px rgba(34,224,138,0.18) !important;
-        display: none; cursor: pointer; animation: krdBannerIn .34s cubic-bezier(.22,1,.36,1);
+        display: none; cursor: pointer; animation: krdBannerIn .3s cubic-bezier(.22,1,.36,1);
         backdrop-filter: blur(12px);
+      }
+      html body #krdLiveBanner.krd-banner-leaving {
+        animation: krdBannerOut .26s ease forwards !important;
+        pointer-events: none !important;
+      }
+      html body button#krdLiveBannerClose {
+        width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important;
+        padding: 0 !important; margin: 0 !important; border-radius: 999px !important;
+        background: rgba(245,196,81,0.14) !important; border: 1px solid rgba(245,196,81,0.34) !important;
+        color: #fde68a !important; font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important;
       }
       html body #krdNotifBackdrop {
         position: fixed !important; inset: 0 !important; z-index: 2147483645 !important;
@@ -180,6 +193,17 @@
     document.head.appendChild(st);
   }
 
+  function hideLiveBanner(el) {
+    if (!el || el.style.display === 'none') return;
+    clearTimeout(el._t);
+    clearTimeout(el._h);
+    el.classList.add('krd-banner-leaving');
+    el._h = setTimeout(() => {
+      el.style.display = 'none';
+      el.classList.remove('krd-banner-leaving');
+    }, 260);
+  }
+
   function showLiveBanner(title, body, kind, url) {
     injectStyles();
     let el = document.getElementById('krdLiveBanner');
@@ -188,24 +212,36 @@
       el.id = 'krdLiveBanner';
       document.body.appendChild(el);
     }
+    clearTimeout(el._t);
+    clearTimeout(el._h);
+    el.classList.remove('krd-banner-leaving');
     const accent = kind === 'leader' ? '#f5c451' : kind === 'goal' ? '#22e08a' : '#fde68a';
     el.style.borderColor = accent;
     el.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">
         <span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:900;color:${accent};letter-spacing:.5px;"><span class="krd-live-dot"></span> CANLI BİLDİRİM</span>
-        <span style="font-size:10px;color:#9eb5a8;">şimdi</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <span style="font-size:10px;color:#9eb5a8;">şimdi</span>
+          <button type="button" id="krdLiveBannerClose" aria-label="Kapat">✕</button>
+        </span>
       </div>
       <div style="font-size:13.5px;font-weight:900;color:#f3f7f4;line-height:1.25;">${esc(title)}</div>
       <div style="font-size:12px;color:#c2d4c9;margin-top:2px;line-height:1.35;">${esc(body)}</div>
     `;
     el.style.display = 'block';
+    const closeBtn = el.querySelector('#krdLiveBannerClose');
+    if (closeBtn) {
+      closeBtn.onclick = ev => {
+        ev.stopPropagation();
+        hideLiveBanner(el);
+      };
+    }
     el.onclick = () => {
-      el.style.display = 'none';
+      hideLiveBanner(el);
       if (url && url.startsWith('/#')) location.hash = url.slice(1);
       else openNotifCenter();
     };
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.display = 'none'; }, 6000);
+    el._t = setTimeout(() => hideLiveBanner(el), 3800);
   }
 
   function triggerAlert(title, body, kind, url) {
@@ -321,13 +357,20 @@
       const seen = getSeenId();
       const newestId = Number(arr[0].id || 0);
       if (seen > 0 && newestId > seen) {
+        // Aynı bildirimin her 45sn'de bir tekrar fırlamasını engellemek için ID'yi hemen kaydet
+        setSeenId(newestId);
         const fresh = arr.filter(x => Number(x.id || 0) > seen);
-        unreadCount += fresh.length;
         const top = arr[0];
-        const m = catMeta(top);
-        const kind = m.key === 'standings' ? 'leader' : m.key === 'live' ? 'goal' : 'notify';
-        triggerAlert(top.title || 'KRD Ligi', top.body || '', kind, top.url || '/');
-        updateBadge();
+        const tsMs = top && top.ts ? Date.parse(top.ts) : 0;
+        const isRecent = !tsMs || (Date.now() - tsMs) <= 10 * 60 * 1000;
+        if (isRecent && newestId !== lastBannerId) {
+          lastBannerId = newestId;
+          unreadCount += fresh.length;
+          const m = catMeta(top);
+          const kind = m.key === 'standings' ? 'leader' : m.key === 'live' ? 'goal' : 'notify';
+          triggerAlert(top.title || 'KRD Ligi', top.body || '', kind, top.url || '/');
+          updateBadge();
+        }
       } else if (seen === 0 && newestId > 0) {
         setSeenId(newestId);
       }
@@ -360,13 +403,22 @@
 
   function mountBellPill() {
     injectStyles();
-    if (document.getElementById('krdLiveBellPill')) return;
-    const pill = document.createElement('button');
+    let pill = document.getElementById('krdLiveBellPill');
+    if (pill) {
+      pill.classList.remove('krd-real-ai-pill');
+      return;
+    }
+    pill = document.createElement('button');
     pill.id = 'krdLiveBellPill';
     pill.type = 'button';
     pill.title = 'Canlı Bildirim Merkezi';
+    pill.setAttribute('aria-label', 'Canlı Bildirim Merkezi');
     pill.innerHTML = '<span>🔔</span><span id="krdLiveBadge"></span>';
-    pill.onclick = toggleNotifCenter;
+    pill.addEventListener('click', ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleNotifCenter();
+    });
     document.body.appendChild(pill);
     updateBadge();
     if (!window.__krdLiveEscBound) {

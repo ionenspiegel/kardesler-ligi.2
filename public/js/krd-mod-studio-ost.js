@@ -18,28 +18,10 @@
     try { localStorage.setItem(MEMORY_KEY, JSON.stringify((list || []).slice(-40))); } catch (e) {}
   }
 
-  // 1. SADECE GERÇEK SAĞ ALT AI BUTONUNU GÜZELLEŞTİR (Göz/şifre butonuna asla dokunma!)
+  // 1. Sahte/ikinci KRD AI butonuna dönüşmeyi engelle (bildirim zili ve yukarı ok butonlarına dokunma!)
   function upgradeRealAiFab() {
-    var vw = window.innerWidth || document.documentElement.clientWidth;
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    document.querySelectorAll('button, div[role="button"]').forEach(function(el) {
-      if (el.dataset.krdRealAiDone === '1') return;
-      if (el.closest('form') || el.closest('input') || /göster|gizle|eye|password/i.test((el.title || '') + (el.getAttribute('aria-label') || '') + el.className)) return;
-      var style = window.getComputedStyle(el);
-      if (style.position !== 'fixed') return;
-      var rect = el.getBoundingClientRect();
-      // Sağ alt köşedeki gerçek AI yuvarlağını hedefle (bottom 10..135px, right 5..35px, kare 40..68px)
-      if (rect.width >= 40 && rect.width <= 68 && rect.height >= 40 && rect.height <= 68 &&
-          (vw - rect.right) >= 4 && (vw - rect.right) <= 35 &&
-          (vh - rect.bottom) >= 10 && (vh - rect.bottom) <= 135) {
-        el.dataset.krdRealAiDone = '1';
-        el.classList.add('krd-real-ai-pill');
-        el.innerHTML =
-          '<span class="krd-ai-orb"><span class="krd-ai-orb-inner">✦</span></span>' +
-          '<span class="krd-ai-label">KRD AI</span>' +
-          '<span class="krd-ai-dot"></span>';
-      }
-    });
+    // Gerçek altın-zümrüt #krdAiFab zaten krd-ai-studio.js tarafından yönetiliyor.
+    return;
   }
 
   // 2. KRD OST PANELİNİ YERLEŞTİR
