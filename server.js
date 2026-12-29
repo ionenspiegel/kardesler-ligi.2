@@ -3669,6 +3669,65 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: 1, cfg: next });
     }
 
+    if (u.pathname === '/api/schedule-config' && req.method === 'GET') {
+      const defaults = {
+        enabled: true,
+        days: [0, 1, 2, 3, 4, 5, 6],
+        matchesPerDay: 2,
+        slot1Start: '21:00',
+        slot1End: '21:45',
+        slot2Start: '21:45',
+        slot2End: '22:30',
+        scoreDeadline: '22:45',
+        waitMinutes: 15,
+        postponeLimit: 1,
+        forfeitScore: '3-0',
+        disconnectRule: 'İlk yarıda koparsa kalan süre aynı skorla devam eder; ikinci yarıda koparsa skor korunarak kalan dakika tamamlanır.',
+        note: ''
+      };
+      let saved = {};
+      try {
+        const row = await one(`SELECT v FROM ${SETTINGS} WHERE k='krd_match_schedule_cfg'`);
+        if (row && row.v) saved = JSON.parse(row.v) || {};
+      } catch {}
+      const cfg = Object.assign({}, defaults, saved);
+      if (!Array.isArray(cfg.days)) cfg.days = defaults.days;
+      return send(res, 200, { ok: 1, cfg });
+    }
+
+    if (u.pathname === '/api/admin/schedule-config' && req.method === 'POST') {
+      if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
+      const raw = await new Promise((resolve, reject) => {
+        let d = '';
+        req.on('data', ch => { d += ch; if (d.length > 8192) reject(E(413, 'Veri çok büyük')); });
+        req.on('end', () => resolve(d));
+        req.on('error', reject);
+      });
+      let b = {};
+      try { b = JSON.parse(raw || '{}'); } catch { throw E(400, 'Geçersiz JSON'); }
+      const hhmm = (v, fb) => (/^\d{2}:\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : fb);
+      const days = Array.isArray(b.days)
+        ? Array.from(new Set(b.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort()
+        : [0, 1, 2, 3, 4, 5, 6];
+      const next = {
+        enabled: b.enabled !== false,
+        days: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
+        matchesPerDay: Math.max(1, Math.min(6, Number(b.matchesPerDay) || 2)),
+        slot1Start: hhmm(b.slot1Start, '21:00'),
+        slot1End: hhmm(b.slot1End, '21:45'),
+        slot2Start: hhmm(b.slot2Start, '21:45'),
+        slot2End: hhmm(b.slot2End, '22:30'),
+        scoreDeadline: hhmm(b.scoreDeadline, '22:45'),
+        waitMinutes: Math.max(5, Math.min(60, Number(b.waitMinutes) || 15)),
+        postponeLimit: Math.max(0, Math.min(10, Number(b.postponeLimit) >= 0 ? Number(b.postponeLimit) : 1)),
+        forfeitScore: String(b.forfeitScore || '3-0').trim().slice(0, 10) || '3-0',
+        disconnectRule: String(b.disconnectRule || '').trim().slice(0, 260) || 'İlk yarıda koparsa kalan süre aynı skorla devam eder; ikinci yarıda koparsa skor korunarak kalan dakika tamamlanır.',
+        note: String(b.note || '').trim().slice(0, 260)
+      };
+      await run(`INSERT INTO ${SETTINGS}(k,v) VALUES('krd_match_schedule_cfg',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v`, JSON.stringify(next));
+      return send(res, 200, { ok: 1, cfg: next });
+    }
+
     if (u.pathname === '/api/admin/push-teams' && req.method === 'GET') {
       if (!isAdmin(req)) throw E(401, 'Yönetici girişi gerekli');
       const map = {};
